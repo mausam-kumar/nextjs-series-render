@@ -112,7 +112,7 @@ export const G3: React.FC = () => {
       ]} />
       <Seg from={at(2)}>
         <SeriesMapBig at={at(2)} />
-        <Pill x={560} y={820} at={at(3)} accent={C.green}>⑂ v01-final → the V02 starter</Pill>
+        <Pill x={560} y={820} at={at(3)} accent={C.green}>v01-final → the V02 starter</Pill>
         <CheckChip name="v01-final" at={at(3) + 20} />
       </Seg>
     </AbsoluteFill>

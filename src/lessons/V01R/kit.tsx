@@ -277,8 +277,9 @@ export const Term: React.FC<{lines: TL[]; x?: number; y?: number; w?: number; h?
   return (
     <div style={{position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: 18, overflow: 'hidden', ...glass('#ffffff22'), background: 'rgba(8,10,15,0.95)',
       opacity: p, transform: `translateY(${(1 - p) * 20}px)`}}>
-      <div style={{height: 60, display: 'flex', alignItems: 'center', gap: 14, padding: '0 22px', borderBottom: '1px solid #ffffff14', fontFamily: MONO, fontSize: 30, color: C.dim}}>
-        {DOTS}<span style={{marginLeft: 8}}>{title}</span>
+      <div style={{position: 'relative', zIndex: 5, height: 60, display: 'flex', alignItems: 'center', gap: 14, padding: '0 22px', borderBottom: '1px solid #ffffff14', fontFamily: MONO, fontSize: 30, color: C.dim,
+        background: 'rgb(8,10,15)'}}>
+        {DOTS}<span style={{marginLeft: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{title}</span>
       </div>
       <div style={{position: 'relative', padding: '20px 30px', fontFamily: MONO, fontSize: size, lineHeight: `${LH}px`, fontVariantLigatures: 'none',
         transform: `translateY(${off}px)`}}>
@@ -341,6 +342,33 @@ export const RaceClip: React.FC<{x?: number; y?: number; w?: number; at?: number
       <Freeze frame={vf}>
         <OffthreadVideo src={staticFile(R('hook/race-side-by-side.mp4'))} style={{width: '100%'}} muted />
       </Freeze>
+    </div>
+  );
+};
+
+/** E1 recordings (hook/nojs-*.mp4: 1920x1080, silent, headless Chrome, JavaScript disabled, 1280-px page at 1.5x).
+ *  Shows `startSec` until `playFrom`, then plays at real speed and holds the last frame. `view` is in video pixels. */
+export const NoJsClip: React.FC<{src: string; url: string; x?: number; y?: number; w?: number; h?: number; at?: number; startSec?: number; playFrom?: number;
+  view?: {x: number; y: number; w: number}; frames?: number}> = ({src, url, x = 40, y = 150, w = 1840, h = 770, at = 0, startSec = 0, playFrom = 1e9, view = {x: 190, y: 110, w: 1540}, frames = 250}) => {
+  const p = useOn(at, 20);
+  const f = useCurrentFrame();
+  const vf = Math.min(frames - 1, Math.round(startSec * 30) + Math.max(0, f - playFrom));
+  const s = w / view.w;
+  return (
+    <div style={{position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: 18, overflow: 'hidden', border: '1px solid #ffffff22', opacity: p,
+      boxShadow: '0 30px 80px -20px #000', transform: `translateY(${(1 - p) * 20}px)`}}>
+      <div style={{height: 64, background: '#1B1F2A', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px'}}>
+        {DOTS}
+        <div style={{marginLeft: 14, flex: 1, padding: '6px 18px', borderRadius: 10, background: '#ffffff10', fontFamily: MONO, fontSize: 30, color: '#C9CFDC'}}>{url}</div>
+        <div style={{display: 'flex', alignItems: 'center', gap: 10, padding: '4px 16px', borderRadius: 10, border: `2px solid ${C.amber}`, color: C.amber, fontSize: 30, fontWeight: 750}}>
+          <span style={{fontFamily: MONO}}>JS</span><span>blocked</span>
+        </div>
+      </div>
+      <div style={{position: 'relative', width: '100%', height: h - 64, overflow: 'hidden', background: '#fff'}}>
+        <Freeze frame={vf}>
+          <OffthreadVideo src={staticFile(R(src))} muted style={{position: 'absolute', width: 1920 * s, left: -view.x * s, top: -view.y * s}} />
+        </Freeze>
+      </div>
     </div>
   );
 };

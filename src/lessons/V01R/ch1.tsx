@@ -96,8 +96,9 @@ export const S1: React.FC = () => {
         </div>
       </Pos>
       <Pos x={1180} y={572} at={at(0) + 50}>
-        <div style={{padding: '8px 22px', borderRadius: 14, border: `2px solid ${C.faint}`, background: 'rgba(10,12,20,0.85)', fontSize: 32, whiteSpace: 'nowrap'}}>
-          Have Node? Jump to <b style={{fontFamily: MONO}}>{startOf('S5')}</b> · Know Next.js? <b style={{fontFamily: MONO}}>{startOf('C1')}</b>
+        <div style={{padding: '8px 22px', borderRadius: 14, border: `2px solid ${C.faint}`, background: 'rgba(10,12,20,0.85)', fontSize: 32, lineHeight: 1.35, whiteSpace: 'nowrap'}}>
+          <div>Have Node? Jump to <b style={{fontFamily: MONO}}>{startOf('S5')}</b></div>
+          <div>Know Next.js? Jump to <b style={{fontFamily: MONO}}>{startOf('C1')}</b></div>
         </div>
       </Pos>
     </ChapterCard>
@@ -133,7 +134,7 @@ export const S3: React.FC = () => {
       <Seg from={0} to={at(3)}>
         <BoxL x={120} y={300} w={700} h={460} at={6} color={C.blue} title="Browser" sub="JavaScript in web pages" />
         <BoxL x={1100} y={300} w={700} h={460} at={14} color={C.green} title="Your computer" sub="JavaScript on your computer = Node" />
-        <MovingJs from={[410, 560]} to={[1390, 560]} at={at(1) + 20} show={at(1)} />
+        <MovingJs from={[410, 630]} to={[1390, 630]} at={at(1) + 20} show={at(1)} />
         <Arr x1={840} y1={530} x2={1080} y2={530} at={at(1) + 10} color={C.dim} />
         <Pos x={1270} y={810} at={at(2)}>
           <div style={{padding: '14px 34px', borderRadius: 16, background: '#000', border: '3px solid #fff', fontSize: 44, fontWeight: 850}}>▲ Next.js</div>
@@ -336,7 +337,7 @@ export const S7: React.FC = () => {
         <Lbls at={at(4)} to={at(5)} labels={['docs', 'dev', 'prod']} />
       </Seg>
       <Seg from={at(7)}>
-        <Pill x={980} y={860} at={at(7)} accent={C.green}>your terminal may show a newer 16.5.x</Pill>
+        <Pill x={1120} y={480} at={at(7)} accent={C.green}>your terminal may show a newer 16.5.x</Pill>
         <Lbls at={at(7)} labels={['16.5.x']} />
       </Seg>
     </AbsoluteFill>

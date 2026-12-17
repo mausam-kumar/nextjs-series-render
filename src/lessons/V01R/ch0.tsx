@@ -1,10 +1,10 @@
 /** V01R · Opening (H1, O1). Script: lessons/V01/script.md "[Opening] Opening: JavaScript off". */
 import React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
-import {C, MONO, glass} from '../../theme';
+import {C, MONO, glass, Icon} from '../../theme';
 import {useOn} from '../../edu/kit';
 import {AccuracyLabel} from '../../edu/diagrams';
-import {useB, Seg, Lbls, PendingCapture, Card, T, Ring, Shot, R, cap, startOf, PROVISIONAL, GREY} from './kit';
+import {useB, Seg, Lbls, NoJsClip, Card, T, Ring, Shot, R, cap, startOf, PROVISIONAL, GREY} from './kit';
 import {CAPTURES} from './captures.gen';
 
 /* ═════════════ H1 · JavaScript off hook ═════════════ */
@@ -67,15 +67,16 @@ export const H1: React.FC = () => {
   const {at} = useB(6);
   return (
     <AbsoluteFill>
-      {/* [0]-[1] React (Vite), JavaScript off: E1 recording not captured yet */}
+      {/* [0]-[1] React (Vite), JavaScript off: E1 recording (headless Chrome, JS disabled) */}
       <Seg from={0} to={at(2)}>
-        <PendingCapture id="E1 · hook/nojs-react.mp4" what="Chrome, light mode, JavaScript blocked icon in the address bar: the React (Vite) /events page, empty." x={40} y={150} w={1840} h={770} />
+        <NoJsClip src="hook/nojs-react.mp4" url="localhost:4102/events" startSec={2} playFrom={0} frames={256} />
         <LabelBar text="React (Vite)" x={660} y={84} w={600} at={0} color={C.react} />
         <Ring x={560} y={420} w={800} h={300} at={at(1)} color={GREY} label="nothing" />
       </Seg>
-      {/* [2]-[3] Next.js, JavaScript off: E1 recording not captured yet */}
+      {/* [2]-[3] Next.js, JavaScript off: E1 recording */}
       <Seg from={at(2)} to={at(4)}>
-        <PendingCapture id="E1 · hook/nojs-next.mp4" what="Same /events in Next.js with JavaScript off: header, All events and the four cards (zoom 1.3x, card titles 40 px). At [3] the cursor clicks Save on React Meetup and nothing changes (aria-pressed stays false)." x={40} y={150} w={1840} h={770} at={at(2)} />
+        {/* real recording: page loaded by 1.6 s; the cursor's Save click lands ~4.3 s later, so playback waits 2 s to meet beat [3] */}
+        <NoJsClip src="hook/nojs-next.mp4" url="localhost:4101/events" at={at(2)} startSec={1.6} playFrom={at(2) + 60} frames={304} />
         <LabelBar text="Next.js" x={660} y={84} w={600} at={at(2)} />
       </Seg>
       <Seg from={0} to={at(4)}>
@@ -116,7 +117,7 @@ const SeriesMap: React.FC<{at: number}> = ({at}) => {
   const p = useOn(at);
   const items = ['V01 Getting Started', 'V02 Routing Part 1', 'V02B Routing Part 2', 'V03 Server and Client Components'];
   return (
-    <div style={{position: 'absolute', left: 80, right: 80, top: 860, height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: p}}>
+    <div style={{position: 'absolute', left: 60, right: 60, top: 850, height: 160, display: 'flex', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'center', columnGap: 14, rowGap: 10, opacity: p}}>
       {items.map((t, i) => (
         <React.Fragment key={t}>
           {i > 0 ? <span style={{fontSize: 40, color: C.dim}}>→</span> : null}
@@ -160,7 +161,7 @@ export const O1: React.FC = () => {
         </InfoCard>
         <InfoCard x={1280} at={at(1) + 16} title="3 · Checkpoints">
           {['v01-ch1-setup', 'v01-ch2-first-pages', 'v01-ch3-layout-link', 'v01-ch4-data', 'v01-ch5-server-client', 'v01-ch6-production', 'v01-final'].map((c) => (
-            <div key={c} style={{fontFamily: MONO, fontSize: 32, margin: '6px 0'}}>⑂ {c}</div>
+            <div key={c} style={{display: 'flex', alignItems: 'center', gap: 12, fontFamily: MONO, fontSize: 32, margin: '6px 0'}}><Icon name="check" size={30} color={C.green} />{c}</div>
           ))}
           <div style={{marginTop: 10, color: C.dim}}>link in the description</div>
         </InfoCard>

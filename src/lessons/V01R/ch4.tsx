@@ -5,7 +5,7 @@ import {C, MONO, Icon} from '../../theme';
 import {useOn, useSceneDur} from '../../edu/kit';
 import {Flow} from '../../edu/diagrams';
 import {
-  useB, Seg, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Strike, Ed, Term, Shot, PendingCapture, ChapterCard, ConceptBand, Inset,
+  useB, Seg, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Strike, Ed, Term, Shot, ChapterCard, ConceptBand, Inset,
   CheckpointCard, BoxL, cap, pick, span, RED, GREY,
 } from './kit';
 import type {Ln} from './kit';
@@ -158,8 +158,8 @@ export const D3: React.FC = () => {
       </Seg>
       <Seg from={at(5)} to={at(6)}>
         <Term lines={tsc} y={90} h={560} size={30} at={at(5)} title="npx tsc --noEmit (TypeScript 5.9.3)" focus={[{at: at(5) + 10, line: 1}]} />
-        <PendingCapture id="E5 · k38-typo.png" what="the editor's red squiggle and tooltip on titel (Did you mean to write 'title'?)" x={40} y={680} w={1840} h={320} at={at(5) + 20} />
-        <Lbls at={at(5)} to={at(6)} labels={['observed', 'Next 16.5.2']} />
+        <TypoHover at={at(5) + 20} msg={TYPO_MSG} />
+        <Lbls at={at(5)} to={at(6)} labels={['observed', 'illustration', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(6)} to={at(7)}>
         <Ed file="lib/events.ts" lines={EVENTS_TS} x={80} y={90} w={1760} size={30} lh={44} at={at(6)} focus={[{at: at(6), lines: [12]}]} />
@@ -169,6 +169,22 @@ export const D3: React.FC = () => {
         <TypeFan at={at(7)} />
       </Seg>
     </AbsoluteFill>
+  );
+};
+
+/** E5 editor view, DRAWN (no editor recording exists): the editor runs the same TypeScript check, so its hover shows the tsc message above (k38). */
+const TYPO_MSG = (pick('g2/k38-typo', "error TS2561").split('error TS2561: ')[1] ?? '').trim();
+const TypoHover: React.FC<{at: number; msg: string}> = ({at, msg}) => {
+  const p = useOn(at);
+  const squig = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='6'><path d='M0 5 Q3 0 6 3 T12 3' stroke='%23EF4444' stroke-width='2' fill='none'/></svg>")`;
+  return (
+    <div style={{position: 'absolute', left: 40, top: 680, width: 1840, height: 320, borderRadius: 18, border: `2px dashed ${C.faint}`, background: 'rgba(8,10,15,0.95)', opacity: p, padding: '22px 30px', boxSizing: 'border-box'}}>
+      <div style={{fontSize: 32, color: C.dim}}>in the editor (drawn): the same TypeScript check, as you type</div>
+      <div style={{fontFamily: MONO, fontSize: 32, marginTop: 14, whiteSpace: 'pre', fontVariantLigatures: 'none'}}>
+        <span style={{color: C.dim}}>13 </span>{'    '}<span style={{color: '#FCA5A5', backgroundImage: squig, backgroundRepeat: 'repeat-x', backgroundPosition: 'bottom', paddingBottom: 6}}>titel</span>: <span style={{color: '#A5E3A0'}}>&quot;React Meetup&quot;</span>,
+      </div>
+      <div style={{marginTop: 14, marginLeft: 110, padding: '12px 20px', borderRadius: 10, border: '1px solid #ffffff33', background: '#1B1F2A', fontSize: 32, lineHeight: 1.3, color: '#E6E9F2', maxWidth: 1620}}>{msg}</div>
+    </div>
   );
 };
 
@@ -215,8 +231,8 @@ export const D4: React.FC = () => {
         <Ed file="components/event-card.tsx" lines={withGhost} x={80} y={90} w={1760} size={32} at={at(3)}
           focus={[{at: at(3), lines: [0]}, {at: at(4), lines: [0, 1]}, {at: at(5), lines: [0]}, {at: at(7), lines: [0]}]}
           marks={[{s: '"../lib/events"', at: at(4), to: at(5) + 10, color: C.amber}, {s: '"@/lib/events"', at: at(5) + 12, to: at(7), color: C.green}, {s: 'import type', at: at(7), color: C.blue}]} />
-        <Pill x={1150} y={260} at={at(4) + 30} accent={RED}>breaks when files move</Pill>
-        <Pill x={1150} y={260} at={at(5) + 20} accent={C.green}>@ = project root</Pill>
+        <Seg from={at(4)} to={at(5) + 6}><Pill x={1400} y={260} at={at(4) + 30} accent={RED}>breaks when files move</Pill></Seg>
+        <Pill x={1400} y={260} at={at(5) + 20} accent={C.green}>@ = project root</Pill>
         <Seg from={at(6)} to={at(7)}>
           <Card x={1000} y={560} w={840} h={300} at={at(6)} accent={C.cyan} pad={26} style={{background: 'rgba(8,10,15,0.95)'}}>
             <div style={{fontFamily: MONO, fontSize: 30, color: C.dim, marginBottom: 12}}>tsconfig.json</div>

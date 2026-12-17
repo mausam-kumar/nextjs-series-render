@@ -32,6 +32,12 @@ public/lessons/V01R/*
 !public/lessons/V01R/k37b-final-events-saved.png
 !public/lessons/V01R/k37c-final-events-phone.png
 !public/lessons/V01R/k38-typo.png
+# G7 round 2 (each checked by eye: demo app only, no personal data)
+!public/lessons/V01R/k07b-error-overlay-events.png
+!public/lessons/V01R/devtools-network-nojs-link-click.png
+!public/lessons/V01R/x3-title-edit-prod.png
+!public/lessons/V01R/k22-onclick-error-16.5.2.png
+!public/lessons/V01R/k27-usestate-error-16.5.2.png
 
 # never: voice, video (these lines come last so they win over the exceptions above)
 *.wav
@@ -43,3 +49,6 @@ public/lessons/V01R/*
 !public/lessons/V01R/hook/
 public/lessons/V01R/hook/*
 !public/lessons/V01R/hook/race-side-by-side.mp4
+# E1 JavaScript-off recordings for H1 and C5 (G7 round 2); checked: no audio stream, demo app only, no personal data
+!public/lessons/V01R/hook/nojs-react.mp4
+!public/lessons/V01R/hook/nojs-next.mp4

@@ -1,14 +1,14 @@
 /** V01R · Chapter 5 · Server and Client Components (C1–C10, C8B). Script: lessons/V01/script.md "[Core] 5 · Server and Client Components".
  *  Code panels = real files of lessons/V01/steps/v01-ch5-server-client (or the script's demo code where the script defines it).
- *  Evidence = real captures only (k20–k28 text via cap/pick/span; k22/k23/k23b/k27 PNGs). Missing evidence = PendingCapture. */
+ *  Evidence = real captures only (k20–k28 text via cap/pick/span; k22/k23/k23b/k27 PNGs). E1/E11 recordings via NoJsClip and k42 text. */
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {C, MONO, glass, Icon} from '../../theme';
 import {useOn} from '../../edu/kit';
 import {Tree, EnvFlow, DecisionTree} from '../../edu/diagrams';
 import {
-  useB, Seg, InPos, Lbls, Deeper, Card, T, Pill, Arr, Mk, Strike, Ed, Term, Shot, PendingCapture, ChapterCard, ConceptBand, Inset,
-  CheckpointCard, BoxL, CheckChip, pick, span, RED,
+  useB, Seg, InPos, Lbls, Deeper, Card, T, Pill, Arr, Mk, Strike, Ed, Term, Shot, ChapterCard, ConceptBand, Inset,
+  CheckpointCard, BoxL, CheckChip, NoJsClip, pick, span, RED,
 } from './kit';
 import type {Ln} from './kit';
 
@@ -151,12 +151,13 @@ export const C1: React.FC = () => {
       </Seg>
       {/* [2]-[6] the real overlay (k22) */}
       <Seg from={at(2)} to={at(6) + 40}>
-        <Shot src="k22-onclick-error.png" view={{x: 165, y: 145, w: 940, h: 150}} x={40} y={90} w={1840} at={at(2)} url="localhost:3000/events"
+        <Shot src="k22-onclick-error-16.5.2.png" view={{x: 165, y: 145, w: 940, h: 150}} x={40} y={90} w={1840} at={at(2)} url="localhost:3000/events"
           marks={[{x: 182, y: 188, w: 112, h: 26, at: at(3)}, {x: 466, y: 188, w: 156, h: 26, at: at(3) + 20}]} />
         <Pill x={80} y={480} at={at(3) + 10} accent={RED}>event handler = our click function</Pill>
         <Pill x={900} y={480} at={at(3) + 30} accent={C.green}>Client Component = this chapter</Pill>
-        <Shot src="k22-onclick-error.png" view={{x: 180, y: 300, w: 920, h: 220}} x={60} y={570} w={1300} at={at(4)} url="localhost:3000/events"
-          marks={[{x: 216, y: 316, w: 252, h: 22, at: at(4) + 20}, {x: 186, y: 402, w: 900, h: 20, at: at(5), color: C.amber}]} />
+        {/* zoomed to 2.26x so the code reads at ~30 px (G7 r1 #16) */}
+        <Shot src="k22-onclick-error-16.5.2.png" view={{x: 185, y: 305, w: 575, h: 150}} x={60} y={570} w={1300} at={at(4)} url="localhost:3000/events"
+          marks={[{x: 194, y: 316, w: 324, h: 22, at: at(4) + 20}, {x: 188, y: 402, w: 570, h: 20, at: at(5), color: C.amber}]} />
         <Seg from={at(4)} to={at(5)}>
           <Card x={1400} y={570} w={460} h={190} at={at(4)} accent={RED} pad={22}>
             <div style={{fontSize: 44, fontWeight: 850, color: '#FCA5A5'}}>status 500</div>
@@ -172,7 +173,7 @@ export const C1: React.FC = () => {
           <Arr x1={1630} y1={716} x2={1630} y2={830} at={at(5) + 14} color={C.amber} />
           <BoxL x={1400} y={840} w={460} h={140} at={at(5) + 24} color={RED} title={<span style={{fontFamily: MONO, fontSize: 34}}>{'<button onClick>'}</span>} sub="inside the card" />
         </Seg>
-        <Lbls at={at(2)} to={at(6)} labels={['dev', 'observed']} />
+        <Lbls at={at(2)} to={at(6)} labels={['dev', 'observed', 'Next 16.5.2']} />
       </Seg>
       {/* [6] the error pins to the corner; the chapter's question takes the frame */}
       <Seg from={at(6)}>
@@ -235,7 +236,7 @@ export const C2: React.FC = () => {
         <ConceptBand title="Kitchen and table" at={at(6)} accent={C.blue} />
         <BoxL x={60} y={230} w={860} h={340} at={at(6)} color={C.blue} title="Kitchen = server" sub="cooks · you never see the recipe 🔒" size={48} />
         <BoxL x={60} y={620} w={860} h={360} at={at(7)} color={C.green} title="Table = browser" sub="where you tap the button 👆" size={48} />
-        <Pill x={300} y={520} at={at(8)} accent={C.blue} size={32}>also prepares the first HTML for client parts (C6)</Pill>
+        <Pill x={84} y={490} at={at(8)} accent={C.blue} size={32}>also prepares the first HTML for client parts</Pill>
         <Ed file="components/event-card.tsx" lines={CARD_CH4.slice(2, 6)} x={980} y={230} w={880} size={30} at={at(6) + 10} accent={C.blue} />
         <T x={980} y={540} at={at(6) + 20} size={34} color={C.blue}>runs in the kitchen: server component</T>
         <Ed file="components/save-button.tsx (coming next)" lines={[SAVE[0], '', SAVE[12].trim()]} x={980} y={620} w={880} size={30} at={at(7) + 10} accent={C.green} />
@@ -348,7 +349,7 @@ export const C4: React.FC = () => {
           </Inset>
         </Seg>
         <Seg from={at(2)}>
-          <Src title="k23-saved.txt · Chrome accessibility tree" lines={[pick('k23-saved', 'pressed=true')]} x={1290} y={200} w={570} at={at(2) + 10}
+          <Src title="Chrome accessibility tree" lines={[pick('k23-saved', 'pressed=true')]} x={1290} y={200} w={570} at={at(2) + 10}
             hi="Save React Meetup" hiAt={at(2) + 30} accent={C.green} />
           <Lbls at={at(2)} labels={['observed']} />
         </Seg>
@@ -393,14 +394,15 @@ export const C5: React.FC = () => {
           <Card x={1420} y={480} w={440} h={250} at={at(4)} accent={C.amber} pad={22}>
             <div style={{fontSize: 34, fontWeight: 750}}>client JS</div>
             <div style={{fontSize: 34, marginTop: 8}}>12 files, 595,720 bytes</div>
-            <div style={{fontSize: 32, color: C.dim, marginTop: 8}}>uncompressed · k24</div>
+            <div style={{fontSize: 32, color: C.dim, marginTop: 8}}>uncompressed</div>
           </Card>
           <Lbls at={at(4)} labels={['prod', 'observed', 'recorded on 16.5.1']} />
         </Seg>
       </Seg>
       {/* [5] JS off: the recording (pending) beside a timeline stuck at HTML */}
       <Seg from={at(5)}>
-        <PendingCapture id="E1 · hook/nojs-next.mp4 (frame)" what="Next.js /events with JavaScript off: every event shows, Save does nothing." x={40} y={90} w={900} h={880} at={at(5)} />
+        {/* E1 recording, frame after the real click on Save (still "Save", aria-pressed false) */}
+        <NoJsClip src="hook/nojs-next.mp4" url="localhost:4101/events" x={40} y={90} w={900} h={880} at={at(5)} startSec={8.5} frames={304} view={{x: 220, y: 110, w: 720}} />
         <T x={1000} y={120} at={at(5)} size={40} weight={800}>SaveButton, JavaScript off</T>
         <BoxL x={1000} y={260} w={260} h={120} at={at(5) + 10} color={C.blue} title="HTML" />
         <BoxL x={1290} y={260} w={260} h={120} at={at(5) + 20} color={C.dim} dashed title="download" dim={0.5} />
@@ -418,6 +420,20 @@ export const C5: React.FC = () => {
 };
 
 /* ═════════════ C6 · client components also render on the server; the payload ═════════════ */
+/** k42 (E11, Next.js 16.5.2, step v01-final): the dev Link click's ?_rsc= response, and what prod did on the same click. */
+const RSC_LINES: string[] = (() => {
+  const get = pick('g2/k42-rsc-response', '[after click Events] GET').replace(/^## \[after click Events\] /, '');
+  const m = get.match(/^GET (\S+)\s+status (\d+).*content-type (\S+)/);
+  const ex = pick('g2/k42-rsc-response', '"$","article","react-meetup"');
+  const i = ex.indexOf('["$","article","react-meetup"');
+  const j = ex.indexOf('"React Meetup"}', i);
+  const prod = pick('g2/k42-rsc-response', '## prod').replace(/^## prod \(npm run build \+ npm run start\): load \/, wait 4 s, click Events\. /, '');
+  return [
+    m ? `GET ${m[1]} · ${m[2]} · ${m[3]}` : get,
+    `…${ex.slice(i, j + '"React Meetup"}'.length)}…`,
+    `prod: ${prod}`,
+  ];
+})();
 export const C6: React.FC = () => {
   const {at} = useB(9);
   const btnLine = pick('k21-view-source', 'aria-label="Save React Meetup"');
@@ -431,7 +447,7 @@ export const C6: React.FC = () => {
         </Card>
       </Seg>
       <Seg from={at(1)} to={at(2)}>
-        <Src title="view-source:localhost:3000/events · k21" lines={[btnLine]} x={80} y={160} w={1760} at={at(1)} size={34}
+        <Src title="view-source:localhost:3000/events" lines={[btnLine]} x={80} y={160} w={1760} at={at(1)} size={34}
           hi={'<button aria-pressed="false" aria-label="Save React Meetup"'} hiAt={at(1) + 30} accent={C.green} />
         <T x={80} y={600} at={at(1) + 40} size={40}>the button&apos;s HTML is already in the page source</T>
         <Lbls at={at(1)} labels={['observed']} />
@@ -451,7 +467,7 @@ export const C6: React.FC = () => {
       {/* [5]-[8] GO DEEPER: the payload */}
       <Seg from={at(5)}>
         <Deeper at={at(5)} />
-        <Src title="k21 · the second match: inside <script>" lines={[pick('k21-view-source', 'at byte 8831'), pick('k21-view-source', '\\"children\\":\\"React Meetup\\"')]}
+        <Src title="the second match: inside <script>" lines={[pick('k21-view-source', 'at byte 8831'), pick('k21-view-source', '\\"children\\":\\"React Meetup\\"')]}
           x={80} y={130} w={1760} at={at(5)} hi="React Meetup" hiAt={at(5) + 20} accent={C.amber} />
         <Seg from={at(6)} to={at(8)}>
           <Inset x={80} y={520} w={860} at={at(6)} title="QUICK CONCEPT · payload">
@@ -461,12 +477,12 @@ export const C6: React.FC = () => {
           <BoxL x={1200} y={540} w={640} h={200} at={at(6) + 30} color={C.blue} title="component tree" sub="EventsPage → EventCard → SaveButton" size={38} />
         </Seg>
         <Seg from={at(7)} to={at(8)}>
-          <Src title="k21 · final app: SaveButton's title prop in the payload" lines={[pick('k21-view-source', '{\\"title\\":\\"React Meetup\\"}')]} x={80} y={790} w={1760} at={at(7)}
+          <Src title="final app: SaveButton's title prop in the payload" lines={[pick('k21-view-source', '{\\"title\\":\\"React Meetup\\"}')]} x={80} y={790} w={1760} at={at(7)}
             hi={'{\\"title\\":\\"React Meetup\\"}'} hiAt={at(7) + 20} accent={C.green} />
         </Seg>
         <Seg from={at(8)}>
-          <PendingCapture id="E11 · ?_rsc= response body" what="Network tab → a ?_rsc= row from the dev Link click → Response: the same payload, React Meetup highlighted in both." x={80} y={520} w={1760} h={470} at={at(8)} />
-          <Lbls at={at(8)} labels={['dev', 'observed']} />
+          <Src title="dev · the Link click's ?_rsc= fetch: its response body" lines={RSC_LINES} x={80} y={520} w={1760} at={at(8)} size={30} hi="React Meetup" hiAt={at(8) + 30} accent={C.amber} />
+          <Lbls at={at(8)} labels={['dev', 'prod', 'observed', 'Next 16.5.2']} />
         </Seg>
       </Seg>
     </AbsoluteFill>
@@ -483,14 +499,18 @@ export const C7: React.FC = () => {
       <Seg from={0} to={at(3)}>
         <Tree beats={{...T_C6, 8: at(2)}} steps={NO_PHONE} />
         <Seg from={at(1)}>
-          <Ed file="app/events/page.tsx" lines={[{t: '"use client";', add: at(1) + 10}, 'import { EventCard } …']} x={1420} y={480} w={440} size={30} at={at(1)} accent={C.green}
-            marks={[{s: '"use client"', at: at(1) + 20, color: C.green}]} />
+          {/* lower-right empty corner: never over the tree's "use client" line or its chips */}
+          <Card x={1450} y={888} w={420} h={116} at={at(1)} accent={C.green} pad={14} style={{background: 'rgba(8,10,15,0.96)'}}>
+            <div style={{fontFamily: MONO, fontSize: 30, color: '#C9CFDC', whiteSpace: 'nowrap'}}>app/events/page.tsx</div>
+            <div style={{fontFamily: MONO, fontSize: 30, marginTop: 6, whiteSpace: 'nowrap'}}><span style={{color: '#4A5163'}}>1 </span>
+              <span style={{color: C.green, outline: `3px solid ${C.green}`, borderRadius: 6, padding: '0 4px'}}>&quot;use client&quot;</span>;</div>
+          </Card>
         </Seg>
       </Seg>
       {/* [3]-[6] two production builds */}
       <Seg from={at(3)} to={at(7)}>
-        <Term title="use client on the button · k24" lines={leaf} x={60} y={90} w={890} h={780} at={at(3)} focus={[{at: at(4), line: leaf.length - 1}]} />
-        <Term title="use client on the page · k25" lines={page} x={970} y={90} w={890} h={330} at={at(5)} />
+        <Term title="use client on the button" lines={leaf} x={60} y={90} w={890} h={780} at={at(3)} focus={[{at: at(4), line: leaf.length - 1}]} />
+        <Term title="use client on the page" lines={page} x={970} y={90} w={890} h={330} at={at(5)} />
         <Seg from={at(4)}>
           <Card x={60} y={890} w={890} h={110} at={at(4) + 10} accent={C.green} pad={20}>
             <div style={{fontSize: 34}}>no browser file has &quot;seats left&quot; · client JS 12 files, 595,720 bytes</div>
@@ -519,7 +539,10 @@ export const C7: React.FC = () => {
           <Lbls at={at(7)} labels={['illustration']} />
         </Seg>
         <Seg from={at(8)}>
-          <Src title="route list, both builds" lines={[pick('k24-grep-leaf', '└ ○ /events'), pick('k25-grep-page', '○  (Static)')]} x={1420} y={480} w={440} at={at(8)} size={30} />
+          <Card x={1490} y={600} w={380} h={130} at={at(8)} accent={C.blue} pad={16} style={{background: 'rgba(8,10,15,0.96)'}}>
+            <div style={{fontSize: 32, color: C.dim}}>both builds</div>
+            <div style={{fontFamily: MONO, fontSize: 30, marginTop: 6, whiteSpace: 'nowrap'}}>{`${pick('k24-grep-leaf', '└ ○ /events').replace(/^└ /, '').trim()} · ${pick('k25-grep-page', '○  (Static)').includes('Static') ? 'Static' : '?'}`}</div>
+          </Card>
         </Seg>
       </Seg>
     </AbsoluteFill>
@@ -584,12 +607,12 @@ export const C8: React.FC = () => {
         <Seg from={at(5)} to={at(6)}>
           <Card x={120} y={780} w={1680} h={190} at={at(5) + 20} pad={24} style={{background: 'rgba(8,10,15,0.95)'}}>
             <div style={{fontFamily: MONO, fontSize: 32, lineHeight: 1.5}}>$ npm run build · $ grep -rl sk_test_FAKE .next</div>
-            <div style={{fontSize: 34, marginTop: 8, color: C.green}}>0 files (server component only) · recorded in k28&apos;s notes</div>
+            <div style={{fontSize: 34, marginTop: 8, color: C.green}}>0 files (server component only) · from the recording notes</div>
           </Card>
           <Lbls at={at(5)} labels={['prod', 'observed']} />
         </Seg>
         <Seg from={at(6)} to={at(7)}>
-          <Src title=".env.local · k28" lines={[pick('k28-env', 'NEXT_PUBLIC_SITE_NAME=')]} x={120} y={780} w={1680} at={at(6)} hi="NEXT_PUBLIC_" hiAt={at(6) + 10} accent={C.green} />
+          <Src title=".env.local" lines={[pick('k28-env', 'NEXT_PUBLIC_SITE_NAME=')]} x={120} y={780} w={1680} at={at(6)} hi="NEXT_PUBLIC_" hiAt={at(6) + 10} accent={C.green} />
         </Seg>
         <Lbls at={at(7)} labels={['docs', 'observed']} />
       </Seg>
@@ -619,7 +642,7 @@ export const C8B: React.FC = () => {
           y={470} at={40} focus={[{at: 60, lines: [2, 5]}]} />
       </Seg>
       <Seg from={at(1)} to={at(2)}>
-        <Src title="what the browser shows after hydration · k28 (production; recorded as text, no screenshot)" lines={[pick('k28-env', 'Browser shows:')]}
+        <Src title="what the browser shows after hydration (production; recorded as text)" lines={[pick('k28-env', 'Browser shows:')]}
           x={80} y={200} w={1760} at={at(1)} size={40} hi="Key: " hiAt={at(1) + 20} accent={C.amber} />
         <T x={80} y={520} at={at(1) + 30} size={40}>the key shows up empty in the browser</T>
         <Lbls at={at(1)} labels={['prod', 'observed']} />
@@ -629,7 +652,7 @@ export const C8B: React.FC = () => {
         <Lbls at={at(2)} labels={['prod', 'observed']} />
       </Seg>
       <Seg from={at(3)} to={at(4)}>
-        <Src title="browser console · k28 (production)" lines={[pick('k28-env', 'Minified React error #418')]} x={80} y={160} w={1760} at={at(3)} size={32}
+        <Src title="browser console (production)" lines={[pick('k28-env', 'Minified React error #418')]} x={80} y={160} w={1760} at={at(3)} size={32}
           hi="Minified React error #418" hiAt={at(3) + 20} accent={RED} />
         <Pill x={80} y={560} at={at(3) + 30} accent={RED} size={40}>browser result ≠ server HTML</Pill>
         <Lbls at={at(3)} labels={['prod', 'observed']} />
@@ -667,13 +690,17 @@ export const C9: React.FC = () => {
         <Ed file="components/save-button.tsx" lines={[{t: SAVE[0], del: 20}, {t: '', del: 20}, ...SAVE.slice(2)]} x={60} y={90} w={1800} size={30} lh={46} at={0} />
       </Seg>
       <Seg from={at(1)} to={at(3)}>
-        <Shot src="k27-usestate-error.png" view={{x: 165, y: 150, w: 1000, h: 480}} at={at(1)}
-          marks={[{x: 182, y: 186, w: 880, h: 54, at: at(1) + 20, until: at(2)},
-            {x: 224, y: 553, w: 226, h: 20, at: at(2) + 10, color: C.green}, {x: 224, y: 573, w: 222, h: 20, at: at(2) + 30, color: C.blue}, {x: 224, y: 593, w: 202, h: 20, at: at(2) + 50, color: C.blue}]} />
-        <Seg from={at(2)}>
-          <Src title="import trace · k27" lines={trace} x={1080} y={640} w={760} at={at(2)} size={30} />
+        {/* top of the overlay at 2x; the code line and the trace are repeated below at full size (G7 r1 #16) */}
+        <Shot src="k27-usestate-error-16.5.2.png" view={{x: 175, y: 150, w: 920, h: 232}} x={40} y={90} w={1840} at={at(1)} url="localhost:3000/events"
+          marks={[{x: 182, y: 186, w: 880, h: 54, at: at(1) + 20, until: at(2)}, {x: 196, y: 354, w: 310, h: 20, at: at(1) + 40, color: C.amber}]} />
+        <Seg from={at(1)} to={at(2)}>
+          <Ed file="components/save-button.tsx (1:10)" lines={[{t: 'import { useState } from "react";', n: 1, bad: true}]} x={40} y={700} w={1840} size={36} at={at(1) + 40}
+            marks={[{s: 'useState', at: at(1) + 50, color: RED}]} />
         </Seg>
-        <Lbls at={at(1)} labels={['dev', 'observed']} />
+        <Seg from={at(2)}>
+          <Src title="import trace (from the overlay)" lines={trace} x={40} y={650} w={1840} at={at(2)} size={30} hi="./components/event-card.tsx" hiAt={at(2) + 30} accent={C.blue} />
+        </Seg>
+        <Lbls at={at(1)} labels={['dev', 'observed', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(3)}>
         <Ed file="components/save-button.tsx" lines={[{t: SAVE[0], add: at(3) + 20}, {t: '', add: at(3) + 20}, ...SAVE.slice(2)]} x={60} y={90} w={1180} size={30} lh={46} at={at(3)}

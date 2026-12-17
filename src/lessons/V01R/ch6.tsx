@@ -6,9 +6,10 @@ import {useOn} from '../../edu/kit';
 import {Nav, Race, RACE_V01, RACE_V01_NUM} from '../../edu/diagrams';
 import type {TimelineData} from '../../edu/diagrams/Timeline';
 import {
-  useB, Seg, InPos, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Strike, Keys, Ed, Term, Shot, PendingCapture, ChapterCard, ConceptBand, Inset,
-  Takeaway, TwoCols, BoxL, RaceClip, pick, span, R, RED,
+  useB, Seg, InPos, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Strike, Keys, Ed, Term, Shot, ChapterCard, ConceptBand, Inset,
+  Takeaway, TwoCols, BoxL, RaceClip, cap, pick, span, R, RED,
 } from './kit';
+import type {TL} from './kit';
 
 const PROMPT = '~/projects/event-desk $';
 const EVENTS_TOP: string[] = [
@@ -20,6 +21,22 @@ const EVENTS_TOP: string[] = [
   '    date: "Sat 14 Feb",',
   '    seatsLeft: 42,',
 ];
+
+/* k41 / k40 (E10 / E9, Next.js 16.5.2): real terminal text. */
+const K41 = cap('g2/k41-log-prod');
+const K41_BUILD: TL[] = [{t: `${PROMPT} npm run build`, kind: 'cmd'}, {t: '  …', kind: 'dim'},
+  ...span('g2/k41-log-prod', 'Generating static pages using 6 workers (0/5)', '✓ Generating static pages', 7)];
+const K41_START: TL[] = (() => {
+  const i = K41.findIndex((l) => l.endsWith('$ npm run start'));
+  return [{t: K41[i], kind: 'cmd' as const}, ...K41.slice(i + 1).filter((l) => /^(▲|✓ Ready)/.test(l)), {t: '(nothing more: no line per visit)', kind: 'dim' as const}];
+})();
+const K40: TL[] = (() => {
+  const L = cap('g2/k40-start-busy');
+  const keep = L.filter((l) => /\$ npm run start$|^> next start|^⨯|^Error: listen|code: 'EADDRINUSE'|^  port: 3000|^exit 1/.test(l));
+  const err = keep.findIndex((l) => l.startsWith('Error: listen'));
+  const stack = L.filter((l) => l.trim().startsWith('at ')).length;
+  return [...keep.slice(0, err + 1), {t: `    … ${stack} lines of stack trace`, kind: 'dim' as const}, ...keep.slice(err + 1)];
+})();
 
 /* ═════════════ X1 · dev vs production ═════════════ */
 export const X1: React.FC = () => {
@@ -136,8 +153,11 @@ export const X2: React.FC = () => {
         <Term lines={[{t: '$ npm run build', at: at(9) + 80}]} y={520} h={440} />
       </Seg>
       <Seg from={at(10)} to={at(11)}>
-        <PendingCapture id="E10 · k41-log-prod.txt" what="npm run build with the console.log: the line 'rendering EventsPage' inside 'Generating static pages'; then npm run start and a page load print nothing." x={40} y={90} h={910} at={at(10)} />
-        <Lbls at={at(10)} to={at(11)} labels={['prod']} />
+        <Term title="npm run build · with the console.log" lines={K41_BUILD} x={40} y={90} w={1840} h={500} size={30} at={at(10)}
+          marks={[{s: 'rendering EventsPage', at: at(10) + 30, color: C.amber}]} />
+        <Term title="npm run start · then /events opened (200, 4 cards)" lines={K41_START} x={40} y={620} w={1840} h={380} size={30} at={at(10) + 90} />
+        <Pill x={1180} y={860} at={at(10) + 150} accent={C.green}>a visit prints nothing</Pill>
+        <Lbls at={at(10)} to={at(11)} labels={['prod', 'observed', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(11)}>
         <Ed file="app/events/page.tsx" lines={[
@@ -187,8 +207,10 @@ export const X3: React.FC = () => {
         <T x={1000} y={820} at={60} size={32} color={C.dim} w={820}>captured with -p 3802; plain npm run start uses port 3000</T>
       </Seg>
       <Seg from={at(1)} to={at(2)}>
-        <PendingCapture id="E9 · k40-start-busy.txt" what="npm run start while dev still holds port 3000: EADDRINUSE, and no move to another port." x={40} y={90} w={1300} h={910} at={at(1)} />
+        <Term title="npm run start · dev still on port 3000" lines={K40} x={40} y={90} w={1300} h={910} size={30} at={at(1)}
+          marks={[{s: 'EADDRINUSE: address already in use :::3000', at: at(1) + 30, color: RED}]} />
         <Pill x={1400} y={480} at={at(1) + 30} accent={C.amber}>stop dev first</Pill>
+        <Lbls at={at(1)} to={at(2)} labels={['observed', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(2)} to={at(3)}>
         <Term title="dev · npm run dev" lines={dev} x={40} y={90} w={900} h={600} size={30} marks={[{s: '(Turbopack)', at: at(2) + 20, color: C.amber}, {s: 'GET / 200', at: at(2) + 60, color: C.amber}]} />
@@ -198,9 +220,15 @@ export const X3: React.FC = () => {
         <Lbls at={at(2)} to={at(3)} labels={['dev', 'prod', 'observed']} />
       </Seg>
       <Seg from={at(3)} to={at(5)}>
-        <Ed file="lib/events.ts" lines={EVENTS_TOP.slice(1, 4).map((t, i) => (i === 2 ? {t, n: 12 + i, swap: {at: at(3) + 20, t: '    title: "React Meetup (edited)",'}} : {t, n: 12 + i}))} y={90} w={1760} h={260}
+        <Ed file="lib/events.ts" lines={EVENTS_TOP.slice(1, 4).map((t, i) => (i === 2 ? {t, n: 12 + i, swap: {at: at(3) + 20, t: '    title: "React Meetup 2",'}} : {t, n: 12 + i}))} y={90} w={1760} h={260}
           focus={[{at: at(3) + 20, lines: [2]}]} />
-        <PendingCapture id="E10 · title edit under npm run start" what="Browser after a refresh on the production server: the card still says React Meetup (the old build)." x={80} y={390} w={1760} h={600} at={at(3) + 40} />
+        <Shot src="x3-title-edit-prod.png" view={{x: 150, y: 85, w: 1000, h: 320}} x={80} y={380} w={1300} at={at(3) + 40} url="localhost:3000/events · refreshed"
+          marks={[{x: 172, y: 164, w: 116, h: 26, at: at(3) + 80, color: C.amber}]} />
+        <Card x={1420} y={380} w={420} h={300} at={at(3) + 80} accent={C.amber} pad={24}>
+          <div style={{fontSize: 34, lineHeight: 1.3}}>file says <b>React Meetup 2</b></div>
+          <div style={{fontSize: 34, lineHeight: 1.3, marginTop: 12}}>page still says <b>React Meetup</b></div>
+        </Card>
+        <Lbls at={at(3) + 40} to={at(4)} labels={['prod', 'observed', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(4)} to={at(5)}>
         <Pill x={140} y={880} at={at(4)} accent={C.blue}>prod = the last build</Pill>
@@ -327,11 +355,13 @@ const COND_ITEMS = CONDITION.split(' · ');
 const N = RACE_V01_NUM;
 const RACE_V01R: TimelineData = {
   ...RACE_V01,
-  rows: RACE_V01.rows.map((r) => {
-    if (r.sub === 'CSS + 2 fonts') {
+  // one-line row labels ("Next.js · HTML"): the two-line label + sub was taller than a row and the labels stacked into each other
+  rows: RACE_V01.rows.map((r0) => ({...r0, label: r0.sub ? `${r0.label} · ${r0.sub}` : r0.label, sub: undefined})).map((r) => {
+    if (r.label.endsWith('CSS + 2 fonts')) {
       return {...r, blocks: r.blocks.map((b) => ({...b, text: 'CSS', swap: {step: 5, text: `CSS + 2 fonts · ${N.next.cssAndFonts.toFixed(2)} s`}}))};
     }
-    return {...r, blocks: r.blocks.map((b) => ({...b, ...(b.outline ? {outline: {...b.outline, step: 6}} : {}), ...(b.swap ? {swap: {...b.swap, step: 6}} : {})}))};
+    // the outlined React JS bar keeps its label inside the bar, so the swapped text never runs into the gap bracket
+    return {...r, blocks: r.blocks.map((b) => ({...b, ...(b.outline ? {outline: {...b.outline, step: 6}, label: 'in' as const} : {}), ...(b.swap ? {swap: {...b.swap, step: 6}} : {})}))};
   }),
   markers: [...(RACE_V01.markers ?? []), {t: N.next.cssAndFonts, text: `Next.js CSS ${N.next.cssAndFonts.toFixed(2)} s`, step: 5, role: 'waiting'}],
   brackets: [{from: N.next.paint, to: N.react.paint, rows: [0, 4], text: `first paint gap ${(N.react.paint - N.next.paint).toFixed(2)} s`, role: 'waiting', step: 3, side: 'right'}],
@@ -344,16 +374,16 @@ export const X5: React.FC = () => {
     <AbsoluteFill>
       {/* [0]-[3] the real clip */}
       <Seg from={0} to={at(4)}>
-        <RaceClip x={210} y={84} w={1500} at={0} playFrom={at(3)} />
+        {/* the clip carries its own headers and the medians caption; the pills sit above it, never on it */}
+        <RaceClip x={310} y={170} w={1300} at={0} playFrom={at(3)} />
         <CondBar at={0} lightFrom={at(1)} step={20} />
-        <Pill x={1300} y={110} at={at(2)} accent={C.blue}>median of 5 · cold cache · runs varied ≈ 10 ms</Pill>
-        <Pill x={240} y={110} at={at(3)} accent={C.dim}>one traced run (1.39 s / 1.60 s) · medians below</Pill>
-        <T x={210} y={860} at={at(3) + 30} size={32} color="#E6E9F2" w={1500} center>medians: first paint Next.js 1.40 s · React 1.60 s</T>
+        <Pill x={40} y={86} at={at(2)} accent={C.blue}>median of 5 · cold cache · runs varied ≈ 10 ms</Pill>
+        <Pill x={1000} y={86} at={at(3)} accent={C.dim}>one traced run (1.39 s / 1.60 s) · medians below</Pill>
         <Lbls at={0} to={at(4)} labels={['prod', 'observed', 'recorded on 16.5.1']} />
       </Seg>
       {/* [4]-[10] DG12 RACE steps 1-6 (condition bar is part of the diagram) */}
       <Seg from={at(4)} to={at(11)}>
-        <Race beats={{1: at(4), 2: at(5), 3: at(6), 4: at(7), 5: at(8), 6: at(9)}} condition={RACE_CONDITION} {...RACE_V01R}
+        <Race beats={{1: at(4), 2: at(5), 3: at(6), 4: at(7), 5: at(8), 6: at(9)}} condition={RACE_CONDITION} {...RACE_V01R} labelW={400}
           illustration={{step: 7, text: 'bigger client JavaScript → the React JS bar grows (expected mechanism)'}} />
         <ConceptStrip at={at(7)} to={at(8)} />
         <BytesBar at={at(10)} />
@@ -368,7 +398,7 @@ export const X5: React.FC = () => {
       </Seg>
       {/* [14] back to the diagram: the illustration lane (expected mechanism, not measured) */}
       <Seg from={at(14)}>
-        <Race beats={{1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: at(14)}} condition={RACE_CONDITION} {...RACE_V01R}
+        <Race beats={{1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: at(14)}} condition={RACE_CONDITION} {...RACE_V01R} labelW={400}
           illustration={{step: 7, text: 'bigger client JavaScript → the React JS bar grows (expected mechanism)'}} />
         <Lbls at={at(14)} labels={['illustration']} />
       </Seg>
@@ -391,7 +421,7 @@ const CondItem: React.FC<{text: string; at: number; last: boolean}> = ({text, at
 const ConceptStrip: React.FC<{at: number; to: number}> = ({at, to}) => {
   const p = useOn(at) * (1 - useOn(to, 10));
   return (
-    <div style={{position: 'absolute', left: 120, right: 120, top: 270, padding: '14px 26px', borderRadius: 16, background: 'rgba(8,10,15,0.94)', border: `2px solid ${C.cyan}`,
+    <div style={{position: 'absolute', left: 120, right: 120, top: 925, padding: '10px 26px', borderRadius: 16, background: 'rgba(8,10,15,0.94)', border: `2px solid ${C.cyan}`,
       fontSize: 34, opacity: p, zIndex: 9}}>
       <b style={{color: C.cyan}}>⚡ render-blocking CSS:</b> the browser draws nothing until the page's CSS has arrived
     </div>
@@ -542,7 +572,7 @@ const MiniRace: React.FC = () => (
   <div style={{position: 'absolute', inset: 0, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14}}>
     <div style={{height: 26, width: `${(RACE_V01_NUM.next.html / 2) * 100}%`, background: C.blue, borderRadius: 6}} />
     <div style={{height: 26, width: `${(RACE_V01_NUM.react.js / 2) * 100}%`, background: C.amber, borderRadius: 6}} />
-    <div style={{fontSize: 30, color: C.dim}}>DG12 · measured</div>
+    <div style={{fontSize: 30, color: C.dim}}>measured</div>
   </div>
 );
 export const X8: React.FC = () => (

@@ -40,7 +40,7 @@ const QUESTIONS: Q[] = [
 ];
 const GONE_AFTER = 150; // an answered chip stays ticked for 5 s, then leaves the rail
 
-const RailChip: React.FC<{q: Q}> = ({q}) => {
+const RailChip: React.FC<{q: Q; compact?: boolean}> = ({q, compact}) => {
   const f = useCurrentFrame();
   const at = abs(...q.plant), ans = abs(...q.answer);
   const parts = (q.partial ?? []).map((p) => abs(...p));
@@ -51,21 +51,41 @@ const RailChip: React.FC<{q: Q}> = ({q}) => {
   const vis = p * (1 - out);
   const col = a > 0.5 ? C.green : C.amber;
   return (
-    <div style={{display: vis > 0.001 ? 'flex' : 'none', alignItems: 'center', gap: 10, padding: '4px 18px 4px 10px', borderRadius: 999, fontSize: 32, fontWeight: 650,
+    <div style={{display: vis > 0.001 ? 'flex' : 'none', alignItems: 'center', gap: 10, padding: compact ? '4px 10px' : '4px 18px 4px 10px', borderRadius: 999, fontSize: 32, fontWeight: 650,
       background: 'rgba(10,12,20,0.88)', border: `3px solid ${col}`, opacity: vis, whiteSpace: 'nowrap'}}>
       <RoleIcon d={a > 0.5 ? ICON.check : ICON.question} size={30} color={col} stroke={2.8} />
-      <span>{q.text}</span>
-      {parts.length && a < 0.5 ? <span style={{color: C.green}}>{`✓ ${done}/${parts.length + 1}`}</span> : null}
-      {a > 0.5 ? <span style={{color: C.green}}>answered</span> : null}
+      {compact ? null : <span>{q.text}</span>}
+      {!compact && parts.length && a < 0.5 ? <span style={{color: C.green}}>{`✓ ${done}/${parts.length + 1}`}</span> : null}
+      {!compact && a > 0.5 ? <span style={{color: C.green}}>answered</span> : null}
     </div>
   );
 };
 /** The rail: a row of open-question chips along the top-left (y 10-62), kept clear of the GO DEEPER pill (top-right). */
-const QuestionRail: React.FC = () => (
-  <div style={{position: 'absolute', left: 30, top: 10, right: 520, display: 'flex', flexWrap: 'nowrap', gap: 10, overflow: 'hidden', zIndex: 45}}>
-    {QUESTIONS.map((q) => <RailChip key={q.text} q={q} />)}
-  </div>
-);
+/** When the open chips don't fit the 1370-px rail, the oldest collapse to icon-only chips (whole chips, never cut text):
+ *  unanswered ones first, then answered ones. Widths are estimated (32-px Inter, ~0.56 em per character). */
+const RAIL_W = 1920 - 30 - 520;
+const chipW = (q: Q, f: number, compact: boolean) => {
+  if (compact) return 64;
+  const answered = f >= abs(...q.answer);
+  const extra = answered ? 150 : q.partial && q.partial.length ? 90 : 0;
+  return Math.ceil(q.text.length * 0.56 * 32) + 76 + extra;
+};
+const QuestionRail: React.FC = () => {
+  const f = useCurrentFrame();
+  const open = QUESTIONS.filter((q) => f >= abs(...q.plant) && f < abs(...q.answer) + GONE_AFTER + 14);
+  const compact = new Set<string>();
+  const total = () => open.reduce((sum, q) => sum + chipW(q, f, compact.has(q.text)) + 10, 0);
+  const order = [...open.filter((q) => f < abs(...q.answer)), ...open.filter((q) => f >= abs(...q.answer))];
+  for (const q of order) {
+    if (total() <= RAIL_W) break;
+    compact.add(q.text);
+  }
+  return (
+    <div style={{position: 'absolute', left: 30, top: 10, right: 520, display: 'flex', flexWrap: 'nowrap', gap: 10, overflow: 'hidden', zIndex: 45}}>
+      {QUESTIONS.map((q) => <RailChip key={q.text} q={q} compact={compact.has(q.text)} />)}
+    </div>
+  );
+};
 
 const ProvisionalTag: React.FC = () =>
   timing.provisional ? (

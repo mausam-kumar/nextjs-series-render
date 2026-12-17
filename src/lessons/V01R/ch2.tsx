@@ -7,10 +7,10 @@ import {useOn} from '../../edu/kit';
 import {UrlMatch} from '../../edu/diagrams';
 import type {UrlFolder} from '../../edu/diagrams/UrlMatch';
 import {
-  useB, Seg, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Ed, Term, Shot, PendingCapture, ChapterCard, Inset, Takeaway, CheckpointCard, BoxL,
-  pick, span, RED, GREY,
+  useB, Seg, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Ed, Term, Shot, ChapterCard, Inset, Takeaway, CheckpointCard, BoxL,
+  pick, span, cap, RED, GREY,
 } from './kit';
-import type {Ln} from './kit';
+import type {Ln, TL} from './kit';
 import {CAPTURES} from './captures.gen';
 
 /* ───────────── real code (steps/_starter/app/page.tsx, app/layout.tsx; steps/v01-ch2-first-pages/app/events/page.tsx) ───────────── */
@@ -79,7 +79,7 @@ export const P2: React.FC = () => {
       <Ed file="app/page.tsx" lines={STARTER.slice(0, 18)} x={60} y={90} w={1020} h={910} size={30} at={0}
         focus={[{at: at(2), lines: [2, 3]}, {at: at(3), lines: [3]}]} />
       <Seg from={0} to={at(4)}><RightShot at={6} /></Seg>
-      <Pill x={300} y={96} at={10} accent={C.blue} mono>app/page.tsx</Pill>
+      {/* the editor tab already names app/page.tsx: no second floating label (G7 r1 #23) */}
       <Seg from={at(1)} to={at(2)}>
         <Arr x1={560} y1={125} x2={1130} y2={125} at={at(1)} color={C.green} />
         <Pill x={1150} y={880} at={at(1) + 10} accent={C.green} mono>app/page.tsx → /</Pill>
@@ -195,7 +195,7 @@ export const P4: React.FC = () => {
         </Seg>
         <Seg from={at(4)}>
           <Card x={1260} y={760} w={600} h={230} at={at(4) + 20} accent={C.green}>
-            <div style={{fontSize: 32, color: C.dim}}>tab title, read from the page (k09)</div>
+            <div style={{fontSize: 32, color: C.dim}}>tab title, read from the page</div>
             <div style={{fontFamily: MONO, fontSize: 32, color: C.green, marginTop: 10, whiteSpace: 'pre-wrap'}}>{rawLine('k09-rename-404', 'document.title').replace(/^.*-> /, '')}</div>
             <div style={{fontSize: 32, color: C.dim, marginTop: 8}}>layout: chapter 3</div>
           </Card>
@@ -213,9 +213,8 @@ const P5_FOLDERS: UrlFolder[] = [
   {name: 'page.tsx', depth: 2, step: 3, state: 'match', stateStep: 3, note: 'page = public'},
 ];
 const URL_STEPS = {bar: 1, segments: 1, folders: 2, parts: undefined, query: undefined, hash: undefined, queryDim: undefined};
-const Pending11b: React.FC<{at: number; x?: number; y?: number; w?: number; h?: number}> = ({at, x = 1260, y = 90, w = 600, h = 910}) => (
-  <PendingCapture id="k11b-events-page-ch2.png" file="checkpoint v01-ch2-first-pages, no header" what="/events in the browser: the All events heading, zoomed 1.5x." x={x} y={y} w={w} h={h} at={at} />
-);
+/** k11b: /events at checkpoint v01-ch2-first-pages (no header yet), Next.js 16.5.2. */
+const K11B_VIEW = {x: 110, y: 0, w: 400, h: 560};
 export const P5: React.FC = () => {
   const {at} = useB(8);
   return (
@@ -229,7 +228,7 @@ export const P5: React.FC = () => {
         <Card x={60} y={790} w={1180} h={200} at={at(4) + 30} accent={C.green}>
           <div style={{fontSize: 36}}>save, then open <span style={{fontFamily: MONO}}>localhost:3000/events</span></div>
         </Card>
-        <Pending11b at={at(3)} />
+        <Shot src="k11b-events-page-ch2.png" view={K11B_VIEW} x={1260} y={90} w={600} at={at(3)} url="localhost:3000/events" />
         <Mk x={1290} y={920} at={at(5)} text="our first page" />
       </Seg>
       <Seg from={at(6)}>
@@ -249,8 +248,13 @@ export const P5: React.FC = () => {
 
 /* ═════════════ P6 · break it: the build error dialog ═════════════ */
 const H1_IDX = EVENTS_PAGE.findIndex((l) => l.includes('<h1'));
-const K07 = span('k07-error-overlay', 'Build Error', 'Parsing ecmascript source code failed');
-const K07_36 = K07.findIndex((l) => l.includes('> 36'));
+/** k07b: the real overlay text for THIS break (app/events/page.tsx, </h1> deleted, Next.js 16.5.2), read from the overlay's shadow DOM. */
+const K07B: string[] = (() => {
+  const m = (CAPTURES['g2/k07b-error-overlay-events'] ?? '').match(/"overlay": (".*")\n/);
+  return m ? (JSON.parse(m[1]) as string).split('\n').filter((l) => l !== 'Open in Editor') : ['[missing capture g2/k07b-error-overlay-events]'];
+})();
+const K07B_7 = K07B.findIndex((l) => l.startsWith('> 7'));
+const RESTORE = rawLine('k07-error-overlay', 'After restoring').replace(/^After restoring <\/h1> and saving: /, '').replace(/ \| h1 = [^|]*/, '').replace(/ \| /g, ' · ');
 export const P6: React.FC = () => {
   const {at} = useB(7);
   const broken = (EVENTS_PAGE[H1_IDX] ?? '').replace('</h1>', '');
@@ -262,13 +266,13 @@ export const P6: React.FC = () => {
         <T x={80} y={740} at={at(0) + 10} size={40} color="#C9CFDC">break it on purpose: delete the closing tag, save</T>
       </Seg>
       <Seg from={at(2)} to={at(3)}>
-        <Shot src="k07-error-overlay.png" view={{x: 140, y: 60, w: 1000, h: 460}} url="localhost:3000/" at={at(2)} />
-        <Lbls at={at(2)} to={at(3)} labels={['dev', 'observed', 'recorded on 16.5.1']} />
+        <Shot src="k07b-error-overlay-events.png" view={{x: 150, y: 80, w: 980, h: 420}} url="localhost:3000/events" at={at(2)} />
+        <Lbls at={at(2)} to={at(3)} labels={['dev', 'observed', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(3)} to={at(6)}>
-        <Term lines={K07} x={60} y={90} w={1250} h={910} title="dev overlay text (k07, starter page.tsx)" focus={[{at: at(3), line: K07_36}]} />
+        <Term lines={K07B} x={60} y={90} w={1250} h={910} title="dev overlay text · app/events/page.tsx" focus={[{at: at(3), line: K07B_7}]} />
         <Card x={1360} y={150} w={500} h={250} at={at(3) + 30} accent={GREY} dashed>
-          <div style={{fontSize: 34, color: '#C9CFDC'}}>the real mistake: the deleted <span style={{fontFamily: MONO}}>{'</h1>'}</span>, line 18</div>
+          <div style={{fontSize: 34, color: '#C9CFDC'}}>the real mistake: the deleted <span style={{fontFamily: MONO}}>{'</h1>'}</span>, line 4</div>
         </Card>
         <Seg from={at(4)}>
           <Arr x1={1340} y1={620} x2={1340} y2={420} at={at(4)} color={C.amber} width={7} />
@@ -278,12 +282,12 @@ export const P6: React.FC = () => {
           <Pill x={1360} y={760} at={at(5)} accent={RED}>Build Error · here</Pill>
           <Pill x={1360} y={850} at={at(5) + 15} accent={C.amber}>Runtime Error · chapter 5</Pill>
         </Seg>
-        <Lbls at={at(3)} labels={['dev', 'observed', 'recorded on 16.5.1']} />
+        <Lbls at={at(3)} labels={['dev', 'observed', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(6)}>
         <Ed file="app/events/page.tsx" lines={EVENTS_PAGE} at={at(6)} size={32} h={600} focus={[{at: at(6), lines: [H1_IDX]}]} />
         <Mk x={80} y={760} at={at(6) + 20} text="tag back: the dialog clears, no reload" />
-        <T x={80} y={850} at={at(6) + 30} size={32} color={C.dim}>{rawLine('k07-error-overlay', 'After restoring')}</T>
+        <T x={80} y={850} at={at(6) + 30} size={32} color={C.dim} w={1760}>{`same fix checked on the home page: ${RESTORE}`}</T>
         <Lbls at={at(6)} labels={['observed', 'recorded on 16.5.1']} />
       </Seg>
     </AbsoluteFill>
@@ -337,7 +341,7 @@ export const P7: React.FC = () => {
       <Seg from={at(5)} to={at(7)}>
         <Card x={1180} y={330} w={680} h={170} at={at(5)} accent={RED} pad={22} style={{background: 'rgba(8,10,15,0.96)'}}>
           <div style={{fontFamily: MONO, fontSize: 30, color: '#FCA5A5', whiteSpace: 'pre'}}>{pick('k10-helpers-404', ' GET /events/helpers 404').trim().replace(/ \(.*$/, '')}</div>
-          <div style={{fontSize: 32, color: C.dim, marginTop: 8}}>dev terminal (k10)</div>
+          <div style={{fontSize: 32, color: C.dim, marginTop: 8}}>dev terminal</div>
         </Card>
         <Lbls at={at(5)} to={at(7)} labels={['dev', 'observed', 'recorded on 16.5.1']} />
       </Seg>
@@ -363,26 +367,50 @@ export const P7: React.FC = () => {
 };
 
 /* ═════════════ P8 · GO DEEPER: one dev server per project ═════════════ */
+/** Wrap a real terminal line at spaces (continuation indented 2), so nothing is cut at the panel edge. */
+const wrapAt = (l: string, n: number): string[] => {
+  const out: string[] = [];
+  let cur = '';
+  for (const w of l.split(' ')) {
+    if (cur && (cur + ' ' + w).length > n) { out.push(cur); cur = '  ' + w; } else cur = cur ? `${cur} ${w}` : w;
+  }
+  out.push(cur);
+  return out;
+};
+/** k39 (E6, Next.js 16.5.2, step v01-ch2): the second `npm run dev`, and the real .next listing. */
+const K39 = cap('g2/k39-dev-lock');
+const K39_RUN = (() => {
+  const from = K39.findIndex((l) => l.startsWith('⚠ Port 3000'));
+  const to = K39.findIndex((l) => l.startsWith('or run kill'));
+  return K39.slice(from, to + 1).filter((l) => l.trim() !== '').flatMap((l) => wrapAt(l, 52));
+})();
+const K39_LS = (() => {
+  const a = K39.findIndex((l) => l === '$ ls -a .next');
+  const b = K39.findIndex((l) => l === '$ ls .next/dev');
+  return {top: K39.slice(a + 1, b).filter((l) => l.trim() !== ''), dev: K39.slice(b + 1).filter((l) => l.trim() !== '')};
+})();
 export const P8: React.FC = () => {
   const {at} = useB(5);
-  const RUNNING = [{t: '~/projects/event-desk $ npm run dev', kind: 'cmd' as const}, pick('k04-dev-terminal', '▲ Next.js 16.5.1'), pick('k04-dev-terminal', '- Local:'), pick('k04-dev-terminal', '✓ Ready in 149ms')];
+  const RUNNING = [{t: '~/projects/event-desk $ npm run dev', kind: 'cmd' as const}, pick('g2/k04-dev-terminal-16.5.2', '▲ Next.js 16.5.2'), pick('g2/k04-dev-terminal-16.5.2', '- Local:'), pick('g2/k04-dev-terminal-16.5.2', '✓ Ready in')];
+  const lockIdx = K39_RUN.findIndex((l) => l.includes('Another next dev server'));
+  const stagger = (l: string, i: number): TL => ({t: l, at: at(2) + (i < lockIdx ? i * 8 : i === lockIdx ? 110 : 140 + (i - lockIdx) * 6)});
+  const second: TL[] = [{t: '~/projects/event-desk $ npm run dev', at: at(1), kind: 'cmd'}, ...K39_RUN.map(stagger), {t: 'exit 1', at: at(2) + 230, kind: 'err'}];
+  const lsLines: TL[] = [{t: '$ ls -a .next', kind: 'cmd'}, K39_LS.top.join('  '), {t: '$ ls .next/dev', kind: 'cmd'}, ...K39_LS.dev];
   return (
     <AbsoluteFill>
       <Deeper at={0} />
       <Seg from={0} to={at(3)}>
-        <Term lines={RUNNING} x={60} y={90} w={880} h={520} size={30} at={0} title="terminal 1 · event-desk" />
-        <Term lines={[{t: '~/projects/event-desk $ ', kind: 'cmd'}, {t: '~/projects/event-desk $ npm run dev', at: at(1), kind: 'cmd'}]} x={980} y={90} w={880} h={520} size={30} at={8} title="terminal 2 · event-desk" />
-        <Card x={60} y={650} w={880} h={340} at={20} accent={C.green}>
+        <Term lines={RUNNING} x={60} y={90} w={840} h={520} size={30} at={0} title="terminal 1 · event-desk" />
+        <Term lines={second} x={930} y={90} w={950} h={910} size={28} at={8} title="terminal 2 · event-desk"
+          marks={[{s: 'Another next dev server is already running', at: at(2) + 120, color: RED}, {s: 'kill 75077', at: at(2) + 200, color: C.amber}]} />
+        <Card x={60} y={650} w={840} h={340} at={20} accent={C.green}>
           <div style={{fontSize: 38, fontWeight: 750}}>server 1 is running</div>
           <div style={{fontSize: 34, color: '#C9CFDC', marginTop: 14}}>same project, second terminal →</div>
         </Card>
-        <Seg from={at(2)}>
-          <PendingCapture id="E6 · k39-dev-lock.txt" what='npm run dev refuses: "Another next dev server is already running", with its Local address, PID and the kill <pid> hint.' x={980} y={640} w={880} h={350} at={at(2)} />
-          <Lbls at={at(2)} to={at(3)} labels={['observed', 'docs']} />
-        </Seg>
+        <Lbls at={at(1)} to={at(3)} labels={['dev', 'observed', 'Next 16.5.2']} />
       </Seg>
       <Seg from={at(3)}>
-        <Card x={80} y={160} w={820} h={600} at={at(3)} accent={C.blue} style={{background: 'rgba(8,10,15,0.95)'}}>
+        <Card x={80} y={160} w={800} h={600} at={at(3)} accent={C.blue} style={{background: 'rgba(8,10,15,0.95)'}}>
           <div style={{display: 'flex', alignItems: 'center', gap: 16, fontFamily: MONO, fontSize: 40}}><Icon name="folder" size={44} color={C.blue} />.next/</div>
           <div style={{fontSize: 32, color: C.dim, margin: '6px 0 26px 60px'}}>where Next.js keeps what it generates</div>
           <div style={{display: 'flex', alignItems: 'center', gap: 16, fontFamily: MONO, fontSize: 40, marginLeft: 60}}>
@@ -391,10 +419,13 @@ export const P8: React.FC = () => {
           <div style={{fontSize: 32, color: C.amber, margin: '6px 0 26px 120px'}}>locked: one dev server per project</div>
           <BuildFolder at={at(4)} />
         </Card>
-        <Lbls at={at(3)} labels={['docs']} />
-        <PendingCapture id="E6 · ls .next" what="The real .next listing on 16.5.2 while next dev runs (dev/ folder and its lock), to confirm the drawing on the left." x={960} y={160} w={880} h={600} at={at(3) + 10} />
+        <Term lines={lsLines} x={930} y={90} w={950} h={910} size={28} at={at(3) + 10} title="terminal 2 · the real .next while dev runs"
+          marks={[{s: 'dev', at: at(3) + 40, color: C.amber}, {s: 'lock', at: at(3) + 60, color: C.amber}]} />
+        <Lbls at={at(3)} labels={['docs', 'observed', 'Next 16.5.2']} />
         <Seg from={at(4)}>
-          <Pill x={80} y={820} at={at(4) + 20} accent={C.green}>a production build uses another folder: it can run at the same time</Pill>
+          <Card x={80} y={800} w={800} h={190} at={at(4) + 20} accent={C.green} pad={24}>
+            <div style={{fontSize: 34, lineHeight: 1.3}}>a production build uses another folder: it can run at the same time</div>
+          </Card>
         </Seg>
       </Seg>
     </AbsoluteFill>
@@ -411,14 +442,11 @@ const BuildFolder: React.FC<{at: number}> = ({at}) => {
 };
 
 /* ═════════════ P9 · takeaway ═════════════ */
-const MiniPending: React.FC = () => (
-  <div style={{position: 'absolute', inset: 0, border: `3px dashed ${C.amber}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, color: C.amber, textAlign: 'center'}}>pending<br />k11b</div>
-);
 export const P9: React.FC = () => (
   <Takeaway checkpoint="v01-ch2-first-pages" rows={[
-    {text: <span>A folder names an address; <span style={{fontFamily: MONO}}>page.tsx</span> makes it real</span>, thumb: {node: <MiniPending />}},
+    {text: <span>A folder names an address; <span style={{fontFamily: MONO}}>page.tsx</span> makes it real</span>, thumb: {src: 'k11b-events-page-ch2.png', view: {x: 140, y: 10, w: 400, h: 150}}},
     {text: 'No page file there → 404', thumb: {src: 'k12-contact-404.png', view: {x: 240, y: 250, w: 800, h: 300}}},
-    {text: 'The error dialog points near the mistake, not always at it', thumb: {src: 'k07-error-overlay.png', view: {x: 140, y: 60, w: 1000, h: 460}}},
+    {text: 'The error dialog points near the mistake, not always at it', thumb: {src: 'k07b-error-overlay-events.png', view: {x: 150, y: 80, w: 980, h: 420}}},
   ]} />
 );
 

@@ -5,7 +5,7 @@ import {C, MONO} from '../../theme';
 import {useOn} from '../../edu/kit';
 import {Nest, Nav} from '../../edu/diagrams';
 import {
-  useB, Seg, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Ed, Term, Shot, Frame, PendingCapture, ChapterCard, ConceptBand, Inset,
+  useB, Seg, Lbls, Deeper, Card, T, Pill, Ring, Arr, Mk, Ed, Term, Shot, Frame, ChapterCard, ConceptBand, Inset,
   Takeaway, BoxL, cap, pick, Pointer, RED, GREY,
 } from './kit';
 import type {Ln} from './kit';
@@ -316,7 +316,17 @@ export const L5: React.FC = () => {
         <Lbls at={at(1)} to={at(2)} labels={['observed', 'recorded on 16.5.1']} />
       </Seg>
       <Seg from={at(2)} to={at(3)}>
-        <PendingCapture id="E1 · Network with JavaScript off" what="DevTools Network with JavaScript disabled: clicking the Events <Link> gives one Document row (a full page load)." at={at(2)} />
+        {/* E1: DevTools Network, JavaScript disabled, production build, after clicking the Events <Link> (1111x1400 capture) */}
+        <Shot src="devtools-network-nojs-link-click.png" natural={1111} view={{x: 0, y: 428, w: 1111, h: 272}} x={40} y={90} w={1840} at={at(2)}
+          url="DevTools · Network · JavaScript off · after clicking Events" marks={[{x: 6, y: 480, w: 1100, h: 40, at: at(2) + 40, color: C.green}, {x: 6, y: 648, w: 1100, h: 40, at: at(2) + 90, color: RED}]} />
+        <Card x={40} y={640} w={900} h={350} at={at(2) + 50} accent={C.green}>
+          <div style={{fontSize: 40, fontWeight: 800}}>1 document row</div>
+          <div style={{fontSize: 34, color: '#C9CFDC', marginTop: 12, lineHeight: 1.3}}>the link still works: a full page load, like a plain anchor</div>
+        </Card>
+        <Card x={980} y={640} w={900} h={350} at={at(2) + 100} accent={RED}>
+          <div style={{fontSize: 40, fontWeight: 800}}>the script: blocked</div>
+          <div style={{fontSize: 34, color: '#C9CFDC', marginTop: 12, lineHeight: 1.3}}>no JavaScript, so no smooth swap</div>
+        </Card>
         <Lbls at={at(2)} to={at(3)} labels={['JS off', 'observed']} />
       </Seg>
       <Seg from={at(3)}>
