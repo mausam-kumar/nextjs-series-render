@@ -1,0 +1,40 @@
+node_modules
+out/
+audio/
+tools/
+.DS_Store
+
+# public/lessons/ is private by default. Only the files a composition really uses are
+# re-included below, one by one (each image was checked before it was added).
+public/lessons/*
+!public/lessons/V01R/
+public/lessons/V01R/*
+!public/lessons/V01R/timing.json
+!public/lessons/V01R/k05-starter.png
+!public/lessons/V01R/k06-heading-edit.png
+!public/lessons/V01R/k07-error-overlay.png
+!public/lessons/V01R/k09-rename-404.png
+!public/lessons/V01R/k11-events-page.png
+!public/lessons/V01R/k11b-events-page-ch2.png
+!public/lessons/V01R/k12-contact-404.png
+!public/lessons/V01R/k12b-contact-ok.png
+!public/lessons/V01R/k17-cards-unstyled.png
+!public/lessons/V01R/k18-grid-laptop.png
+!public/lessons/V01R/k18-grid-phone.png
+!public/lessons/V01R/k18-grid-tablet.png
+!public/lessons/V01R/k22-onclick-error.png
+!public/lessons/V01R/k23-saved.png
+!public/lessons/V01R/k23b-fast-refresh-state.png
+!public/lessons/V01R/k27-usestate-error.png
+!public/lessons/V01R/k30-type-error-dev.png
+!public/lessons/V01R/k36-final-home.png
+!public/lessons/V01R/k37-final-events.png
+!public/lessons/V01R/k37b-final-events-saved.png
+!public/lessons/V01R/k37c-final-events-phone.png
+!public/lessons/V01R/k38-typo.png
+
+# never: voice, video (these lines come last so they win over the exceptions above)
+*.wav
+*.mp4
+*.mov
+*.webm
