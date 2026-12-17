@@ -38,3 +38,8 @@ public/lessons/V01R/*
 *.mp4
 *.mov
 *.webm
+
+# one silent screen recording the V01R hook (scene X5) needs; checked: no audio, demo app only, no personal data
+!public/lessons/V01R/hook/
+public/lessons/V01R/hook/*
+!public/lessons/V01R/hook/race-side-by-side.mp4
