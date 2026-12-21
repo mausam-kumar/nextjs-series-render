@@ -364,7 +364,7 @@ export const C4: React.FC = () => {
           <Ed file="components/save-button.tsx" lines={strip} x={80} y={850} w={1760} size={30} at={at(5)} marks={[{s: 'bg-amber-200', at: at(5) + 24}]} dirty={at(5) + 20} />
         </Seg>
         <Seg from={at(6)}>
-          <Card x={1290} y={180} w={560} h={150} at={at(6) + 20} accent={C.green} pad={22}>
+          <Card x={1290} y={660} w={560} h={150} at={at(6) + 20} accent={C.green} pad={22}>
             <div style={{fontSize: 36, fontWeight: 800}}>0 document requests</div>
             <div style={{fontSize: 32, color: '#C9CFDC', marginTop: 6}}>still says Saved</div>
           </Card>
@@ -383,15 +383,16 @@ export const C5: React.FC = () => {
     <AbsoluteFill>
       <Seg from={0} to={at(5)}>
         <Tree beats={{...T_C3, 5: at(0), 5.1: at(1), 5.2: at(2), 5.3: at(3)}} steps={NO_PHONE} />
-        <Seg from={0} to={at(3)}><BigQ text="Save dead?" x={1430} y={490} at={0} /></Seg>
+        <Seg from={0} to={at(3)}><BigQ text="Save dead?" x={1430} y={570} at={0} /></Seg>
         <Seg from={at(3)} to={at(4)}>
-          <Inset x={1420} y={480} w={440} at={at(3)} title="QUICK CONCEPT" accent={C.green}>
+          <Inset x={1500} y={545} w={380} at={at(3)} title="QUICK CONCEPT" accent={C.green}>
             <div style={{fontSize: 40, fontWeight: 800}}>Hydration</div>
             <div style={{fontSize: 32, marginTop: 8, color: '#C9CFDC'}}>code attached to HTML already on screen</div>
           </Inset>
         </Seg>
         <Seg from={at(4)}>
-          <Card x={1420} y={480} w={440} h={250} at={at(4)} accent={C.amber} pad={22}>
+          {/* right of the "use client" label and the hydrated bar (G7 r1 #26) */}
+          <Card x={1500} y={545} w={380} at={at(4)} accent={C.amber} pad={22}>
             <div style={{fontSize: 34, fontWeight: 750}}>client JS</div>
             <div style={{fontSize: 34, marginTop: 8}}>12 files, 595,720 bytes</div>
             <div style={{fontSize: 32, color: C.dim, marginTop: 8}}>uncompressed</div>

@@ -22,7 +22,8 @@ export type TLBlock = {
   outline?: {step: number; text?: string; color?: string}; // outline text is drawn above the bar
 };
 export type TLRow = {label: string; sub?: string; step?: number; blocks: TLBlock[]};
-export type TLMarker = {t: number; text: string; role?: Role; step?: number};
+/** align 'left': the label ends at its own line (sits left of it), so a later marker's line never runs through it */
+export type TLMarker = {t: number; text: string; role?: Role; step?: number; align?: 'center' | 'left'};
 export type TLBracket = {from: number; to: number; rows: [number, number]; text: string; role?: Role; step?: number; side?: 'above' | 'below' | 'right'};
 export type TimelineData = {
   axis: {from: number; to: number; ticks?: number[]; unit?: string; step?: number};
@@ -41,10 +42,11 @@ export const Timeline: React.FC<TimelineData & {g: Grow; x?: number; y?: number;
   const lw = (m: TLMarker) => m.text.length * 18 + 30;
   const levels: number[] = [];
   const mLevel = [...markers].map((m, i) => ({m, i})).sort((a, b) => a.m.t - b.m.t).reduce((acc, {m, i}) => {
-    const l0 = tx(m.t) - lw(m) / 2;
+    const left = m.align === 'left';
+    const l0 = tx(m.t) - (left ? lw(m) : lw(m) / 2);
     let lv = levels.findIndex((end) => l0 > end + 12);
     if (lv < 0) { lv = levels.length; levels.push(0); }
-    levels[lv] = tx(m.t) + lw(m) / 2;
+    levels[lv] = tx(m.t) + (left ? 0 : lw(m) / 2);
     acc[i] = lv;
     return acc;
   }, {} as Record<number, number>);
@@ -138,8 +140,8 @@ export const Timeline: React.FC<TimelineData & {g: Grow; x?: number; y?: number;
         return (
           <React.Fragment key={i}>
             {/* tick from the label down to the axis only: never through the rows */}
-            <div style={{position: 'absolute', left: tx(m.t) - 1.5, top: ly + 40, width: 3, height: (axisY - ly - 40) * pm, background: col}} />
-            <div style={{position: 'absolute', left: tx(m.t), top: ly, transform: 'translateX(-50%)', fontSize: 32, fontWeight: 700,
+            <div style={{position: 'absolute', left: tx(m.t) - 1.5, top: ly + (m.align === 'left' ? 8 : 40), width: 3, height: (axisY - ly - (m.align === 'left' ? 8 : 40)) * pm, background: col}} />
+            <div style={{position: 'absolute', left: tx(m.t) + (m.align === 'left' ? -10 : 0), top: ly, transform: m.align === 'left' ? 'translateX(-100%)' : 'translateX(-50%)', fontSize: 32, fontWeight: 700,
               color: col === C.text ? C.text : mix(col, '#ffffff', 0.3), whiteSpace: 'nowrap', opacity: pm}}>{m.text}</div>
           </React.Fragment>
         );

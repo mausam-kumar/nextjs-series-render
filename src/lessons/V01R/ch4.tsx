@@ -153,7 +153,8 @@ export const D3: React.FC = () => {
           focus={[{at: 6, lines: [0, 1, 2, 3, 4, 5, 6, 7]}, {at: at(1), lines: [1]}, {at: at(2), lines: [5]}, {at: at(3), lines: [9, 10, 11, 12, 13, 14, 15, 16, 17]}, {at: at(4), lines: [12]}]} />
         <Pill x={1000} y={150} at={at(1) + 10} mono accent={C.green}>/events/react-meetup</Pill>
         <Seg from={at(3)} to={at(4)}>
-          {TITLES.map((t, i) => <Pill key={t} x={1150} y={140 + i * 90} at={at(3) + 10 + i * 10} accent={C.blue}>{t}</Pill>)}
+          {/* one row below the slug pill, so the two never overlap (G7 r3 N1) */}
+          {TITLES.map((t, i) => <Pill key={t} x={1150} y={240 + i * 90} at={at(3) + 10 + i * 10} accent={C.blue}>{t}</Pill>)}
         </Seg>
       </Seg>
       <Seg from={at(5)} to={at(6)}>
@@ -490,7 +491,9 @@ export const D8: React.FC = () => {
         <Pill x={1150} y={250} at={at(7) + 40} accent={C.amber} mono>sm: from 640 px</Pill>
         <Pill x={1150} y={340} at={at(7) + 60} accent={C.amber} mono>lg: from 1024 px</Pill>
         <Seg from={at(8)}>
-          <div style={{position: 'absolute', left: 0, top: 260, width: 1920, height: 820, transform: 'scale(0.82)', transformOrigin: '50% 100%'}}>
+          {/* opaque sheet under the wireframes, so they never sit on code lines 13-15 (G7 r1 #25) */}
+          <DevSheet at={at(8)} />
+          <div style={{position: 'absolute', left: 0, top: 280, width: 1920, height: 820, transform: 'scale(0.82)', transformOrigin: '50% 100%'}}>
             <Devices at={at(8)} lit={[at(8), at(8) + 40, at(8) + 80]} />
           </div>
         </Seg>
@@ -506,6 +509,12 @@ export const D8: React.FC = () => {
       </Seg>
     </AbsoluteFill>
   );
+};
+
+const DevSheet: React.FC<{at: number}> = ({at}) => {
+  const p = useOn(at);
+  return <div style={{position: 'absolute', left: 40, right: 40, top: 676, bottom: 0, borderRadius: '22px 22px 0 0', background: '#080A0F',
+    border: `2px solid ${C.faint}`, borderBottom: 'none', opacity: p, transform: `translateY(${(1 - p) * 30}px)`}} />;
 };
 
 /* ═════════════ D9 · view page source ═════════════ */

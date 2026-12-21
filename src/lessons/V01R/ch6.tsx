@@ -358,12 +358,15 @@ const RACE_V01R: TimelineData = {
   // one-line row labels ("Next.js · HTML"): the two-line label + sub was taller than a row and the labels stacked into each other
   rows: RACE_V01.rows.map((r0) => ({...r0, label: r0.sub ? `${r0.label} · ${r0.sub}` : r0.label, sub: undefined})).map((r) => {
     if (r.label.endsWith('CSS + 2 fonts')) {
-      return {...r, blocks: r.blocks.map((b) => ({...b, text: 'CSS', swap: {step: 5, text: `CSS + 2 fonts · ${N.next.cssAndFonts.toFixed(2)} s`}}))};
+      // label inside the bar: outside, the first-paint-gap bracket ran through "fonts" (G7 r3 N2)
+      return {...r, blocks: r.blocks.map((b) => ({...b, text: 'CSS', label: 'in' as const, swap: {step: 5, text: `CSS + 2 fonts · ${N.next.cssAndFonts.toFixed(2)} s`}}))};
     }
     // the outlined React JS bar keeps its label inside the bar, so the swapped text never runs into the gap bracket
     return {...r, blocks: r.blocks.map((b) => ({...b, ...(b.outline ? {outline: {...b.outline, step: 6}, label: 'in' as const} : {}), ...(b.swap ? {swap: {...b.swap, step: 6}} : {})}))};
   }),
-  markers: [...(RACE_V01.markers ?? []), {t: N.next.cssAndFonts, text: `Next.js CSS ${N.next.cssAndFonts.toFixed(2)} s`, step: 5, role: 'waiting'}],
+  // marker labels end at their own line (align left), so no later marker line runs through them (G7 r3 N2)
+  markers: [...(RACE_V01.markers ?? []), {t: N.next.cssAndFonts, text: `Next.js CSS ${N.next.cssAndFonts.toFixed(2)} s`, step: 5, role: 'waiting' as const}]
+    .map((m) => ({...m, align: 'left' as const})),
   brackets: [{from: N.next.paint, to: N.react.paint, rows: [0, 4], text: `first paint gap ${(N.react.paint - N.next.paint).toFixed(2)} s`, role: 'waiting', step: 3, side: 'right'}],
 };
 const RACE_CONDITION = `${CONDITION} (bars: one traced run) · recorded on 16.5.1`;
@@ -456,10 +459,9 @@ const NotProve: React.FC<{at: number; strikeAt: number; greyAt: number}> = ({at,
         <InPos at={at + 80}><div>• Next.js sent 2.9× more bytes</div></InPos>
       </div>
       <div style={{width: 640, position: 'relative'}}>
-        <InPos at={strikeAt}><div style={{fontSize: 40, fontWeight: 750, margin: '16px 0'}}>“Next.js is always faster”</div></InPos>
-        <InPos at={strikeAt + 20}><div style={{fontSize: 40, fontWeight: 750, margin: '16px 0'}}>“better search rankings”</div></InPos>
-        <Strike x={0} y={44} w={560} at={strikeAt + 10} />
-        <Strike x={0} y={128} w={500} at={strikeAt + 30} />
+        {/* each strike lives inside its own line, so it always crosses the middle of its text (G7 r1 X5 strike) */}
+        <InPos at={strikeAt}><div style={{position: 'relative', fontSize: 40, fontWeight: 750, margin: '16px 0'}}>“Next.js is always faster”<Strike x={0} y={24} w={540} at={strikeAt + 10} /></div></InPos>
+        <InPos at={strikeAt + 20}><div style={{position: 'relative', fontSize: 40, fontWeight: 750, margin: '16px 0'}}>“better search rankings”<Strike x={0} y={24} w={500} at={strikeAt + 30} /></div></InPos>
       </div>
     </div>
     <div style={{marginTop: 40, fontSize: 36, color: C.dim}}>
