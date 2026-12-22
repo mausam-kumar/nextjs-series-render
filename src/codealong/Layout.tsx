@@ -8,7 +8,7 @@ import {AbsoluteFill} from 'remotion';
 import {FONT, K, SIZE} from './tokens';
 import {prog} from './timeline';
 
-export type Mode = 'term' | 'editor' | 'editor+term' | 'browser' | 'split';
+export type Mode = 'term' | 'editor' | 'editor+term' | 'browser' | 'split' | 'diagram' | 'wide';
 export type WinName = 'term' | 'editor' | 'browser';
 type R = {x: number; y: number; w: number; h: number};
 
@@ -23,10 +23,14 @@ const RECTS: Record<Mode, Partial<Record<WinName, R>>> = {
   browser: {browser: {x: 110, y: 24, w: 1700, h: SAFE_BOTTOM - 24}},
   // split: the editor is wide enough for 57 characters at 30 px, so short teaching lines never wrap
   split: {editor: {x: 20, y: 24, w: 1110, h: SAFE_BOTTOM - 24}, browser: {x: 1142, y: 24, w: 758, h: SAFE_BOTTOM - 24}},
+  // diagram: no windows; the full-screen DiagramScreen cross-fades in on its own (FORMAT §5)
+  diagram: {},
+  // wide: the full editor with the file tree hidden, for one long line (e.g. a className list)
+  wide: {editor: {x: 30, y: 24, w: 1860, h: SAFE_BOTTOM - 24}},
 };
 export const rectOf = (mode: Mode, win: WinName) => RECTS[mode][win]!;
-const PANEL: Record<Mode, number> = {term: 0, editor: 0, 'editor+term': PANEL_H, browser: 0, split: 0};
-const SIDEBAR: Record<Mode, number> = {term: SIDEBAR_W, editor: SIDEBAR_W, 'editor+term': SIDEBAR_W, browser: SIDEBAR_W, split: 0};
+const PANEL: Record<Mode, number> = {term: 0, editor: 0, 'editor+term': PANEL_H, browser: 0, split: 0, diagram: 0, wide: 0};
+const SIDEBAR: Record<Mode, number> = {term: SIDEBAR_W, editor: SIDEBAR_W, 'editor+term': SIDEBAR_W, browser: SIDEBAR_W, split: 0, diagram: 0, wide: 0};
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -56,6 +60,22 @@ export const layoutAt = (modes: [number, Mode][], f: number) => {
     panel: lerp(PANEL[prev], PANEL[cur], t),
     sidebar: lerp(SIDEBAR[prev], SIDEBAR[cur], t),
   };
+};
+
+/**
+ * A window that changes width on screen (the browser made narrower to show a responsive page): it keeps its centre
+ * and glides between widths. keys = [frame, width]; dur = frames per change.
+ */
+export const narrowAt = (s: WinState | null, keys: [number, number][], f: number, dur = 24): WinState | null => {
+  if (!s || !keys.length) return s;
+  let w = s.rect.w;
+  for (const [t, x] of keys) {
+    if (f < t) break;
+    const k = ease(prog(f, t, t + dur));
+    w = w + (x - w) * k;
+  }
+  const cx = s.rect.x + s.rect.w / 2;
+  return {...s, rect: {...s.rect, x: cx - w / 2, w}};
 };
 
 /** Places a window at its rect. Children get the rect's size. */

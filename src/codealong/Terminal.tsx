@@ -70,7 +70,8 @@ export const TerminalView: React.FC<{
   lineHeight?: number;
   focus?: string; // highlight every visible line that contains this text; '=text' = only the line that is exactly text (trimmed)
   pad?: number;
-}> = ({steps, f, width, height, fontSize = SIZE.term, lineHeight = SIZE.termLine, focus, pad = 26}) => {
+  scrollUp?: number; // rows scrolled back from the newest (like scrolling up in a real terminal)
+}> = ({steps, f, width, height, fontSize = SIZE.term, lineHeight = SIZE.termLine, focus, pad = 26, scrollUp = 0}) => {
   const cols = Math.max(20, Math.floor((width - pad * 2) / (fontSize * CH)));
   const maxRows = Math.max(1, Math.floor((height - pad * 2) / lineHeight));
   // wrap each row into screen rows
@@ -83,7 +84,8 @@ export const TerminalView: React.FC<{
     if (r.caret && full.length > 0 && full.length % cols === 0) parts.push('');
     parts.forEach((part, i) => screen.push({row: r, part, first: i === 0, last: i === parts.length - 1, key: `${r.key}-${i}`}));
   }
-  const shown = screen.slice(Math.max(0, screen.length - maxRows));
+  const up = Math.max(0, Math.min(Math.round(scrollUp), screen.length - maxRows));
+  const shown = screen.slice(Math.max(0, screen.length - maxRows - up), screen.length - up);
   const blinkOn = Math.floor(f / 16) % 2 === 0;
   return (
     <div style={{width, height, padding: pad, boxSizing: 'border-box', fontFamily: MONO, fontSize, overflow: 'hidden', fontVariantLigatures: 'none', fontFeatureSettings: '"liga" 0, "calt" 0'}}>

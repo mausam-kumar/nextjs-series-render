@@ -12,11 +12,13 @@ export const treeRowY = (i: number) => TREE_TOP + i * SIZE.treeRow;
 /** Which visible row an item is on (children of closed folders are skipped). */
 export const visibleItems = (items: TreeItem[]) =>
   items.filter((it, i, all) => {
-    for (let j = i - 1; j >= 0; j--) {
+    // walk up through every ancestor (the nearest item above with a smaller depth, then its parent, ...)
+    let need = it.depth;
+    for (let j = i - 1; j >= 0 && need > 0; j--) {
       const pj = all[j];
-      if (pj.depth < it.depth && pj.dir) {
-        if (!pj.open) return false;
-        if (pj.depth === it.depth - 1) break;
+      if (pj.depth < need) {
+        if (pj.dir && !pj.open) return false;
+        need = pj.depth;
       }
     }
     return true;

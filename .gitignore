@@ -53,6 +53,43 @@ public/lessons/V01CA/*
 !public/lessons/V01CA/ca-home-header.png
 !public/lessons/V01CA/ca-events-header.png
 
+# V01N episode 1 code-along (each checked by eye: demo app only, no personal data)
+!public/lessons/V01N/
+public/lessons/V01N/*
+!public/lessons/V01N/timing.json
+!public/lessons/V01N/ca-404.png
+!public/lessons/V01N/ca-after-save.png
+!public/lessons/V01N/ca-events-back.png
+!public/lessons/V01N/ca-events-header.png
+!public/lessons/V01N/ca-events-heading.png
+!public/lessons/V01N/ca-events-list.png
+!public/lessons/V01N/ca-home-header.png
+!public/lessons/V01N/ca-home-link.png
+!public/lessons/V01N/ca-starter.png
+!public/lessons/V01N/n-e7-overlay.png
+!public/lessons/V01N/n-e8-fixed.png
+!public/lessons/V01N/n-g1b-next-svg.png
+!public/lessons/V01N/n-h4b-events.png
+!public/lessons/V01N/n-h4b-home.png
+!public/lessons/V01N/n-j11-events.png
+!public/lessons/V01N/n-k7-cards.png
+!public/lessons/V01N/n-l4-cards.png
+!public/lessons/V01N/n-l6-1280.png
+!public/lessons/V01N/n-l6-390.png
+!public/lessons/V01N/n-l6-800.png
+!public/lessons/V01N/n-m1-reload.png
+!public/lessons/V01N/n-m4-source.png
+!public/lessons/V01N/n-n11-fixed.png
+!public/lessons/V01N/n-n11-overlay.png
+!public/lessons/V01N/n-n2-overlay.png
+!public/lessons/V01N/n-n9-after-save.png
+!public/lessons/V01N/n-n9-cards.png
+!public/lessons/V01N/n-n9-saved.png
+!public/lessons/V01N/n-p2-date14.png
+!public/lessons/V01N/n-p6-prod.png
+!public/lessons/V01N/n-p7-prod-after-edit.png
+!public/lessons/V01N/n-s9-640.png
+
 # never: voice, video (these lines come last so they win over the exceptions above)
 *.wav
 *.mp4

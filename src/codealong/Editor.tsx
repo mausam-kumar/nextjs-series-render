@@ -34,10 +34,35 @@ export type EditorProps = {
   panel?: number; // terminal panel height (0 = closed)
   panelSteps?: TermStep[];
   panelFocus?: string;
+  panelScrollUp?: number;
   codeSize?: number;
   breadcrumb?: string; // path line under the tabs, e.g. "app › page.tsx"
   wrap?: boolean; // soft wrap long lines (like VS Code's word wrap), so no line runs off the right edge
   sidebarSlot?: React.ReactNode; // drawn over the file tree (context menu)
+  /** Red error underlines (TypeScript), like VS Code's squiggle. line is 1-based, from/to are 0-based columns. */
+  squiggles?: Squiggle[];
+  /** The hover box that opens over a squiggle (real tsc text). */
+  hover?: Hover | null;
+  /** A box around a few characters of one line (one word), when a whole-line band would say too much. */
+  wordFocus?: Squiggle | null;
+  /** Tabs get a fixed width (tabWidth) and the strip scrolls so the active tab is always in view (many tabs open). */
+  tabsFixed?: boolean;
+};
+
+export type Squiggle = {line: number; from: number; to: number};
+export type Hover = {line: number; col: number; text: string; code?: string; opacity?: number};
+
+/** A tab's width when tabsFixed is on (also used by lessons to aim the pointer at a tab). */
+export const tabWidth = (t: Tab) => Math.round(44 + t.name.length * SIZE.tab * 0.56 + (t.hint ? t.hint.length * (SIZE.tab - 4) * 0.56 + 8 : 0) + 14 + 18 + 2);
+/** How far the tab strip is scrolled so that the active tab fits (tabsFixed). */
+export const tabScroll = (tabs: Tab[], active: string | undefined, stripW: number) => {
+  let x = 0;
+  for (const t of tabs) {
+    const w = tabWidth(t);
+    if (t.path === active) return Math.max(0, x + w - stripW + 24);
+    x += w;
+  }
+  return 0;
 };
 
 /** One screen row of a (possibly wrapped) code line. */
@@ -71,9 +96,11 @@ export const wrapRows = (lines: string[], cols: number, wrap: boolean): Row[] =>
   return rows;
 };
 
-const TabView: React.FC<{tab: Tab; active: boolean; focus: boolean}> = ({tab, active, focus}) => (
+const TabView: React.FC<{tab: Tab; active: boolean; focus: boolean; fixed?: boolean}> = ({tab, active, focus, fixed}) => (
   <div
     style={{
+      width: fixed ? tabWidth(tab) : undefined,
+      boxSizing: 'border-box',
       display: 'flex',
       alignItems: 'center',
       gap: 14,
@@ -141,9 +168,11 @@ export const EditorWindow: React.FC<EditorProps> = (p) => {
         ) : null}
         <div style={{flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0}}>
           <div style={{height: tabH, background: K.side, display: 'flex', flex: 'none', borderBottom: `1px solid ${K.border}`, overflow: 'hidden'}}>
-            {p.tabs.map((t) => (
-              <TabView key={t.path} tab={t} active={t.path === p.activeTab} focus={!!p.tabFocus && t.path === p.activeTab} />
-            ))}
+            <div style={{display: 'flex', height: '100%', marginLeft: p.tabsFixed ? -tabScroll(p.tabs, p.activeTab, p.w - p.sidebar) : 0}}>
+              {p.tabs.map((t) => (
+                <TabView key={t.path} tab={t} active={t.path === p.activeTab} focus={!!p.tabFocus && t.path === p.activeTab} fixed={p.tabsFixed} />
+              ))}
+            </div>
           </div>
           {p.breadcrumb ? (
             <div style={{height: crumbH, display: 'flex', alignItems: 'center', padding: '0 24px', fontFamily: FONT, fontSize: 22, color: K.dim, flex: 'none'}}>{p.breadcrumb}</div>
@@ -177,6 +206,27 @@ export const EditorWindow: React.FC<EditorProps> = (p) => {
                       <span style={{width: gutterW, flex: 'none', textAlign: 'right', paddingRight: 28, boxSizing: 'border-box', color: inFocus ? '#C6CAD3' : K.gutter, opacity: dim ? 0.5 : 1}}>{r.first ? n : ''}</span>
                       <span style={{position: 'relative', whiteSpace: 'pre', opacity: dim ? 0.45 : 1}}>
                         {sel ? <span style={{position: 'absolute', left: sel[0] * charW, width: (sel[1] - sel[0]) * charW, top: 4, bottom: 4, background: K.select}} /> : null}
+                        {(p.squiggles ?? []).map((q, qi) => {
+                          if (q.line !== n) return null;
+                          const a = Math.max(q.from, r.start);
+                          const b = Math.min(q.to, r.end);
+                          if (b <= a) return null;
+                          return <Wavy key={qi} left={(a - r.start + r.indent) * charW} width={(b - a) * charW} top={lh - 12} />;
+                        })}
+                        {p.wordFocus && p.wordFocus.line === n && p.wordFocus.to > r.start && p.wordFocus.from < r.end ? (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              left: (Math.max(p.wordFocus.from, r.start) - r.start + r.indent) * charW - 5,
+                              width: (Math.min(p.wordFocus.to, r.end) - Math.max(p.wordFocus.from, r.start)) * charW + 10,
+                              top: 3,
+                              bottom: 3,
+                              borderRadius: 6,
+                              border: `3px solid ${K.focusBar}`,
+                              background: K.focus,
+                            }}
+                          />
+                        ) : null}
                         <span style={{position: 'relative'}}>
                           {' '.repeat(r.indent)}
                           {toks.map((tk, k) => (
@@ -190,6 +240,7 @@ export const EditorWindow: React.FC<EditorProps> = (p) => {
                     </div>
                   );
                 })}
+                {p.hover ? <HoverBox h={p.hover} rows={rows} lh={lh} charW={charW} gutterW={gutterW} maxW={p.w - p.sidebar - gutterW - 40} /> : null}
               </div>
             )}
           </div>
@@ -198,7 +249,7 @@ export const EditorWindow: React.FC<EditorProps> = (p) => {
               <div style={{height: 44, display: 'flex', alignItems: 'center', gap: 28, padding: '0 26px', fontFamily: FONT, fontSize: 20, letterSpacing: 1, color: K.dim, flex: 'none'}}>
                 <span style={{color: '#FFFFFF', borderBottom: `2px solid ${K.focusBar}`, paddingBottom: 4}}>TERMINAL</span>
               </div>
-              <TerminalView steps={p.panelSteps ?? []} f={p.f} width={p.w - p.sidebar} height={panel - 44} pad={22} focus={p.panelFocus} />
+              <TerminalView steps={p.panelSteps ?? []} f={p.f} width={p.w - p.sidebar} height={panel - 44} pad={22} focus={p.panelFocus} scrollUp={p.panelScrollUp} />
             </div>
           ) : null}
         </div>
@@ -220,4 +271,51 @@ const segment = (toks: {t: string; c: string}[], a: number, b: number) => {
     if (hi > lo) out.push({t: tk.t.slice(lo - s0, hi - s0), c: tk.c});
   }
   return out;
+};
+
+/** VS Code's error squiggle: a small red wave under the text. */
+const Wavy: React.FC<{left: number; width: number; top: number}> = ({left, width, top}) => {
+  const step = 8;
+  let d = `M 0 4`;
+  for (let x = 0; x < width; x += step) d += ` q ${step / 4} -4 ${step / 2} 0 t ${step / 2} 0`;
+  return (
+    <svg width={width} height={8} style={{position: 'absolute', left, top, overflow: 'hidden'}}>
+      <path d={d} fill="none" stroke="#F14C4C" strokeWidth={2.2} />
+    </svg>
+  );
+};
+
+/** The hover box under a squiggle: the real TypeScript message, then its code (e.g. ts(2561)), like VS Code. */
+const HoverBox: React.FC<{h: Hover; rows: Row[]; lh: number; charW: number; gutterW: number; maxW: number}> = ({h, rows, lh, charW, gutterW, maxW}) => {
+  const k = rows.findIndex((r) => r.line === h.line - 1 && h.col >= r.start && (h.col < r.end || r.end === r.start));
+  const rowIdx = k < 0 ? rows.findIndex((r) => r.line === h.line - 1) : k;
+  const r = rows[Math.max(0, rowIdx)];
+  const w = Math.min(980, maxW);
+  const left = Math.max(12, Math.min(gutterW + (h.col - (r?.start ?? 0) + (r?.indent ?? 0)) * charW - 20, gutterW + maxW - w));
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left,
+        top: (Math.max(0, rowIdx) + 1) * lh + 6,
+        width: w,
+        padding: '16px 22px',
+        boxSizing: 'border-box',
+        background: '#252526',
+        border: '1px solid #454545',
+        borderRadius: 8,
+        boxShadow: '0 10px 30px rgba(0,0,0,0.55)',
+        fontFamily: FONT,
+        fontSize: 25,
+        lineHeight: 1.4,
+        color: '#CCCCCC',
+        whiteSpace: 'normal',
+        opacity: h.opacity ?? 1,
+        zIndex: 4,
+      }}
+    >
+      <div>{h.text}</div>
+      {h.code ? <div style={{marginTop: 8, color: '#8B93A7', fontFamily: MONO, fontSize: 22}}>{h.code}</div> : null}
+    </div>
+  );
 };
