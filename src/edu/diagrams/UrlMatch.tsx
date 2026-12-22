@@ -28,6 +28,8 @@ export type UrlMatchProps = StepProps & FrameProps & {
   folders?: UrlFolder[];
   dropSeg?: {index: number; step: number; label?: string};
   ladder?: {rungs: string[]; step: number; winner?: number; note?: string};
+  /** part boxes sit on character-cell edges instead of 8 px over the neighbour (no border through a glyph; V02) */
+  tight?: boolean;
 };
 
 const parse = (url: string) => {
@@ -97,7 +99,7 @@ export const UrlMatch: React.FC<UrlMatchProps> = (props) => {
       {/* part blocks under the bar */}
       {partBlocks.map((b, i) => {
         const p = g.p(S.parts, i * 6);
-        const x = xOf(b.off) - 8, w = b.len * cwb + 16;
+        const x = props.tight ? xOf(b.off) + 2 : xOf(b.off) - 8, w = props.tight ? b.len * cwb - 4 : b.len * cwb + 16;
         return (
           <React.Fragment key={b.k}>
             <Box x={x} y={14} w={w} h={BAR_H - 28} p={p} color={b.grey ? C.dim : C.text} fillO={0} radius={12} />

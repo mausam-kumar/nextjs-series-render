@@ -3,20 +3,21 @@
  * Each branch draws in cause → effect order: the link from the question, the situation, then the choice.
  */
 import React from 'react';
-import {C, MONO} from '../../theme';
+import {C, FONT, MONO} from '../../theme';
 import {Arrow, Box, DiagramFrame, FrameProps, RoleTag, StepProps, useGrow} from './core';
 import {Role, roleColor} from './tokens';
 
 export type DecisionBranch = {when: string; then: string; role?: Role; tag?: string; step?: number; mono?: boolean};
-export type DecisionTreeProps = StepProps & FrameProps & {question: string; branches: DecisionBranch[]; questionStep?: number};
+/** `wide` (opt-in): narrower question column, wider answer boxes, and tags inline when rows are short. */
+export type DecisionTreeProps = StepProps & FrameProps & {question: string; branches: DecisionBranch[]; questionStep?: number; wide?: boolean};
 
 export const DecisionTree: React.FC<DecisionTreeProps> = (props) => {
   const g = useGrow(props);
-  const {question, branches, questionStep = 1} = props;
+  const {question, branches, questionStep = 1, wide} = props;
   const n = Math.max(1, branches.length);
   const rowH = Math.min(170, 860 / n), bh = Math.min(120, rowH - 24);
   const top = (860 - rowH * n) / 2;
-  const QW = 420, WX = 560, WW = 620, TX = 1260, TW = 420;
+  const [QW, WX, WW, TX, TW] = wide ? [300, 400, 520, 980, 700] : [420, 560, 620, 1260, 420];
   return (
     <DiagramFrame {...props}>
       <Box x={0} y={430 - 110} w={QW} h={220} p={g.p(questionStep)} color={C.text} fillO={0.12}>
@@ -34,7 +35,8 @@ export const DecisionTree: React.FC<DecisionTreeProps> = (props) => {
             </Box>
             <Arrow x1={WX + WW + 8} y1={cy} x2={TX - 10} y2={cy} p={g.p(st, 20, 10)} color={C.dim} width={4} />
             <Box x={TX} y={cy - bh / 2} w={TW} h={bh} p={g.p(st, 28)} color={col} fillO={0.18}>
-              <span style={{fontSize: 34, fontWeight: 750, fontFamily: b.mono ? MONO : undefined}}>{b.then}</span>
+              <span style={{fontSize: 34, fontWeight: 750, fontFamily: b.mono ? MONO : undefined, whiteSpace: wide ? 'nowrap' : undefined}}>{b.then}
+                {wide && bh < 110 && b.tag ? <span style={{fontFamily: FONT, fontSize: 30, fontWeight: 650, marginLeft: 14, padding: '2px 10px', borderRadius: 8, border: `2px solid ${col}`, color: col}}>{b.tag}</span> : null}</span>
               {b.role && b.role !== 'neutral' && bh >= 110 ? <RoleTag role={b.role} text={b.tag} size={32} style={{marginTop: 4}} /> : null}
             </Box>
           </React.Fragment>
