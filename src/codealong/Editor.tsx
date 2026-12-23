@@ -47,6 +47,12 @@ export type EditorProps = {
   wordFocus?: Squiggle | null;
   /** Tabs get a fixed width (tabWidth) and the strip scrolls so the active tab is always in view (many tabs open). */
   tabsFixed?: boolean;
+  /** Opt-in: the terminal panel's "+" button and, with two or more terminals, their names (VS Code's terminal list). */
+  panelTabs?: string[];
+  panelActive?: number;
+  panelPlus?: boolean;
+  /** Opt-in: outline the path line under the tabs (the breadcrumb is being talked about). */
+  breadcrumbFocus?: boolean;
 };
 
 export type Squiggle = {line: number; from: number; to: number};
@@ -175,7 +181,13 @@ export const EditorWindow: React.FC<EditorProps> = (p) => {
             </div>
           </div>
           {p.breadcrumb ? (
-            <div style={{height: crumbH, display: 'flex', alignItems: 'center', padding: '0 24px', fontFamily: FONT, fontSize: 22, color: K.dim, flex: 'none'}}>{p.breadcrumb}</div>
+            <div style={{height: crumbH, display: 'flex', alignItems: 'center', padding: '0 24px', fontFamily: FONT, fontSize: 22, color: K.dim, flex: 'none'}}>
+              {p.breadcrumbFocus ? (
+                <span style={{padding: '2px 12px', margin: '0 -12px', borderRadius: 6, outline: `3px solid ${K.focusBar}`, background: K.focus, color: '#FFFFFF'}}>{p.breadcrumb}</span>
+              ) : (
+                p.breadcrumb
+              )}
+            </div>
           ) : null}
           <div style={{height: codeH, position: 'relative', overflow: 'hidden', fontFamily: MONO, fontSize: size, fontVariantLigatures: 'none', fontFeatureSettings: '"liga" 0, "calt" 0'}}>
             {p.text === undefined ? null : (
@@ -248,6 +260,17 @@ export const EditorWindow: React.FC<EditorProps> = (p) => {
             <div style={{height: panel, flex: 'none', background: K.side, borderTop: `1px solid ${K.border}`, display: 'flex', flexDirection: 'column'}}>
               <div style={{height: 44, display: 'flex', alignItems: 'center', gap: 28, padding: '0 26px', fontFamily: FONT, fontSize: 20, letterSpacing: 1, color: K.dim, flex: 'none'}}>
                 <span style={{color: '#FFFFFF', borderBottom: `2px solid ${K.focusBar}`, paddingBottom: 4}}>TERMINAL</span>
+                {p.panelPlus || p.panelTabs ? (
+                  <>
+                    <span style={{flex: 1}} />
+                    {(p.panelTabs ?? []).map((t, i) => (
+                      <span key={i} style={{letterSpacing: 0, fontSize: 21, padding: '3px 14px', borderRadius: 6, color: i === (p.panelActive ?? 0) ? '#FFFFFF' : K.dim, background: i === (p.panelActive ?? 0) ? 'rgba(255,255,255,0.10)' : undefined}}>
+                        {i + 1}: {t}
+                      </span>
+                    ))}
+                    <span style={{fontSize: 30, color: K.text, width: 34, textAlign: 'center'}}>+</span>
+                  </>
+                ) : null}
               </div>
               <TerminalView steps={p.panelSteps ?? []} f={p.f} width={p.w - p.sidebar} height={panel - 44} pad={22} focus={p.panelFocus} scrollUp={p.panelScrollUp} />
             </div>

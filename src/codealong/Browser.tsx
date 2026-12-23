@@ -50,6 +50,12 @@ export const BrowserWindow: React.FC<{
   match?: Rect | null;
   /** Anything drawn over the page area (e.g. the right-click menu), in window coordinates. */
   overlay?: React.ReactNode;
+  /** Opt-in: Chrome's back / forward / reload buttons left of the address field (132 px). */
+  navButtons?: boolean;
+  /** Opt-in: underline characters [from, to) of the address (e.g. the path part). */
+  urlUnderline?: [number, number] | null;
+  /** Opt-in: a long address stays on one line (the font shrinks to fit the field) instead of wrapping. */
+  urlFit?: boolean;
 }> = (p) => {
   const barH = BROWSER_BAR;
   const urlH = BROWSER_URL;
@@ -97,6 +103,15 @@ export const BrowserWindow: React.FC<{
         {p.secondTab ? <div style={tabStyle(true)}>{p.secondTab}</div> : null}
       </div>
       <div style={{height: urlH, background: '#FFFFFF', display: 'flex', alignItems: 'center', padding: '0 18px', borderBottom: '1px solid #E3E5E8'}}>
+        {p.navButtons ? (
+          <div style={{width: 132, flex: 'none', display: 'flex', alignItems: 'center', gap: 14, color: '#5F6368'}}>
+            {['M15 5 L8 12 L15 19 M8 12 H21', 'M9 5 L16 12 L9 19 M16 12 H3', 'M19 12 A7 7 0 1 1 16.5 6.6 M19 4 V9 H14'].map((d, i) => (
+              <svg key={i} width={32} height={32} viewBox="0 0 24 24" style={{opacity: i === 1 ? 0.45 : 1}}>
+                <path d={d} fill="none" stroke="#5F6368" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ))}
+          </div>
+        ) : null}
         <div
           style={{
             flex: 1,
@@ -106,12 +121,21 @@ export const BrowserWindow: React.FC<{
             display: 'flex',
             alignItems: 'center',
             padding: '0 22px',
-            fontSize: 28,
+            fontSize: p.urlFit ? Math.min(28, Math.floor((p.w - 36 - (p.navButtons ? 132 : 0) - 50) / (Math.max(1, p.url.length) * 0.56))) : 28,
+            ...(p.urlFit ? {whiteSpace: 'nowrap' as const, overflow: 'hidden'} : {}),
             color: '#202124',
             outline: p.urlFocus ? `3px solid ${K.focusBar}` : undefined,
           }}
         >
-          <span>{p.url}</span>
+          {p.urlUnderline ? (
+            <span>
+              {p.url.slice(0, p.urlUnderline[0])}
+              <span style={{textDecoration: 'underline', textDecorationColor: K.focusBar, textDecorationThickness: 4, textUnderlineOffset: 7}}>{p.url.slice(p.urlUnderline[0], p.urlUnderline[1])}</span>
+              {p.url.slice(p.urlUnderline[1])}
+            </span>
+          ) : (
+            <span>{p.url}</span>
+          )}
           {p.typingUrl ? <span style={{width: 2, height: 30, background: '#202124', marginLeft: 2}} /> : null}
         </div>
       </div>

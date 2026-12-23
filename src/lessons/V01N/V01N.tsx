@@ -466,7 +466,7 @@ data.add(data.text().length, '\n  slug: string;', mid('J4', 0, 0.4), beatEnd('J4
 data.add(data.text().length, '\n  title: string;\n  city: string;\n  date: string;\n  seatsLeft: number;\n};', mid('J4', 2, 0.05), beatEnd('J4', 2) - 4);
 data.add(data.text().length, '\n\nexport const events: EventItem[] = [', mid('J5', 0, 0.2), beatEnd('J5', 0) - 4);
 data.add(data.text().length, '\n  {\n    slug: "react-meetup",\n    title: "React Meetup",', mid('J6', 0, 0.12), beatEnd('J6', 0) - 4);
-data.add(data.text().length, '\n    city: "Bengaluru",\n    date: "Sat 14 Feb",\n    seatsLeft: 42,\n  },', mid('J6', 1, 0.05), beatEnd('J6', 1) - 4);
+data.add(data.text().length, '\n    city: "Bengaluru",\n    date: "Sun 14 Feb",\n    seatsLeft: 42,\n  },', mid('J6', 1, 0.05), beatEnd('J6', 1) - 4);
 // J7 (owner, 2026-12-22): the first event is typed; the other two are pasted from the description (⌘V), not typed
 const pasteAt = mid('J7', 0, 0.62);
 data.add(data.text().length, F.DATA_S7.slice(data.text().length, F.DATA_S7.indexOf('\n];')), pasteAt, 0, {instant: true});
@@ -484,10 +484,10 @@ data.save(dataSaveJ8);
 data.check(F.DATA_S7, 's7 (after J8)');
 // P2: date 14 (no quotes); P3: back
 const p2Tab = mid('P2', 0, 0.75);
-data.replace('"Sat 14 Feb"', '14', mid('P2', 1, 0.45), mid('P2', 1, 0.62), mid('P2', 1, 0.8));
+data.replace('"Sun 14 Feb"', '14', mid('P2', 1, 0.45), mid('P2', 1, 0.62), mid('P2', 1, 0.8));
 const dataSaveP2 = mid('P2', 2, 0.6);
 data.save(dataSaveP2);
-data.replace([data.find('date: 14') + 6, 2], '"Sat 14 Feb"', mid('P3', 3, 0.55), mid('P3', 3, 0.62), mid('P3', 3, 0.85));
+data.replace([data.find('date: 14') + 6, 2], '"Sun 14 Feb"', mid('P3', 3, 0.55), mid('P3', 3, 0.62), mid('P3', 3, 0.85));
 const dataSaveP3 = mid('P3', 3, 0.94);
 data.save(dataSaveP3);
 data.check(F.DATA_S7, 's7 (after P3)');
@@ -816,7 +816,7 @@ const SQUIGGLES: {doc: DocId; from: number; to: number; v: Squiggle}[] = [
 ];
 SQUIGGLES.push({doc: 'app/events/page.tsx', from: J9_IMPORT.typeTo + 4, to: (J10_SLUG.selectFrom ?? J10_SLUG.typeFrom) + 2, v: {line: 9, from: 25, to: 27}}); // event.id
 const P2_14 = data.list.find((s) => s.ins === '14')!;
-const P3_BACK = data.list.find((s) => s.ins === '"Sat 14 Feb"' && s.typeFrom > P2_14.typeFrom)!;
+const P3_BACK = data.list.find((s) => s.ins === '"Sun 14 Feb"' && s.typeFrom > P2_14.typeFrom)!;
 SQUIGGLES.push({doc: 'lib/events.ts', from: P2_14.typeTo + 6, to: P3_BACK.typeTo, v: {line: 14, from: 4, to: 8}}); // date: 14
 const HOVERS: {doc: DocId; from: number; to: number; v: Hover}[] = [
   {
