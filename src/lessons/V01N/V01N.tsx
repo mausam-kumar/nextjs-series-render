@@ -31,6 +31,7 @@ import {
   Stage,
   TerminalWindow,
   TermStep,
+  TitleCard,
   TreeItem,
   TreeMenu,
   Tab,
@@ -59,10 +60,21 @@ import {
   visibleItems,
   wrapRows,
 } from '../../codealong';
-import timingJson from './timing.json';
+import realJson from './timing.json';
+import provJson from './timing.provisional.json';
 import * as F from './files.gen';
+import {DevProdDiagram, LayoutFrameDiagram} from './Diagrams';
 
-const timing = timingJson as unknown as {fps: number; total: number; scenes: {id: string; from: number; dur: number; sents?: number[]}[]};
+// Rework 2026-12-23 (lessons/V01N/REWORK-PLAN.md): the voice-C script has new scene ids. Until its real voice exists, the
+// builder's old timing.json (voice A, old scene list; backed up in lessons/V01N/backup-voiceA/) does not fit, so the
+// estimate from script_src.py is used. As soon as build_lesson_audio.py writes a timing.json with the same scene ids, it wins.
+type TimingT = {fps: number; total: number; provisional?: boolean; scenes: {id: string; from: number; dur: number; sents?: number[]}[]};
+const real = realJson as unknown as TimingT;
+const prov = provJson as unknown as TimingT;
+const sameIds = (a: TimingT, b: TimingT) => a.scenes.map((x) => x.id).join(',') === b.scenes.map((x) => x.id).join(',');
+const timing: TimingT = !real.provisional && sameIds(real, prov) ? real : prov;
+export const V01N_TIMING_SOURCE = timing === real ? 'timing.json (voice)' : 'timing.provisional.json (estimate)';
+export const V01N_TIMING = timing;
 export const V01N_TOTAL = timing.total;
 const {at, mid, beatEnd} = makeClock(timing);
 
@@ -70,7 +82,8 @@ const {at, mid, beatEnd} = makeClock(timing);
 // Layout: one mode at a time, changed only on a beat (each change has a spoken reason in the script)
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
-  [0, 'term'],
+  [0, 'title'], // T0: the title card (owner rule 2026-12-23)
+  [at('A1', 0), 'term'],
   [at('B1', 0), 'editor'],
   [at('C1', 0), 'editor+term'],
   [at('C2', 0), 'split'], // "I'll put it next to the editor, and hide the terminal panel"
@@ -78,6 +91,8 @@ const MODES: [number, Mode][] = [
   [at('E6', 0), 'split'], // "back to the browser, beside the editor"
   [at('H1', 2), 'editor'], // "I'll switch to the full editor again, to see the file tree"
   [at('H4', 0), 'split'], // "back to the browser, beside the editor"
+  [at('H4D', 0), 'diagram'], // "Let's picture it" (the layout frame)
+  [at('H4B', 0), 'split'], // "Back to the code"
   [at('J1', 2), 'editor'], // "I'll switch to the full editor, to see the file tree"
   [at('J9', 0), 'split'], // "back to the events page, beside the browser"
   [mid('K1', 2, 0.05), 'editor'], // "I'll switch to the full editor again"
@@ -87,12 +102,14 @@ const MODES: [number, Mode][] = [
   [mid('L5', 0, 0.45), 'wide'], // "I'll widen the editor for this long line"
   [mid('L6', 1, 0.3), 'browser'], // "I'll show the browser full screen"
   [at('M1', 0), 'split'], // Part 9 starts beside the browser (label + "split returns")
-  [at('M2', 1), 'editor+term'], // "open the terminal panel"
+  [at('M2B', 0), 'editor+term'], // "open the terminal panel"
   [mid('M3', 2, 0.12), 'browser'], // "I'll hide the panel and show the browser full screen"
   [at('M5', 0), 'diagram'], // "Let's picture it"
   [at('M6', 1) + 20, 'split'], // "Back to the code"
   [at('N4', 0), 'editor'], // "I'll switch to the full editor, to see the file tree"
   [at('N9', 0), 'split'], // "back to the event card, beside the browser"
+  [at('P1D', 0), 'diagram'], // "Let's picture it" (development vs production)
+  [at('P2', 0), 'split'], // "Back to the code"
   [at('P3', 0), 'editor+term'], // "open the terminal panel"
   [mid('P6', 2, 0.1), 'split'], // "I'll hide the panel and reload the browser"
   [mid('P8', 2, 0.35), 'editor+term'], // "open the terminal panel"
@@ -205,6 +222,14 @@ const checkEnter = mid('P10', 3, 0.68);
 const dev2 = typeSpan(mid('P11', 0, 0.62), 11, mid('P11', 0, 0.85));
 const dev2Enter = mid('P11', 0, 0.92);
 const BUILD = lines(F.T_BUILD);
+// P5B: real grep output on the 16.5.2 production build (captures/n-p5b-grep.txt); the "(grep exit code)" notes are not terminal output
+const GREP = lines(F.T_GREP).filter((l) => !l.startsWith('(grep exit'));
+const GREP1 = GREP[0].replace(/^\$ /, '');
+const GREP2 = GREP[1].replace(/^\$ /, '');
+const grep1 = typeSpan(mid('P5B', 1, 0.2), GREP1.length, beatEnd('P5B', 1) - 8);
+const grep1Enter = beatEnd('P5B', 1) - 4;
+const grep2 = typeSpan(mid('P5B', 3, 0.05), GREP2.length, mid('P5B', 3, 0.6));
+const grep2Enter = mid('P5B', 3, 0.64);
 const PANEL: TermStep[] = [
   {kind: 'cmd', prompt: P1, text: 'npm run dev', show: 0, typeFrom: dev.from, typeTo: dev.to, enter: devEnter},
   {kind: 'out', lines: ['', '> event-desk@0.1.0 dev', '> next dev', ''], from: devEnter + 6},
@@ -221,8 +246,12 @@ const PANEL: TermStep[] = [
   // P4: up arrow brings the command back, then a successful build
   {kind: 'cmd', prompt: P1, text: 'npm run build', show: mid('P3', 2, 0.15), typeFrom: upArrow, typeTo: upArrow, enter: build2Enter},
   {kind: 'out', lines: ['', ...BUILD], from: build2Enter + 6, to: mid('P4', 1, 0.05)},
+  // P5B: search the build (no match in .next/static; four in .next/server/app)
+  {kind: 'cmd', prompt: P1, text: GREP1, show: mid('P4', 1, 0.08), typeFrom: grep1.from, typeTo: grep1.to, enter: grep1Enter},
+  {kind: 'cmd', prompt: P1, text: GREP2, show: grep1Enter + 4, typeFrom: grep2.from, typeTo: grep2.to, enter: grep2Enter},
+  {kind: 'out', lines: GREP.slice(2), from: grep2Enter + 6},
   // P6: start
-  {kind: 'cmd', prompt: P1, text: 'npm run start', show: mid('P4', 1, 0.08), typeFrom: start.from, typeTo: start.to, enter: startEnter},
+  {kind: 'cmd', prompt: P1, text: 'npm run start', show: grep2Enter + 12, typeFrom: start.from, typeTo: start.to, enter: startEnter},
   {kind: 'out', lines: ['', '> event-desk@0.1.0 start', '> next start', '', '▲ Next.js 16.5.2', '- Local:         http://localhost:3000', '- Network:       http://192.168.x.x:3000', '✓ Ready in 61ms', '✓ Running next.config.ts took 14ms'], from: startEnter + 10},
   {kind: 'out', lines: [' '], from: 1e9},
   // P8: stop the production server
@@ -236,15 +265,19 @@ const PANEL: TermStep[] = [
 ];
 const PANEL_FOCUS: Span<string>[] = [
   {from: at('C1', 1), to: at('C1', 2), v: '=' + P1},
+  {from: at('P5B', 0) + 8, to: at('P5B', 1), v: '└ ○ /events'}, // "the build lets us check": our page in the route list
   {from: at('C1B', 1), to: at('C1B', 2), v: '> next dev'},
   {from: at('C1B', 2), to: at('C2', 0), v: '- Local:'},
-  {from: at('M2', 2), to: at('M3', 0), v: 'rendering EventsPage'},
+  {from: at('M2B', 1), to: at('M2B', 2), v: 'rendering EventsPage'},
+  {from: at('M2B', 2), to: at('M3', 0), v: '✓ Compiled in 7ms'}, // proof: every save rebuilds what changed (real capture)
+  {from: grep1Enter + 6, to: at('P5B', 3), v: '=' + P1 + GREP1}, // "no match": the command, and no line under it
+  {from: grep2Enter + 8, to: at('P6', 0), v: '.next/server/app/events.html'},
   {from: at('M3', 1), to: mid('M3', 2, 0.12), v: ' GET /events 200 in 29ms'}, // "sends that to the browser"
   {from: at('P3', 2), to: at('P3', 3), v: 'error TS2322'},
   {from: at('P4', 1), to: at('P4', 2), v: '▲ Next.js 16.5.2 (Turbopack)'},
   {from: at('P5', 0), to: at('P5', 1), v: 'Route (app)'},
   {from: at('P5', 1), to: at('P5', 2), v: '(Static)'},
-  {from: at('P5', 2), to: at('P6', 0), v: '/_not-found'},
+  {from: at('P5', 2), to: at('P5B', 0), v: '/_not-found'},
   {from: at('P6', 1), to: at('P6', 2), v: '- Local:'},
   {from: at('P9', 1), to: at('P9', 2), v: '29:11'},
   {from: at('P11', 1), to: at('Z1', 0), v: '- Local:'},
@@ -364,7 +397,7 @@ ev.save(evSave2);
 ev.check(F.EVENTS_S2, 's2');
 // E7: break it on purpose (delete </h1>), save; E8: type it back, save
 const brokeAt = ev.del('</h1>', mid('E7', 1, 0.25), mid('E7', 1, 0.42), mid('E7', 1, 0.5));
-const evSaveBroken = mid('E7', 1, 0.8);
+const evSaveBroken = mid('E7B', 0, 0.22); // the answer to E7's pause point: the save comes only now
 ev.save(evSaveBroken);
 ev.add(brokeAt, '</h1>', mid('E8', 2, 0.2), mid('E8', 2, 0.42));
 const evSaveFixed = mid('E8', 2, 0.5);
@@ -485,7 +518,7 @@ data.check(F.DATA_S7, 's7 (after J8)');
 // P2: date 14 (no quotes); P3: back
 const p2Tab = mid('P2', 0, 0.75);
 data.replace('"Sun 14 Feb"', '14', mid('P2', 1, 0.45), mid('P2', 1, 0.62), mid('P2', 1, 0.8));
-const dataSaveP2 = mid('P2', 2, 0.6);
+const dataSaveP2 = mid('P2B', 0, 0.1); // after P2's pause point
 data.save(dataSaveP2);
 data.replace([data.find('date: 14') + 6, 2], '"Sun 14 Feb"', mid('P3', 3, 0.55), mid('P3', 3, 0.62), mid('P3', 3, 0.85));
 const dataSaveP3 = mid('P3', 3, 0.94);
@@ -496,8 +529,8 @@ const p7Tab = mid('P7', 0, 0.35);
 data.add('title: "React Meetup', ' Bengaluru', mid('P7', 0, 0.62), mid('P7', 0, 0.85));
 const dataSaveP7 = mid('P7', 0, 0.94);
 data.save(dataSaveP7);
-data.del(' Bengaluru', mid('P7', 2, 0.6), mid('P7', 2, 0.72), mid('P7', 2, 0.78));
-const dataSaveP7b = mid('P7', 2, 0.9);
+data.del(' Bengaluru', mid('P7B', 1, 0.6), mid('P7B', 1, 0.72), mid('P7B', 1, 0.78));
+const dataSaveP7b = mid('P7B', 1, 0.9);
 data.save(dataSaveP7b);
 data.check(F.DATA_S7, 's7 (after P7)');
 
@@ -556,10 +589,10 @@ sb.check(F.SAVE_S10, 's10');
 // N11: "use client" (and the empty line) deleted, saved; then typed back, saved
 const n11Tab = mid('N11', 0, 0.4);
 sb.del('"use client";\n\n', mid('N11', 0, 0.55), mid('N11', 0, 0.68), mid('N11', 0, 0.75));
-const sbSaveBroken = mid('N11', 0, 0.9);
+const sbSaveBroken = mid('N11B', 0, 0.06); // after N11's pause point
 sb.save(sbSaveBroken);
-sb.add(0, '"use client";\n\n', mid('N11', 3, 0.1), mid('N11', 3, 0.45));
-const sbSaveFixed = mid('N11', 3, 0.55);
+sb.add(0, '"use client";\n\n', mid('N11B', 2, 0.1), mid('N11B', 2, 0.45));
+const sbSaveFixed = mid('N11B', 2, 0.55);
 sb.save(sbSaveFixed);
 sb.check(F.SAVE_S10, 's10 (after N11)');
 
@@ -899,7 +932,7 @@ const WORD_FOCUS: Span<Squiggle>[] = [
   {from: at('P10', 2), to: at('P10', 3), v: {line: 10, from: 27, to: 29}},
 ];
 const TAB_FOCUS: Span<boolean>[] = [
-  {from: at('D1B', 2) + 6, to: saveAt + 20, v: true},
+  {from: at('D1B', 3) + 6, to: saveAt + 20, v: true}, // the unsaved dot, on the predict question
   {from: at('D2', 3), to: at('D3', 0), v: true},
 ];
 
@@ -968,6 +1001,9 @@ const VIEW_404: Rect = {x: 430, y: 180, w: 420, h: 472};
 const VIEW_640: Rect = {x: 0, y: 0, w: 640, h: 720}; // card pages, captured 640 px wide (2 columns from s9 on)
 const VIEW_OVL: Rect = {x: 30, y: 80, w: 580, h: 650}; // the dev overlay dialog (640 px capture)
 const VIEW_SRC: Rect = {x: 0, y: 200, w: 1100, h: 550}; // view-source, around the first match
+// M4 asks "is React Meetup already in this HTML?": until the answer (M4B) only the top of the source is shown, so the
+// body text, and the window.find selection baked into the real capture, are off screen (review r1 #1)
+const VIEW_SRC_TOP: Rect = {x: 0, y: 0, w: 560, h: 280};
 const S1280 = {w: 1280, h: 800};
 const S640 = {w: 640, h: 800};
 const CA = (n: string) => `lessons/V01N/${n}.png`; // V01CA captures are copied into public/lessons/V01N too
@@ -978,7 +1014,7 @@ const url = typeSpan(mid('C2', 1, 0.1), 14, beatEnd('C2', 1) - 4);
 const pageLoad = at('C2', 3) + 4;
 const browserSwap = saveAt + 15;
 const evUrl = typeSpan(mid('E1', 2, 0.45), 7, mid('E1', 2, 0.82));
-const evEnter = mid('E1', 2, 0.9);
+const evEnter = mid('E1B', 0, 0.06); // after E1's pause point
 const reloadAt = mid('E6', 1, 0.75);
 const g1Del = {from: mid('G1', 1, 0.25), to: mid('G1', 1, 0.42)};
 const g1Enter = mid('G1', 1, 0.5);
@@ -988,21 +1024,30 @@ const g3Del = {from: mid('G3', 2, 0.45), to: mid('G3', 2, 0.65)};
 const homeEnter = mid('G3', 2, 0.75);
 const linkClick = mid('G4', 0, 0.75);
 const backClick = mid('G5', 2, 0.5);
-const headerClick = mid('H4', 2, 0.32);
+// G5N: real DevTools captures (lessons/V01N/captures/n-g5n-browser.json): s4 project, next dev 16.5.2, headed Chrome window
+// 640x800 at dpr 2, DevTools docked at the bottom (Network, light). Page and DevTools are two CDP screenshots of the same
+// window, stacked as Chrome draws them. After the click the list holds 2 rows: events?_rsc=… (fetch) and one .js chunk (script).
+const VIEW_G5N: Rect = {x: 0, y: 0, w: 640, h: 800};
+const VIEW_G5N_ROWS: Rect = {x: 0, y: 536, w: 400, h: 300}; // the Network table: Name, Status, Type, Initiator
+const g5nOpen = mid('G5N', 0, 0.85); // "Open them with option, command and I"
+const g5nClick = mid('G5N', 1, 0.85); // "Now click See all events"
+const g5nClose = mid('G5N', 3, 0.3); // "Close the developer tools with the same keys"
+const g5nBack = mid('G5N', 3, 0.8); // "then click Back home"
+const headerClick = mid('H4C', 0, 0.3); // after H4's pause point
 const h4bHomeClick = mid('H4B', 3, 0.6);
 const h5EventsClick = mid('H5', 3, 0.7);
 const m2ReloadShot = m2Reload;
 const menuOpen = mid('M3', 2, 0.6);
 const menuHi = mid('M3', 2, 0.75);
 const menuClick = mid('M3', 2, 0.88);
-const findOpen = mid('M4', 0, 0.45);
-const findType = typeSpan(mid('M4', 0, 0.55), 12, mid('M4', 0, 0.92));
-const srcClose = mid('M4', 3, 0.6);
+const findOpen = mid('M4B', 0, 0.4); // after M4's pause point
+const findType = typeSpan(mid('M4B', 0, 0.5), 12, mid('M4B', 0, 0.92));
+const srcClose = mid('M4B', 3, 0.6);
 const n9Reload = mid('N9', 2, 0.55);
 const saveClick1 = mid('N9', 3, 0.15);
 const saveClick2 = mid('N9', 3, 0.6);
 const p6Reload = mid('P6', 2, 0.55);
-const p7Reload = mid('P7', 1, 0.3);
+const p7Reload = mid('P7B', 0, 0.25); // after P7's pause point
 const p11Reload = mid('Z1', 0, 0.3);
 const z1Home = mid('Z1', 1, 0.4);
 const z1Events = mid('Z1', 1, 0.8);
@@ -1023,6 +1068,11 @@ const SHOTS: Shot[] = [
   [linkClick + 6, CA('ca-events-list'), VIEW_PAGE, S1280],
   [evSave4 + 15, CA('ca-events-back'), VIEW_PAGE, S1280],
   [backClick + 6, CA('ca-home-link'), VIEW_PAGE, S1280],
+  [g5nOpen, N('n-g5n-network-home'), VIEW_G5N, S640],
+  [g5nClick + 6, N('n-g5n-network-events'), VIEW_G5N, S640],
+  [at('G5N', 2), N('n-g5n-network-events'), VIEW_G5N_ROWS, S640], // closer on the new rows, so Type reads clearly
+  [g5nClose, N('n-g5n-events'), VIEW_PAGE, S1280],
+  [g5nBack + 6, CA('ca-home-link'), VIEW_PAGE, S1280],
   [laySave + 15, CA('ca-home-header'), VIEW_PAGE, S1280],
   [headerClick + 6, CA('ca-events-header'), VIEW_PAGE, S1280],
   [evSave6 + 15, N('n-h4b-events'), VIEW_PAGE, S1280],
@@ -1039,7 +1089,8 @@ const SHOTS: Shot[] = [
   [m2ReloadShot, null, VIEW_640, S640],
   [m2ReloadShot + 8, N('n-m1-reload'), VIEW_640, S640],
   [mid('M3', 2, 0.12), N('n-l6-1280'), {x: 0, y: 0, w: 1280, h: 800}, S1280],
-  [menuClick + 8, N('n-m4-source'), VIEW_SRC, S1280],
+  [menuClick + 8, N('n-m4-source'), VIEW_SRC_TOP, S1280],
+  [mid('M4B', 0, 0.3), N('n-m4-source'), VIEW_SRC, S1280], // the answer: the search scrolls to the body
   [srcClose + 4, N('n-l6-1280'), {x: 0, y: 0, w: 1280, h: 800}, S1280],
   [at('M6', 1) + 20, N('n-s9-640'), VIEW_640, S640],
   [cardSaveN2 + 15, N('n-n2-overlay'), VIEW_OVL, S640],
@@ -1072,15 +1123,18 @@ const shotState = (f: number) => {
 };
 const BROWSER_FOCUS: Span<Rect>[] = [
   {from: at('D2', 1), to: at('D2', 2) + 30, v: {x: 312, y: 318, w: 172, h: 48}},
-  {from: at('E1', 3) + 10, to: at('E2', 0), v: {x: 488, y: 370, w: 306, h: 60}},
+  {from: mid('E1B', 0, 0.35), to: at('E2', 0), v: {x: 488, y: 370, w: 306, h: 60}},
   {from: mid('E6', 2, 0.1), to: at('E7', 0), v: {x: 24, y: 28, w: 116, h: 46}},
-  {from: at('E7', 2) + 10, to: at('E8', 0), v: {x: 74, y: 150, w: 400, h: 64}}, // "Build Error" + the message
+  {from: mid('E7B', 0, 0.55), to: at('E8', 0), v: {x: 74, y: 150, w: 400, h: 64}}, // "Build Error" + the message
   {from: at('E8', 0), to: at('E8', 1), v: {x: 82, y: 340, w: 70, h: 46}}, // "> 7 | }" and its caret
   {from: at('F5', 0) + 6, to: at('F5', 1), v: {x: 24, y: 82, w: 146, h: 78}},
   {from: mid('G1', 1, 0.62), to: at('G1', 2), v: {x: 320, y: 128, w: 100, h: 20}}, // the Next.js logo
   {from: at('G4', 0), to: linkClick - 2, v: {x: 26, y: 64, w: 112, h: 30}},
   {from: mid('G4', 2, 0.55), to: at('G5', 0), v: {x: 20, y: 20, w: 190, h: 150}}, // "Link only swaps in the new page"
+  {from: at('G5N', 1), to: mid('G5N', 1, 0.45), v: {x: 270, y: 359, w: 76, h: 32}}, // "Choose the Network tab"
+  {from: at('G5N', 2), to: at('G5N', 3), v: {x: 304, y: 544, w: 78, h: 74}}, // the Type column: fetch, script (no document)
   {from: at('H4', 0) + 10, to: at('H4', 1), v: {x: 6, y: 6, w: 408, h: 46}},
+  {from: at('H4C', 1), to: at('H4D', 0), v: {x: 6, y: 6, w: 408, h: 46}}, // one layout wraps every page: the header
   {from: evSave7 + 20, to: at('J11', 1), v: {x: 26, y: 138, w: 140, h: 78}},
   {from: evSave8 + 20, to: at('K7', 3), v: {x: 28, y: 138, w: 210, h: 78}},
   {from: mid('L1', 1, 0.2), to: at('L1', 2), v: {x: 28, y: 137, w: 584, h: 224}}, // the plain, unstyled column
@@ -1090,10 +1144,10 @@ const BROWSER_FOCUS: Span<Rect>[] = [
   {from: at('N2', 3), to: mid('N2', 3, 0.5), v: {x: 74, y: 206, w: 360, h: 32}},
   {from: mid('N2', 3, 0.5), to: at('N3', 0), v: {x: 82, y: 334, w: 290, h: 30}}, // app/events/page.tsx (11:13)
   {from: at('N10', 1), to: mid('N10', 2, 0.3), v: {x: 47, y: 240, w: 66, h: 38}},
-  {from: at('N11', 1) + 10, to: at('N11', 2), v: {x: 74, y: 150, w: 100, h: 32}}, // Build Error
-  {from: at('N11', 2), to: at('N11', 3), v: {x: 82, y: 560, w: 270, h: 98}}, // Import trace
+  {from: mid('N11B', 0, 0.35), to: at('N11B', 1), v: {x: 74, y: 150, w: 100, h: 32}}, // Build Error
+  {from: at('N11B', 1), to: at('N11B', 2), v: {x: 82, y: 560, w: 270, h: 98}}, // Import trace
   {from: dataSaveP2 + 20, to: at('P3', 0), v: {x: 46, y: 180, w: 120, h: 26}}, // "Bengaluru, 14"
-  {from: p7Reload + 12, to: at('P7', 2), v: {x: 46, y: 156, w: 124, h: 28}}, // still "React Meetup"
+  {from: p7Reload + 12, to: at('P7B', 1), v: {x: 46, y: 156, w: 124, h: 28}}, // still "React Meetup"
 ];
 const urlFocusSpans: Span<boolean>[] = [
   {from: at('C2', 2), to: at('C2', 3), v: true},
@@ -1115,6 +1169,8 @@ const URLS: UrlStep[] = [
   {at: g3Del.from, to: g3Del.to, text: U, from: U + '/next.svg'},
   {at: linkClick + 4, text: U + '/events'},
   {at: backClick + 4, text: U},
+  {at: g5nClick + 4, text: U + '/events'},
+  {at: g5nBack + 4, text: U},
   {at: headerClick + 4, text: U + '/events'},
   {at: h4bHomeClick + 4, text: U},
   {at: h5EventsClick + 4, text: U + '/events'},
@@ -1186,7 +1242,7 @@ const pageMenuPt = {x: BR_FULL.x + 760, y: BR_FULL.y + 114 + 330};
 
 const POINTER: PointerMove[] = [
   // the opening (as V01CA): the pointer drifts while the first terms are explained
-  {at: 6, x: 1640, y: 930, dur: 1},
+  {at: at('A1', 0) + 6, x: 1640, y: 930, dur: 1}, // nothing before: the title card has no pointer
   {at: at('A1', 0) + 12, x: 1180, y: 640, dur: 150},
   {at: at('A1', 1) + 6, x: T0.x + 640, y: T0.y + 260, dur: 120, click: true},
   {at: at('A1', 2) + 6, x: T0.x + 160, y: T0.y + 120, dur: 90},
@@ -1230,13 +1286,21 @@ const POINTER: PointerMove[] = [
   {at: mid('G5', 2, 0.22), x: backPt.x + 4, y: backPt.y + 6, dur: backClick - mid('G5', 2, 0.22), click: true},
   rest(backClick + 40, 1700, 760),
   hide(backClick + 90),
+  // G5N: click See all events under the docked DevTools, then Back home after they close
+  appear(at('G5N', 1), 1700, 900),
+  ...click(g5nClick, inSplit(VIEW_G5N, 82, 80), 40),
+  rest(g5nClick + 12, 1700, 960),
+  ...click(g5nBack, backPt, 40),
+  rest(g5nBack + 12, 1700, 760),
+  hide(g5nBack + 60),
   // Part 5
   appear(at('H2', 0), 1100, 640),
   {at: at('H2', 0) + 2, x: treeClick(layoutClick, 'app/layout.tsx').x, y: treeClick(layoutClick, 'app/layout.tsx').y, dur: layoutClick - at('H2', 0) - 2, click: true},
   rest(layoutClick + 20, 1500, 880),
   {at: mid('H3', 1, 0.28), x: bodyPt.x + 4, y: bodyPt.y + 8, dur: bodyCaret - mid('H3', 1, 0.28), click: true},
   rest(bodyCaret + 14, 1700, 880),
-  {at: mid('H4', 2, 0.05), x: headerEventsPt.x + 4, y: headerEventsPt.y + 6, dur: headerClick - mid('H4', 2, 0.05), click: true},
+  {at: mid('H4', 2, 0.3), x: headerEventsPt.x + 40, y: headerEventsPt.y + 60, dur: 40}, // rests near Events during the question (no click)
+  {at: mid('H4C', 0, 0.05), x: headerEventsPt.x + 4, y: headerEventsPt.y + 6, dur: headerClick - mid('H4C', 0, 0.05), click: true},
   rest(headerClick + 30, 1700, 800),
   ...tabClick(h4bEvTab, 'app/events/page.tsx'),
   rest(h4bEvTab + 20, 1040, 860),
@@ -1290,11 +1354,13 @@ const POINTER: PointerMove[] = [
   {at: menuHi - 10, x: pageMenuPt.x + 120, y: pageMenuPt.y - 114 + 6 + 6 * 40 + 2 * 11 + 20, dur: 10},
   {at: menuClick - 4, x: pageMenuPt.x + 120, y: pageMenuPt.y - 114 + 6 + 6 * 40 + 2 * 11 + 20, dur: 4, click: true},
   rest(menuClick + 10, 1700, 900),
+  rest(at('M4', 1) + 6, 1180, 610, 140), // the question: the pointer drifts slowly over the HTML (no search yet)
   hide(srcClose + 30),
   // Part 10
   appear(at('N1', 1), 1100, 700),
   ...tabClick(n1Tab, 'components/event-card.tsx'),
   rest(n1Tab + 20, 1040, 860),
+  rest(at('N1B', 0) + 6, 760, 610, 110), // the question: the pointer drifts to the button line
   {at: at('N3', 0), x: ED_SPLIT.x + 76 + 12 * charW, y: ED_SPLIT.y + 44 + 58 + 40 + 9 * 46 - 23, dur: 20},
   rest(mid('N3', 1, 0.2), 1500, 520, 50),
   ...menuMoves(mSave, 'components', 0),
@@ -1322,6 +1388,8 @@ const POINTER: PointerMove[] = [
   appear(at('P2', 0) + 2, 1100, 700),
   ...tabClick(p2Tab, 'lib/events.ts'),
   rest(p2Tab + 20, 1040, 860),
+  rest(at('P2', 3) + 6, 1420, 430, 120), // the question: the pointer drifts to the page in the browser
+  rest(at('P2B', 1) + 6, 640, 600, 100), // "the red squiggle is our only warning"
   hide(at('P3', 0) + 30),
   appear(at('P7', 0), 1100, 700),
   ...tabClick(p7Tab, 'lib/events.ts'),
@@ -1351,7 +1419,8 @@ const POINTER: PointerMove[] = [
 // The one label
 // =====================================================================================================================
 const LABELS: Span<string>[] = [
-  {from: 8, to: at('A1', 1), v: 'Part 1 · Create and run the app'},
+  {from: at('A1', 0) + 8, to: at('A1', 1), v: 'Part 1 · Create and run the app'},
+  {from: at('G5N', 0), to: at('G5N', 1), v: '⌥ ⌘ I   /   Ctrl + Shift + I'},
   {from: at('B1', 1), to: at('B1', 2), v: 'File → Open Folder… → event-desk'},
   {from: at('C1', 0), to: at('C1', 1), v: 'Ctrl + `   (backtick)'},
   {from: at('C2', 4), to: at('D1', 0), v: 'Ctrl + C   (stops the server)'},
@@ -1368,9 +1437,9 @@ const LABELS: Span<string>[] = [
   {from: at('L1', 0), to: at('L1', 1), v: 'Part 8 · Style the cards'},
   {from: at('M1', 0), to: at('M1', 1), v: 'Part 9 · Where code runs'},
   {from: mid('M2', 0, 0.3), to: at('M2', 1), v: '⌘ R   /   Ctrl + R'},
-  {from: at('M2', 1), to: at('M2', 2), v: 'Ctrl + `   (backtick)'},
+  {from: at('M2B', 0), to: at('M2B', 1), v: 'Ctrl + `   (backtick)'},
   {from: mid('M3', 2, 0.3), to: at('M4', 0), v: 'Right-click → View Page Source'},
-  {from: at('M4', 0), to: at('M4', 1), v: '⌘ F   /   Ctrl + F'},
+  {from: at('M4B', 0), to: at('M4B', 1), v: '⌘ F   /   Ctrl + F'},
   {from: at('N1', 0), to: at('N1', 1), v: 'Part 10 · A Save button'},
   {from: at('N9', 2), to: at('N9', 3), v: '⌘ R   /   Ctrl + R'},
   {from: at('P1', 0), to: at('P1', 1), v: 'Part 11 · Build for real visitors'},
@@ -1378,8 +1447,25 @@ const LABELS: Span<string>[] = [
   {from: at('P4', 0), to: at('P4', 1), v: '↑   then   Enter'},
   {from: mid('P8', 2, 0.6), to: at('P8', 3), v: 'Ctrl + C'},
 ];
+// Pause points (owner rule 2026-12-23): the label appears at the START of the "Pause the video" beat, which comes only
+// after the question beat has ended (sents from the timing), and stays until the answer scene starts. It wins over every
+// other label. The list comes from script.json's "pauses" (scene, pause beat, answer scene).
+export const PAUSE_LABEL = '⏸  Pause and think';
+export const PAUSES: {id: string; beat: number; next: string}[] = [
+  {id: 'D1B', beat: 4, next: 'D2'},
+  {id: 'E1', beat: 4, next: 'E1B'},
+  {id: 'E7', beat: 3, next: 'E7B'},
+  {id: 'H4', beat: 3, next: 'H4C'},
+  {id: 'M2', beat: 2, next: 'M2B'},
+  {id: 'M4', beat: 2, next: 'M4B'},
+  {id: 'N1B', beat: 1, next: 'N2'},
+  {id: 'N11', beat: 2, next: 'N11B'},
+  {id: 'P2', beat: 4, next: 'P2B'},
+  {id: 'P7', beat: 2, next: 'P7B'},
+];
+export const PAUSE_SPANS: Span<string>[] = PAUSES.map((p) => ({from: at(p.id, p.beat), to: at(p.next, 0), v: PAUSE_LABEL}));
 const labelAt = (f: number) => {
-  const s = LABELS.find((x) => f >= x.from && f < x.to);
+  const s = PAUSE_SPANS.find((x) => f >= x.from && f < x.to) ?? LABELS.find((x) => f >= x.from && f < x.to);
   if (!s) return null;
   return {text: s.v, opacity: Math.min(fade(f, s.from, 8), 1 - fade(f, s.to - 8, 8))};
 };
@@ -1400,6 +1486,12 @@ const DIAGRAM = {
     {box: 'browser', from: at('M6', 0), to: at('M6', 1)}, // "can't react to a click in your browser"
   ],
 };
+
+// The rework's three new diagrams (Diagrams.tsx) and the title card: each part on the beat that names it
+const D_H4 = {show: at('H4D', 0), frame: mid('H4D', 1, 0.05), header: mid('H4D', 1, 0.45), slot: mid('H4D', 2, 0.2), home: mid('H4D', 3, 0.05), events: mid('H4D', 3, 0.35), hide: mid('H4D', 3, 0.93)};
+const D_P1 = {show: at('P1D', 0), lanes: mid('P1D', 1, 0.02), dev: mid('P1D', 1, 0.2), build: mid('P1D', 2, 0.3), start: mid('P1D', 3, 0.05), hide: mid('P1D', 3, 0.93)};
+const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
+const TITLE_OUT = at('A1', 0) - 12;
 
 // =====================================================================================================================
 // A compact description of the screen at frame f (tools/v01n_check uses it to find still stretches)
@@ -1432,6 +1524,9 @@ export const v01nScreenKey = (f: number) => {
     termRows(TERM, f).map((r) => r.text).join('').length,
     L.panel > 4 ? termRows(PANEL, f).map((r) => r.text).join('').length : 0,
     pt,
+    f < TITLE_OUT + 12 ? 'title' + TITLE_AT.filter((x) => f >= x).length : '',
+    f >= D_H4.show && f < D_H4.hide ? 'h4' + [D_H4.frame, D_H4.header, D_H4.slot, D_H4.home, D_H4.events].filter((x) => f >= x).length : '',
+    f >= D_P1.show && f < D_P1.hide ? 'p1' + [D_P1.lanes, D_P1.dev, D_P1.build, D_P1.start].filter((x) => f >= x).length : '',
     f >= DIAGRAM.show && f < DIAGRAM.hide ? Math.floor(f / 1e9) + String(f >= DIAGRAM.boxes[0].at) + String(f >= DIAGRAM.arrows[0].at) + String(f >= DIAGRAM.boxes[1].at) + String(f >= DIAGRAM.focus[0].from) + String(f >= DIAGRAM.focus[1].from) : '',
   ].join('|');
 };
@@ -1444,7 +1539,7 @@ const pointerKey = (f: number) => {
 };
 
 const srcFocus = (f: number): Rect | null =>
-  f >= at('M4', 1) && f < at('M4', 2) ? {x: 691, y: 302, w: 106, h: 22} : f >= mid('M4', 2, 0.2) && f < at('M4', 3) ? {x: 60, y: 288, w: 1040, h: 76} : null;
+  f >= at('M4B', 1) && f < at('M4B', 2) ? {x: 691, y: 302, w: 106, h: 22} : f >= mid('M4B', 2, 0.2) && f < at('M4B', 3) ? {x: 60, y: 288, w: 1040, h: 76} : null;
 
 // =====================================================================================================================
 export const V01N: React.FC = () => {
@@ -1549,7 +1644,12 @@ export const V01N: React.FC = () => {
         )}
       </Place>
       <DiagramScreen f={f} show={DIAGRAM.show} hide={DIAGRAM.hide} boxes={DIAGRAM.boxes} arrows={DIAGRAM.arrows} focus={DIAGRAM.focus} />
-      <Pointer moves={POINTER} f={f} />
+      <LayoutFrameDiagram f={f} t={D_H4} />
+      <DevProdDiagram f={f} t={D_P1} />
+      {f < TITLE_OUT + 12 ? (
+        <TitleCard episode="Next.js series · Episode 1" title="Your First Next.js App" points={['How folders become pages', 'How layouts and components reuse parts', 'Where your code runs: server or browser']} at={TITLE_AT} out={TITLE_OUT} />
+      ) : null}
+      {[D_H4, D_P1].some((d) => f >= d.show + 15 && f < d.hide) || f < TITLE_OUT + 12 ? null : <Pointer moves={POINTER} f={f} />}
       {lab ? <Label text={lab.text} opacity={lab.opacity} /> : null}
     </Desk>
   );

@@ -8,7 +8,7 @@ import {AbsoluteFill} from 'remotion';
 import {FONT, K, SIZE} from './tokens';
 import {prog} from './timeline';
 
-export type Mode = 'term' | 'editor' | 'editor+term' | 'browser' | 'split' | 'diagram' | 'wide';
+export type Mode = 'term' | 'editor' | 'editor+term' | 'browser' | 'split' | 'diagram' | 'wide' | 'title';
 export type WinName = 'term' | 'editor' | 'browser';
 type R = {x: number; y: number; w: number; h: number};
 
@@ -27,10 +27,12 @@ const RECTS: Record<Mode, Partial<Record<WinName, R>>> = {
   diagram: {},
   // wide: the full editor with the file tree hidden, for one long line (e.g. a className list)
   wide: {editor: {x: 30, y: 24, w: 1860, h: SAFE_BOTTOM - 24}},
+  // title: no windows; the episode's TitleCard is drawn full screen (opt-in, V01N rework 2026-12-23)
+  title: {},
 };
 export const rectOf = (mode: Mode, win: WinName) => RECTS[mode][win]!;
-const PANEL: Record<Mode, number> = {term: 0, editor: 0, 'editor+term': PANEL_H, browser: 0, split: 0, diagram: 0, wide: 0};
-const SIDEBAR: Record<Mode, number> = {term: SIDEBAR_W, editor: SIDEBAR_W, 'editor+term': SIDEBAR_W, browser: SIDEBAR_W, split: 0, diagram: 0, wide: 0};
+const PANEL: Record<Mode, number> = {term: 0, editor: 0, 'editor+term': PANEL_H, browser: 0, split: 0, diagram: 0, wide: 0, title: 0};
+const SIDEBAR: Record<Mode, number> = {term: SIDEBAR_W, editor: SIDEBAR_W, 'editor+term': SIDEBAR_W, browser: SIDEBAR_W, split: 0, diagram: 0, wide: 0, title: 0};
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);

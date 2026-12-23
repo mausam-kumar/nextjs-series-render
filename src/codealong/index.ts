@@ -11,3 +11,4 @@ export * from './Layout';
 export * from './Pointer';
 export * from './stages';
 export * from './Diagram';
+export * from './TitleCard';

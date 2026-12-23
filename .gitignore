@@ -89,6 +89,10 @@ public/lessons/V01N/*
 !public/lessons/V01N/n-p6-prod.png
 !public/lessons/V01N/n-p7-prod-after-edit.png
 !public/lessons/V01N/n-s9-640.png
+# V01N rework G5N Network proof (each checked by eye: demo app only, no personal data)
+!public/lessons/V01N/n-g5n-events.png
+!public/lessons/V01N/n-g5n-network-events.png
+!public/lessons/V01N/n-g5n-network-home.png
 
 # V02NA episode 2 part 1 code-along (each checked by eye: demo app only, no personal data)
 !public/lessons/V02NA/
