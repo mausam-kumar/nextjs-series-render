@@ -135,7 +135,7 @@ const MODES: [number, Mode][] = [
   [at('E3', 2), 'split'], // "The page looks exactly the same"
   [mid('E4', 0, 0.2), 'browser'], // "I'll show the browser full size"
   [mid('E6', 0, 0.35), 'editor'], // "Close the developer tools, and open lib slash events dot t s"
-  [mid('E7', 0, 0.2), 'editor+term'], // "stop the production server with control C"
+  [mid('E7', 0, 0.12), 'editor+term'], // retake r2: "press control C to stop the production server"
   [mid('E7B', 1, 0.62), 'editor'], // "I'll hide the terminal panel for this"
   [mid('E7C', 1, 0.05), 'editor+term'], // "Open the terminal panel"
   [at('E8', 0), 'editor'], // "Now undo the shortcut" (RETAKE-QUEUE: the panel closes unspoken)
@@ -335,7 +335,7 @@ const e8Save = mid('E8', 0, 0.06);
 DEL(saveb, 'import { getEvent } from "@/lib/events";\n', mid('E8', 0, 0.35), mid('E8', 0, 0.48), mid('E8', 0, 0.54));
 DEL(saveb, '\n  const event = getEvent(slug);', mid('E8', 0, 0.62), mid('E8', 0, 0.76), mid('E8', 0, 0.84));
 R(saveb, '{ slug }', '{ title }', mid('E8', 1, 0.1), mid('E8', 1, 0.15), mid('E8', 1, 0.25));
-R(saveb, '{ slug: string }', '{ title: string }', mid('E8', 1, 0.27), mid('E8', 1, 0.32), mid('E8', 1, 0.42));
+R(saveb, '{ slug: string }', '{ title: string }', mid('E8', 1, 0.27), mid('E8', 1, 0.32), mid('E8', 1, 0.45)); // final voice: ≤26 cps
 R(saveb, '${event?.title}', '${title}', mid('E8', 1, 0.5), mid('E8', 1, 0.6), mid('E8', 1, 0.72));
 const sbSave3 = SV(saveb, mid('E8', 1, 0.86));
 saveb.check(F.SAVE_BUTTON_S2, 's2 save-button (after the shortcut)');
@@ -607,7 +607,7 @@ const e3Enter = mid('E3', 1, 0.82);
 cmd(CHAIN, e3Stop + 3, e3Up, e3Up, e3Enter);
 buildRun(e3Enter, F.T_E3, beatEnd('E3', 1) + 20);
 // E7: ^C, up, enter: the config fails to load
-const e7Stop = mid('E7', 0, 0.45);
+const e7Stop = mid('E7', 0, 0.22); // retake r2: "control C" now comes early in E7[0]
 out(['^C'], e7Stop);
 const e7Up = mid('E7', 0, 0.72);
 const e7Enter = mid('E7', 0, 0.82);

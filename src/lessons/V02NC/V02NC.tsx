@@ -304,11 +304,11 @@ const mStat = M('F8', 1, 0.8, 0.84, 0.88, 0.9, 0.98, 0.995, 13);
 const statOpen = mStat.enter + 2;
 caret(STAT, statOpen, at('F8', 2));
 A(stat, 0, 'export function StatCard({ label, value }: { label: string; value: number }) {\n  return (\n    <div className="rounded-xl border p-4">', at('F8', 2), mid('F8', 2, 0.4));
-A(stat, 1e9, '\n      <p className="text-sm">{label}</p>\n      <p className="text-2xl font-bold">{value}</p>\n    </div>\n  );\n}\n', mid('F8', 2, 0.41), mid('F8', 2, 0.68));
-const statSave = SV(stat, mid('F8', 2, 0.7));
+A(stat, 1e9, '\n      <p className="text-sm">{label}</p>\n      <p className="text-2xl font-bold">{value}</p>\n    </div>\n  );\n}\n', mid('F8', 2, 0.41), mid('F8', 2, 0.705)); // final voice: 94 chars need ~0.3 of the beat (≤26 cps)
+const statSave = SV(stat, mid('F8', 2, 0.715));
 stat.check(F.STAT_CARD_S18, 's18 stat-card');
-const f8Dash = mid('F8', 2, 0.72);
-A(dash, 'import { events } from "@/lib/events";\n', 'import { StatCard } from "./_components/stat-card";\n', mid('F8', 2, 0.74), mid('F8', 2, 0.93));
+const f8Dash = mid('F8', 2, 0.73);
+A(dash, 'import { events } from "@/lib/events";\n', 'import { StatCard } from "./_components/stat-card";\n', mid('F8', 2, 0.75), mid('F8', 2, 0.93));
 const dashSave = SV(dash, mid('F8', 2, 0.96));
 dash.check(F.DASHBOARD_S18, 's18 dashboard page');
 // F10: a test page in (organizer)/about, then deleted
@@ -355,8 +355,8 @@ const anfOpen = mAnf.enter + 2;
 caret(ANF, anfOpen, mid('A11', 1, 0.45));
 A(anf, 0, 'import Link from "next/link";\n\nexport default function NotFound() {', mid('A11', 1, 0.45), beatEnd('A11', 1) - 4);
 A(anf, 1e9, '\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">This page doesn&apos;t exist</h1>\n      <p className="mt-4">The link may be old or mistyped. Try these:</p>', mid('A11', 2, 0.04), beatEnd('A11', 2) - 4);
-A(anf, 1e9, '\n      <ul className="mt-4 flex gap-4">\n        <li>\n          <Link className="underline" href="/events">\n            All events\n          </Link>\n        </li>\n        <li>\n          <Link className="underline" href="/help">\n            Help center\n          </Link>\n        </li>\n      </ul>\n    </main>\n  );\n}\n', at('A12', 0), mid('A12', 0, 0.97));
-const anfSave = SV(anf, mid('A12', 1, 0.04));
+A(anf, 1e9, '\n      <ul className="mt-4 flex gap-4">\n        <li>\n          <Link className="underline" href="/events">\n            All events\n          </Link>\n        </li>\n        <li>\n          <Link className="underline" href="/help">\n            Help center\n          </Link>\n        </li>\n      </ul>\n    </main>\n  );\n}\n', at('A12', 0), mid('A12', 1, 0.04)); // final voice: 200 chars need the whole beat plus its pause (≤26 cps)
+const anfSave = SV(anf, mid('A12', 1, 0.07));
 anf.check(F.APP_NOT_FOUND_S19, 's19 app/not-found');
 // A13: not-found.tsx, then (public)/layout.tsx (tabs, outlined in turn: split hides the tree)
 const a13Play = mid('A13', 1, 0.55);

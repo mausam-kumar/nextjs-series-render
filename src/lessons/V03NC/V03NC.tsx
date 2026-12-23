@@ -258,11 +258,14 @@ const c2w = (part: string) => word(data, `startsAt: "${STARTS[0]}"`, 0, part);
 focusWord(mid('C2', 1, 0.3), mid('C2', 1, 0.45), c2w('2027-02-14'));
 focusWord(mid('C2', 1, 0.45), mid('C2', 1, 0.6), c2w('T'));
 focusWord(mid('C2', 1, 0.6), mid('C2', 1, 0.8), c2w('18:00:00'));
-focusWord(mid('C2', 1, 0.8), at('C2', 3), c2w('+05:30'));
+// Final voice: beat 3 is 4 s, too short for 3 × 39 chars at ≤26 cps; the typing starts on "…the world's standard clock"
+// (the last ~1 s of beat 2, after the offset is explained) and ends with the save before C3.
+const c2More = mid('C2', 2, 0.87);
+focusWord(mid('C2', 1, 0.8), c2More, c2w('+05:30'));
 void c2Line;
-A(data, phone(2), `\n    startsAt: "${STARTS[1]}",`, mid('C2', 3, 0.02), mid('C2', 3, 0.31));
-A(data, phone(3), `\n    startsAt: "${STARTS[2]}",`, mid('C2', 3, 0.33), mid('C2', 3, 0.62));
-A(data, phone(4), `\n    startsAt: "${STARTS[3]}",`, mid('C2', 3, 0.64), beatEnd('C2', 3) - 8);
+A(data, phone(2), `\n    startsAt: "${STARTS[1]}",`, c2More, at('C2', 3) + 18);
+A(data, phone(3), `\n    startsAt: "${STARTS[2]}",`, at('C2', 3) + 20, mid('C2', 3, 0.56));
+A(data, phone(4), `\n    startsAt: "${STARTS[3]}",`, mid('C2', 3, 0.56) + 2, beatEnd('C2', 3) - 5);
 const dataSave = SV(data, beatEnd('C2', 3) - 4);
 data.check(F.DATA_S14, 's14 events.ts');
 // C3–C4B: components/event-time.tsx (fold app so components is in reach)
