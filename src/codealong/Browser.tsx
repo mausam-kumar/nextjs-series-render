@@ -36,7 +36,9 @@ export const BrowserWindow: React.FC<{
   swapAt?: number;
   shotSize?: {w: number; h: number};
   view?: Rect;
-  focus?: Rect | null;
+  /** The focus box, in screenshot pixels. Opt-in `pad` (screen px): a tight box with the same gap on every side and the
+   * border outside it, for text lines that sit close together (V01N fix round 1). Without `pad` the box is as before. */
+  focus?: (Rect & {pad?: number}) | null;
   prevShotSize?: {w: number; h: number}; // the previous screenshot's size, when it differs (e.g. a narrower window)
   /** The tab title changes (e.g. after a metadata edit): the old title cross-fades into tabTitle at tabSwapAt. */
   prevTabTitle?: string;
@@ -142,7 +144,21 @@ export const BrowserWindow: React.FC<{
       <div style={{position: 'relative', width: cw, height: ch, overflow: 'hidden', background: '#FAFAFA'}}>
         {p.prevShot && a < 1 ? img(p.prevShot, 1, p.prevView ?? v, p.prevShotSize ?? S) : null}
         {p.shot ? img(p.shot, a) : null}
-        {p.focus ? (
+        {p.focus && p.focus.pad !== undefined ? (
+          <div
+            style={{
+              position: 'absolute',
+              boxSizing: 'border-box',
+              left: ox + p.focus.x * scale - p.focus.pad - 4,
+              top: oy + p.focus.y * scale - p.focus.pad - 4,
+              width: p.focus.w * scale + 2 * p.focus.pad + 8,
+              height: p.focus.h * scale + 2 * p.focus.pad + 8,
+              borderRadius: Math.min(12, p.focus.pad + 6),
+              border: `4px solid ${K.focusBar}`,
+              boxShadow: '0 0 0 3px rgba(79,140,255,0.18)',
+            }}
+          />
+        ) : p.focus ? (
           <div
             style={{
               position: 'absolute',

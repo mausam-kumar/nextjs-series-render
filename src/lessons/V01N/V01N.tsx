@@ -83,7 +83,10 @@ const {at, mid, beatEnd} = makeClock(timing);
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
   [0, 'title'], // T0: the title card (owner rule 2026-12-23)
-  [at('A1', 0), 'term'],
+  // fix round 1 (review v2 S6): "We'll build Event Desk, a small website that lists events" shows that website (the real
+  // finished page, n-n9-cards), instead of an empty terminal for 37 s; "We start in the terminal" brings the terminal
+  [at('A1', 0), 'browser'],
+  [at('A2', 0), 'term'],
   [at('B1', 0), 'editor'],
   [at('C1', 0), 'editor+term'],
   [at('C2', 0), 'split'], // "I'll put it next to the editor, and hide the terminal panel"
@@ -174,6 +177,7 @@ const TERM: TermStep[] = [
   {kind: 'cmd', prompt: P0, text: '', show: installEnd + 6, typeFrom: 1e9, typeTo: 1e9, enter: 1e9},
 ];
 const TERM_FOCUS: Span<string>[] = [
+  {from: at('A2', 0) + 16, to: at('A2', 1), v: '=~/projects $'}, // "a window where you type commands": the prompt
   {from: nodeEnter + 8, to: at('A3', 0), v: 'v22.17.0'},
   {from: at('A3', 1), to: at('A3', 2), v: '=~/projects $'},
   {from: at('A3B', 0) + 10, to: at('A3B', 1), v: '=' + P0 + CNA},
@@ -217,11 +221,17 @@ const startEnter = mid('P6', 0, 0.75);
 const ctrlC2 = mid('P8', 2, 0.85);
 const lint = typeSpan(mid('P9', 0, 0.1), 12, mid('P9', 0, 0.6));
 const lintEnter = mid('P9', 0, 0.75);
-const check = typeSpan(mid('P10', 3, 0.3), 13, mid('P10', 3, 0.6));
-const checkEnter = mid('P10', 3, 0.68);
+// fix round 1 (review v2 M9): Enter on "Lint passes" (the voice, 35:42.7); the lint part of the output holds ~1.5 s
+// with its line marked, then the build streams in under "then the build runs and finishes" and the start of P11
+const check = typeSpan(mid('P10', 3, 0.1), 13, mid('P10', 3, 0.3));
+const checkEnter = mid('P10', 3, 0.32);
+const checkBuild = checkEnter + 6 + 45;
+const devShow2 = mid('P11', 0, 0.3);
 const dev2 = typeSpan(mid('P11', 0, 0.62), 11, mid('P11', 0, 0.85));
 const dev2Enter = mid('P11', 0, 0.92);
 const BUILD = lines(F.T_BUILD);
+const CHECK = lines(F.T_CHECK);
+const CHECK_SPLIT = CHECK.indexOf('> event-desk@0.1.0 build'); // npm run check: the lint part, then the build part
 // P5B: real grep output on the 16.5.2 production build (captures/n-p5b-grep.txt); the "(grep exit code)" notes are not terminal output
 const GREP = lines(F.T_GREP).filter((l) => !l.startsWith('(grep exit'));
 const GREP1 = GREP[0].replace(/^\$ /, '');
@@ -238,7 +248,8 @@ const PANEL: TermStep[] = [
   {kind: 'out', lines: ['✓ Compiled in 10ms', ' GET / 200 in 14ms (next.js: 1.3ms, application-code: 12ms)'], from: saveAt + 8},
   // (the panel is closed from C2 to M2; the requests in between are real but never on screen; the tail below is the real capture)
   {kind: 'out', lines: [' GET /events 200 in 11ms (next.js: 0.8ms, application-code: 10ms)', '✓ Compiled in 7ms', 'rendering EventsPage', ' GET /events 200 in 12ms (next.js: 0.9ms, application-code: 11ms)'], from: m1Save + 6},
-  {kind: 'out', lines: ['rendering EventsPage', ' GET /events 200 in 29ms (next.js: 1.8ms, application-code: 27ms)'], from: m2Reload + 4},
+  // the reload's log line carries a trailing space (invisible) so M2B can mark only it, not the save's line (review v2 S5)
+  {kind: 'out', lines: ['rendering EventsPage ', ' GET /events 200 in 29ms (next.js: 1.8ms, application-code: 27ms)'], from: m2Reload + 4},
   // P3: stop the dev server, build (fails on the type error)
   {kind: 'out', lines: ['^C'], from: ctrlC1},
   {kind: 'cmd', prompt: P1, text: 'npm run build', show: ctrlC1 + 4, typeFrom: build1.from, typeTo: build1.to, enter: build1Enter},
@@ -259,8 +270,9 @@ const PANEL: TermStep[] = [
   {kind: 'cmd', prompt: P1, text: 'npm run lint', show: ctrlC2 + 4, typeFrom: lint.from, typeTo: lint.to, enter: lintEnter},
   {kind: 'out', lines: ['', ...lines(F.T_LINT)], from: lintEnter + 10},
   {kind: 'cmd', prompt: P1, text: 'npm run check', show: lintEnter + 16, typeFrom: check.from, typeTo: check.to, enter: checkEnter},
-  {kind: 'out', lines: ['', ...lines(F.T_CHECK)], from: checkEnter + 6, to: beatEnd('P10', 3) - 6},
-  {kind: 'cmd', prompt: P1, text: 'npm run dev', show: beatEnd('P10', 3) - 2, typeFrom: dev2.from, typeTo: dev2.to, enter: dev2Enter},
+  {kind: 'out', lines: ['', ...CHECK.slice(0, CHECK_SPLIT)], from: checkEnter + 6},
+  {kind: 'out', lines: CHECK.slice(CHECK_SPLIT), from: checkBuild, to: mid('P11', 0, 0.25)},
+  {kind: 'cmd', prompt: P1, text: 'npm run dev', show: devShow2, typeFrom: dev2.from, typeTo: dev2.to, enter: dev2Enter},
   {kind: 'out', lines: ['', '> event-desk@0.1.0 dev', '> next dev', '', ...DEV_BANNER], from: dev2Enter + 10},
 ];
 const PANEL_FOCUS: Span<string>[] = [
@@ -268,7 +280,8 @@ const PANEL_FOCUS: Span<string>[] = [
   {from: at('P5B', 0) + 8, to: at('P5B', 1), v: '└ ○ /events'}, // "the build lets us check": our page in the route list
   {from: at('C1B', 1), to: at('C1B', 2), v: '> next dev'},
   {from: at('C1B', 2), to: at('C2', 0), v: '- Local:'},
-  {from: at('M2B', 1), to: at('M2B', 2), v: 'rendering EventsPage'},
+  {from: at('M2B', 1), to: at('M2B', 2), v: 'rendering EventsPage '}, // only the reload's line (trailing space), not both
+  {from: checkEnter + 8, to: checkBuild, v: '=> eslint'}, // "Lint passes": eslint ran and printed no problem
   {from: at('M2B', 2), to: at('M3', 0), v: '✓ Compiled in 7ms'}, // proof: every save rebuilds what changed (real capture)
   {from: grep1Enter + 6, to: at('P5B', 3), v: '=' + P1 + GREP1}, // "no match": the command, and no line under it
   {from: grep2Enter + 8, to: at('P6', 0), v: '.next/server/app/events.html'},
@@ -286,7 +299,7 @@ const PANEL_FOCUS: Span<string>[] = [
 const PANEL_SCROLL: [number, number][] = [
   [0, 0],
   [at('P4', 1), 10],
-  [at('P4', 2), 0],
+  [at('P5', 0), 0], // held through P4[2] so "the lines under it" stay in view (review v2 M8)
 ];
 
 // =====================================================================================================================
@@ -1000,10 +1013,20 @@ const VIEW_PAGE: Rect = {x: 0, y: 0, w: 420, h: 472}; // our early pages: top-le
 const VIEW_404: Rect = {x: 430, y: 180, w: 420, h: 472};
 const VIEW_640: Rect = {x: 0, y: 0, w: 640, h: 720}; // card pages, captured 640 px wide (2 columns from s9 on)
 const VIEW_OVL: Rect = {x: 30, y: 80, w: 580, h: 650}; // the dev overlay dialog (640 px capture)
-const VIEW_SRC: Rect = {x: 0, y: 200, w: 1100, h: 550}; // view-source, around the first match
+// view-source around the first match, zoomed ~2.4x so the found line reads (review v2 S1/M5): x 400-1120 keeps the
+// <h2>…React Meetup</h2> line and the two event lines under it; the find bar (and its 1/2) is drawn by the kit, top right
+const VIEW_SRC: Rect = {x: 400, y: 200, w: 720, h: 228};
 // M4 asks "is React Meetup already in this HTML?": until the answer (M4B) only the top of the source is shown, so the
 // body text, and the window.find selection baked into the real capture, are off screen (review r1 #1)
 const VIEW_SRC_TOP: Rect = {x: 0, y: 0, w: 560, h: 280};
+// fix round 1 (review v2): a few crops of the real captures, so the text that is talked about is large enough to read
+const VIEW_LIST: Rect = {x: 0, y: 0, w: 420, h: 472}; // K7's unstyled list (640 capture) at the same 1.8x as Parts 1-4 (S3)
+const VIEW_OVL_TRACE: Rect = {x: 36, y: 378, w: 361, h: 406}; // N11B: the code frame and the import trace at ~2.1x (S2)
+const VIEW_PREVIEW: Rect = {x: 0, y: 0, w: 640, h: 560}; // A1: the finished events page, full browser (S6)
+// L6 / M3 full browser: the capture's empty bottom is cropped, so the 1280 page shows at 1.33x instead of 1.07x; the
+// narrow captures use the same height, so the page keeps one scale while the window narrows and widens (S3)
+const L6_H = 642;
+const VIEW_L6 = (w: number): Rect => ({x: 0, y: 0, w, h: L6_H});
 const S1280 = {w: 1280, h: 800};
 const S640 = {w: 640, h: 800};
 const CA = (n: string) => `lessons/V01N/${n}.png`; // V01CA captures are copied into public/lessons/V01N too
@@ -1028,7 +1051,11 @@ const backClick = mid('G5', 2, 0.5);
 // 640x800 at dpr 2, DevTools docked at the bottom (Network, light). Page and DevTools are two CDP screenshots of the same
 // window, stacked as Chrome draws them. After the click the list holds 2 rows: events?_rsc=… (fetch) and one .js chunk (script).
 const VIEW_G5N: Rect = {x: 0, y: 0, w: 640, h: 800};
-const VIEW_G5N_ROWS: Rect = {x: 0, y: 536, w: 400, h: 300}; // the Network table: Name, Status, Type, Initiator
+// fix round 1 (review v2 M7): the DevTools text is ~11 px in the capture, so both close-ups are ~2x. b1: the tab bar
+// and the empty request list; after the click: the request table, cropped cleanly before the Initiator column
+const VIEW_G5N_TABS: Rect = {x: 0, y: 360, w: 376, h: 270};
+const VIEW_G5N_ROWS: Rect = {x: 0, y: 454, w: 376, h: 270}; // the Network table: Name, Status, Type (ends at y 800)
+const g5nFull = mid('G5N', 1, 0.6); // "Now click See all events": back to the whole window, so the link is in view
 const g5nOpen = mid('G5N', 0, 0.85); // "Open them with option, command and I"
 const g5nClick = mid('G5N', 1, 0.85); // "Now click See all events"
 const g5nClose = mid('G5N', 3, 0.3); // "Close the developer tools with the same keys"
@@ -1052,9 +1079,16 @@ const p11Reload = mid('Z1', 0, 0.3);
 const z1Home = mid('Z1', 1, 0.4);
 const z1Events = mid('Z1', 1, 0.8);
 const z1Save = mid('Z1', 3, 0.3);
-const n12Save = mid('N12', 1, 0.75);
+const n12Save = mid('N12', 1, 0.6);
+const n12Unsave = mid('N12', 1, 0.9); // clicked again, back to "Save": P2B's capture shows "Save" (review v2 S4)
+const L6_NARROW1 = mid('L6', 2, 0.22); // "Make the window narrower"
+const L6_NARROW2 = mid('L6', 2, 0.67); // "Narrower still, like a phone"
+const L6_WIDE = mid('L6', 3, 0.08);
+const PREVIEW_END = at('A2', 0) + 20; // A1's preview of the finished page (the browser has faded out by then)
 
 const SHOTS: Shot[] = [
+  [0, N('n-n9-cards'), VIEW_PREVIEW, S640], // A1: "We'll build Event Desk, a small website that lists events"
+  [PREVIEW_END, null, VIEW_STARTER, S1280], // a blank new tab until C2 opens the app
   [pageLoad, CA('ca-starter'), VIEW_STARTER, S1280],
   [browserSwap, CA('ca-after-save'), VIEW_STARTER, S1280],
   [evEnter + 8, CA('ca-404'), VIEW_404, S1280],
@@ -1069,8 +1103,9 @@ const SHOTS: Shot[] = [
   [evSave4 + 15, CA('ca-events-back'), VIEW_PAGE, S1280],
   [backClick + 6, CA('ca-home-link'), VIEW_PAGE, S1280],
   [g5nOpen, N('n-g5n-network-home'), VIEW_G5N, S640],
-  [g5nClick + 6, N('n-g5n-network-events'), VIEW_G5N, S640],
-  [at('G5N', 2), N('n-g5n-network-events'), VIEW_G5N_ROWS, S640], // closer on the new rows, so Type reads clearly
+  [at('G5N', 1), N('n-g5n-network-home'), VIEW_G5N_TABS, S640], // "Choose the Network tab"
+  [g5nFull, N('n-g5n-network-home'), VIEW_G5N, S640],
+  [g5nClick + 6, N('n-g5n-network-events'), VIEW_G5N_ROWS, S640], // the new rows, close, so Type reads clearly
   [g5nClose, N('n-g5n-events'), VIEW_PAGE, S1280],
   [g5nBack + 6, CA('ca-home-link'), VIEW_PAGE, S1280],
   [laySave + 15, CA('ca-home-header'), VIEW_PAGE, S1280],
@@ -1079,19 +1114,21 @@ const SHOTS: Shot[] = [
   [h4bHomeClick + 6, N('n-h4b-home'), VIEW_PAGE, S1280],
   [h5EventsClick + 6, N('n-h4b-events'), VIEW_PAGE, S1280],
   [evSave7 + 15, N('n-j11-events'), VIEW_PAGE, S1280],
-  [evSave8 + 15, N('n-k7-cards'), VIEW_640, S640],
+  [evSave8 + 15, N('n-k7-cards'), VIEW_LIST, S640],
   [cardSave9 + 15, N('n-l4-cards'), VIEW_640, S640],
-  [evSave9 + 15, N('n-l6-1280'), {x: 0, y: 0, w: 1280, h: 800}, S1280],
-  [mid('L6', 2, 0.3), N('n-l6-800'), {x: 0, y: 0, w: 800, h: 800}, {w: 800, h: 800}],
-  [mid('L6', 2, 0.75), N('n-l6-390'), {x: 0, y: 0, w: 390, h: 800}, {w: 390, h: 800}],
-  [mid('L6', 3, 0.15), N('n-l6-1280'), {x: 0, y: 0, w: 1280, h: 800}, S1280],
+  [evSave9 + 15, N('n-l6-1280'), VIEW_L6(1280), S1280],
+  // each narrower capture comes in as the window starts to narrow (it was swapped after the glide, so the wide page was
+  // squeezed into the narrow window for a moment: the 9 px text at 22:41, review v2 S3); the wide one after it widens
+  [L6_NARROW1 - 2, N('n-l6-800'), VIEW_L6(800), {w: 800, h: 800}],
+  [L6_NARROW2 - 2, N('n-l6-390'), VIEW_L6(390), {w: 390, h: 800}],
+  [L6_WIDE + 24, N('n-l6-1280'), VIEW_L6(1280), S1280],
   [at('M1', 0), N('n-s9-640'), VIEW_640, S640],
   [m2ReloadShot, null, VIEW_640, S640],
   [m2ReloadShot + 8, N('n-m1-reload'), VIEW_640, S640],
-  [mid('M3', 2, 0.12), N('n-l6-1280'), {x: 0, y: 0, w: 1280, h: 800}, S1280],
+  [mid('M3', 2, 0.12), N('n-l6-1280'), VIEW_L6(1280), S1280],
   [menuClick + 8, N('n-m4-source'), VIEW_SRC_TOP, S1280],
   [mid('M4B', 0, 0.3), N('n-m4-source'), VIEW_SRC, S1280], // the answer: the search scrolls to the body
-  [srcClose + 4, N('n-l6-1280'), {x: 0, y: 0, w: 1280, h: 800}, S1280],
+  [srcClose + 4, N('n-l6-1280'), VIEW_L6(1280), S1280],
   [at('M6', 1) + 20, N('n-s9-640'), VIEW_640, S640],
   [cardSaveN2 + 15, N('n-n2-overlay'), VIEW_OVL, S640],
   [cardSave10 + 15, N('n-n9-after-save'), VIEW_640, S640],
@@ -1100,8 +1137,10 @@ const SHOTS: Shot[] = [
   [saveClick1 + 3, N('n-n9-saved'), VIEW_640, S640],
   [saveClick2 + 3, N('n-n9-cards'), VIEW_640, S640],
   [sbSaveBroken + 15, N('n-n11-overlay'), VIEW_OVL, S640],
+  [at('N11B', 1), N('n-n11-overlay'), VIEW_OVL_TRACE, S640], // "Under it, the import trace": close on the trace
   [sbSaveFixed + 15, N('n-n11-fixed'), VIEW_640, S640],
   [n12Save + 3, N('n-n9-saved'), VIEW_640, S640],
+  [n12Unsave + 3, N('n-n9-cards'), VIEW_640, S640],
   [dataSaveP2 + 15, N('n-p2-date14'), VIEW_640, S640],
   [p6Reload, null, VIEW_640, S640],
   [p6Reload + 8, N('n-p6-prod'), VIEW_640, S640],
@@ -1121,7 +1160,8 @@ const shotState = (f: number) => {
   const prev = i > 0 ? SHOTS[i - 1] : null;
   return {shot: src, view, size, swapAt: t, prevShot: prev ? prev[1] : null, prevView: prev ? prev[2] : undefined, prevSize: prev ? prev[3] : undefined};
 };
-const BROWSER_FOCUS: Span<Rect>[] = [
+// Boxes are measured on the capture's pixels (fix round 1). `pad` = the kit's opt-in tight box, for close text lines.
+const BROWSER_FOCUS: Span<Rect & {pad?: number}>[] = [
   {from: at('D2', 1), to: at('D2', 2) + 30, v: {x: 312, y: 318, w: 172, h: 48}},
   {from: mid('E1B', 0, 0.35), to: at('E2', 0), v: {x: 488, y: 370, w: 306, h: 60}},
   {from: mid('E6', 2, 0.1), to: at('E7', 0), v: {x: 24, y: 28, w: 116, h: 46}},
@@ -1131,23 +1171,23 @@ const BROWSER_FOCUS: Span<Rect>[] = [
   {from: mid('G1', 1, 0.62), to: at('G1', 2), v: {x: 320, y: 128, w: 100, h: 20}}, // the Next.js logo
   {from: at('G4', 0), to: linkClick - 2, v: {x: 26, y: 64, w: 112, h: 30}},
   {from: mid('G4', 2, 0.55), to: at('G5', 0), v: {x: 20, y: 20, w: 190, h: 150}}, // "Link only swaps in the new page"
-  {from: at('G5N', 1), to: mid('G5N', 1, 0.45), v: {x: 270, y: 359, w: 76, h: 32}}, // "Choose the Network tab"
-  {from: at('G5N', 2), to: at('G5N', 3), v: {x: 304, y: 544, w: 78, h: 74}}, // the Type column: fetch, script (no document)
+  {from: at('G5N', 1) + 6, to: mid('G5N', 1, 0.45), v: {x: 280, y: 366, w: 58, h: 24, pad: 4}}, // "Choose the Network tab"
+  {from: at('G5N', 2), to: at('G5N', 3), v: {x: 309, y: 553, w: 38, h: 62, pad: 6}}, // the Type column: fetch, script (no document)
   {from: at('H4', 0) + 10, to: at('H4', 1), v: {x: 6, y: 6, w: 408, h: 46}},
   {from: at('H4C', 1), to: at('H4D', 0), v: {x: 6, y: 6, w: 408, h: 46}}, // one layout wraps every page: the header
   {from: evSave7 + 20, to: at('J11', 1), v: {x: 26, y: 138, w: 140, h: 78}},
-  {from: evSave8 + 20, to: at('K7', 3), v: {x: 28, y: 138, w: 210, h: 78}},
-  {from: mid('L1', 1, 0.2), to: at('L1', 2), v: {x: 28, y: 137, w: 584, h: 224}}, // the plain, unstyled column
+  {from: evSave8 + 20, to: at('K7', 3), v: {x: 28, y: 142, w: 174, h: 66, pad: 4}}, // the first event: title, city and date, seats
+  {from: mid('L1', 1, 0.2), to: at('L1', 2), v: {x: 28, y: 142, w: 174, h: 210, pad: 6}}, // the plain, unstyled column
   {from: cardSave9 + 20, to: at('L4', 1), v: {x: 28, y: 137, w: 584, h: 114}},
-  {from: at('N2', 1) + 10, to: at('N2', 2), v: {x: 74, y: 150, w: 120, h: 32}}, // Runtime Error
-  {from: at('N2', 2), to: at('N2', 3), v: {x: 74, y: 206, w: 360, h: 32}}, // <button onClick=…>
-  {from: at('N2', 3), to: mid('N2', 3, 0.5), v: {x: 74, y: 206, w: 360, h: 32}},
-  {from: mid('N2', 3, 0.5), to: at('N3', 0), v: {x: 82, y: 334, w: 290, h: 30}}, // app/events/page.tsx (11:13)
+  {from: at('N2', 1) + 10, to: at('N2', 2), v: {x: 74, y: 154, w: 105, h: 24, pad: 3}}, // the Runtime Error pill
+  // the message and the <button onClick=…> line under it, with its ^^^ marks (the box was one line too low, review v2 M4)
+  {from: at('N2', 2), to: mid('N2', 3, 0.5), v: {x: 72, y: 190, w: 444, h: 56, pad: 4}},
+  {from: mid('N2', 3, 0.5), to: at('N3', 0), v: {x: 84, y: 341, w: 274, h: 16, pad: 4}}, // app/events/page.tsx (11:13)
   {from: at('N10', 1), to: mid('N10', 2, 0.3), v: {x: 47, y: 240, w: 66, h: 38}},
-  {from: mid('N11B', 0, 0.35), to: at('N11B', 1), v: {x: 74, y: 150, w: 100, h: 32}}, // Build Error
-  {from: at('N11B', 1), to: at('N11B', 2), v: {x: 82, y: 560, w: 270, h: 98}}, // Import trace
-  {from: dataSaveP2 + 20, to: at('P3', 0), v: {x: 46, y: 180, w: 120, h: 26}}, // "Bengaluru, 14"
-  {from: p7Reload + 12, to: at('P7B', 1), v: {x: 46, y: 156, w: 124, h: 28}}, // still "React Meetup"
+  {from: mid('N11B', 0, 0.35), to: at('N11B', 1), v: {x: 74, y: 154, w: 90, h: 24, pad: 3}}, // the Build Error pill
+  {from: at('N11B', 1) + 8, to: at('N11B', 2), v: {x: 84, y: 562, w: 256, h: 96, pad: 6}}, // Import trace (zoomed)
+  {from: dataSaveP2 + 20, to: at('P3', 0), v: {x: 48, y: 187, w: 102, h: 16, pad: 3}}, // "Bengaluru, 14" (one line, review v2 M6)
+  {from: p7Reload + 12, to: at('P7B', 1), v: {x: 48, y: 163, w: 106, h: 15, pad: 3}}, // still "React Meetup"
 ];
 const urlFocusSpans: Span<boolean>[] = [
   {from: at('C2', 2), to: at('C2', 3), v: true},
@@ -1202,11 +1242,11 @@ const inBrowser = (rect: Rect, view: Rect, size: {w: number; h: number}, x: numb
 const inSplit = (view: Rect, x: number, y: number) => inBrowser(BR_SPLIT, view, S640, x, y);
 
 // L6: the window narrows (real captures at 800 and 390 px), then widens again
-const fullScale = Math.min(BR_FULL.w / 1280, (BR_FULL.h - 114) / 800);
+const fullScale = Math.min(BR_FULL.w / 1280, (BR_FULL.h - 114) / L6_H);
 const NARROW: [number, number][] = [
-  [mid('L6', 2, 0.22), Math.round(800 * fullScale)],
-  [mid('L6', 2, 0.67), Math.round(390 * fullScale)],
-  [mid('L6', 3, 0.08), BR_FULL.w],
+  [L6_NARROW1, Math.round(800 * fullScale)],
+  [L6_NARROW2, Math.round(390 * fullScale)],
+  [L6_WIDE, BR_FULL.w],
 ];
 
 // =====================================================================================================================
@@ -1242,12 +1282,12 @@ const pageMenuPt = {x: BR_FULL.x + 760, y: BR_FULL.y + 114 + 330};
 
 const POINTER: PointerMove[] = [
   // the opening (as V01CA): the pointer drifts while the first terms are explained
+  // fix round 1: A1 shows the finished page (no clicks on it); the click into the terminal comes with A2's terminal
   {at: at('A1', 0) + 6, x: 1640, y: 930, dur: 1}, // nothing before: the title card has no pointer
   {at: at('A1', 0) + 12, x: 1180, y: 640, dur: 150},
-  {at: at('A1', 1) + 6, x: T0.x + 640, y: T0.y + 260, dur: 120, click: true},
-  {at: at('A1', 2) + 6, x: T0.x + 160, y: T0.y + 120, dur: 90},
-  {at: mid('A1', 2, 0.5), x: T0.x + 560, y: T0.y + 124, dur: 110},
-  {at: at('A2', 0) + 6, x: T0.x + 120, y: T0.y + 120, dur: 70},
+  {at: at('A1', 1) + 6, x: 760, y: 520, dur: 120},
+  {at: at('A1', 2) + 6, x: 1300, y: 760, dur: 120},
+  {at: at('A2', 0) + 6, x: T0.x + 640, y: T0.y + 260, dur: 60, click: true},
   {at: mid('A2', 0, 0.45), x: T0.x + 520, y: T0.y + 124, dur: 110},
   {at: at('A2', 1) + 4, x: 1560, y: 760, dur: 140},
   hide(at('A2', 2)),
@@ -1378,8 +1418,9 @@ const POINTER: PointerMove[] = [
   ...tabClick(mid('N12', 0, 0.1), 'components/save-button.tsx'),
   ...tabClick(mid('N12', 1, 0.15), 'app/events/page.tsx'),
   ...click(n12Save, saveBtnPt, 30),
-  rest(n12Save + 20, 1700, 860),
-  hide(n12Save + 60),
+  ...click(n12Unsave, saveBtnPt, 20),
+  rest(n12Unsave + 14, 1700, 860),
+  hide(n12Unsave + 50),
   // Part 11 (P1: the pointer drifts while development and production are explained)
   appear(at('P1', 1), 1700, 860),
   rest(at('P1', 1) + 4, 1250, 640, 200),
@@ -1487,9 +1528,28 @@ const DIAGRAM = {
   ],
 };
 
+/** M5 (fix round 1, review v2 M2): the two boxes' empty outlines from the first frame, so "Let's picture it" never sits on a
+ * blank white screen; each outline gives way as its real box builds in on the beat that names it. */
+const DiagramOutlines: React.FC<{f: number}> = ({f}) => {
+  const o = Math.min(fade(f, DIAGRAM.show, 15), 1 - fade(f, DIAGRAM.hide, 15));
+  if (o <= 0) return null;
+  return (
+    <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 990, opacity: o, pointerEvents: 'none'}}>
+      {DIAGRAM.boxes.map((b) => {
+        const k = 1 - Math.min(1, Math.max(0, (f - b.at) / 14));
+        return k <= 0 ? null : (
+          <div key={b.id} style={{position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: 'border-box', border: '4px solid #1F2933', borderRadius: 22, opacity: k}} />
+        );
+      })}
+    </div>
+  );
+};
+
 // The rework's three new diagrams (Diagrams.tsx) and the title card: each part on the beat that names it
-const D_H4 = {show: at('H4D', 0), frame: mid('H4D', 1, 0.05), header: mid('H4D', 1, 0.45), slot: mid('H4D', 2, 0.2), home: mid('H4D', 3, 0.05), events: mid('H4D', 3, 0.35), hide: mid('H4D', 3, 0.93)};
-const D_P1 = {show: at('P1D', 0), lanes: mid('P1D', 1, 0.02), dev: mid('P1D', 1, 0.2), build: mid('P1D', 2, 0.3), start: mid('P1D', 3, 0.05), hide: mid('P1D', 3, 0.93)};
+// fix round 1 (review v2 M1/M3): the static parts are there from the first frame (no blank white screen on "Let's picture
+// it"): H4D's frame with its app/layout.tsx name, P1D's two lane titles and the line between them
+const D_H4 = {show: at('H4D', 0), frame: at('H4D', 0), header: mid('H4D', 1, 0.45), slot: mid('H4D', 2, 0.2), home: mid('H4D', 3, 0.05), events: mid('H4D', 3, 0.35), hide: mid('H4D', 3, 0.93)};
+const D_P1 = {show: at('P1D', 0), lanes: at('P1D', 0), dev: mid('P1D', 1, 0.2), build: mid('P1D', 2, 0.3), start: mid('P1D', 3, 0.05), hide: mid('P1D', 3, 0.93)};
 const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
 const TITLE_OUT = at('A1', 0) - 12;
 
@@ -1538,8 +1598,14 @@ const pointerKey = (f: number) => {
   return f < last.at + (last.dur ?? 20) ? `moving${Math.floor(f / 10)}` : `${last.x},${last.y}`;
 };
 
-const srcFocus = (f: number): Rect | null =>
-  f >= at('M4B', 1) && f < at('M4B', 2) ? {x: 691, y: 302, w: 106, h: 22} : f >= mid('M4B', 2, 0.2) && f < at('M4B', 3) ? {x: 60, y: 288, w: 1040, h: 76} : null;
+// fix round 1 (review v2 M5): tight boxes measured on n-m4-source.png (lines 15 px apart): b1 the found words on their
+// line (y 308-321); b2 the three lines that hold the three events (y 308-351), inside the zoomed view (x 400-1120)
+const srcFocus = (f: number): (Rect & {pad?: number}) | null =>
+  f >= at('M4B', 1) && f < at('M4B', 2)
+    ? {x: 694, y: 307.5, w: 100, h: 14, pad: 1}
+    : f >= mid('M4B', 2, 0.2) && f < at('M4B', 3)
+      ? {x: 404, y: 307.5, w: 712, h: 44, pad: 1}
+      : null;
 
 // =====================================================================================================================
 export const V01N: React.FC = () => {
@@ -1621,12 +1687,12 @@ export const V01N: React.FC = () => {
             w={w}
             h={h}
             f={f}
-            tabTitle={f < pageLoad ? 'New Tab' : f >= tabSwap ? 'Event Desk' : f >= svgEnter + 8 && f < homeEnter + 8 ? 'next.svg' /* a bare SVG has no <title>: Chrome shows the file name */ : 'Create Next App'}
+            tabTitle={f < PREVIEW_END ? 'Event Desk' : f < pageLoad ? 'New Tab' : f >= tabSwap ? 'Event Desk' : f >= svgEnter + 8 && f < homeEnter + 8 ? 'next.svg' /* a bare SVG has no <title>: Chrome shows the file name */ : 'Create Next App'}
             prevTabTitle={f >= tabSwap ? 'Create Next App' : undefined}
             tabSwapAt={f >= tabSwap ? tabSwap : undefined}
             tabFocus={!!active(TAB_TITLE_FOCUS, f)}
             secondTab={inSource ? 'view-source:localhost:3000/events' : null}
-            url={urlAt(f)}
+            url={f < PREVIEW_END ? U + '/events' : urlAt(f)}
             typingUrl={urlTyping(f)}
             urlFocus={!!active(urlFocusSpans, f)}
             shot={bs.shot}
@@ -1635,7 +1701,7 @@ export const V01N: React.FC = () => {
             prevShotSize={bs.prevSize}
             swapAt={bs.swapAt}
             shotSize={bs.size}
-            view={L.mode === 'browser' && !inSource ? undefined : bs.view}
+            view={bs.view}
             focus={active(BROWSER_FOCUS, f) ?? srcFocus(f)}
             find={findOn ? {query: typedPart('React Meetup', findType, f), typing: f < findType.to + 20, count: f >= findType.to ? '1/2' : '', opacity: fade(f, findOpen, 6)} : null}
             match={findOn && f >= findType.to ? {x: 697, y: 306, w: 94, h: 15} : null}
@@ -1644,6 +1710,7 @@ export const V01N: React.FC = () => {
         )}
       </Place>
       <DiagramScreen f={f} show={DIAGRAM.show} hide={DIAGRAM.hide} boxes={DIAGRAM.boxes} arrows={DIAGRAM.arrows} focus={DIAGRAM.focus} />
+      <DiagramOutlines f={f} />
       <LayoutFrameDiagram f={f} t={D_H4} />
       <DevProdDiagram f={f} t={D_P1} />
       {f < TITLE_OUT + 12 ? (
