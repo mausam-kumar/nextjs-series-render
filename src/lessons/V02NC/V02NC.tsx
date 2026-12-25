@@ -13,11 +13,16 @@
  * facts*.json); every browser image = a real 16.5.2 screenshot (lessons/V02NC/captures; A1 reuses V02NB's s17
  * captures); DevTools rows, the Elements tree and the console value = real CDP records (captures/facts-vis.json).
  * Decisions: lessons/V02NC/NOTES.md ("Visual build").
+ *
+ * Rework 2026-12-24 (voice C, V01N v3 standard; lessons/V02NC/REWORK-PLAN.md): the title card T0, 11 pause points (label
+ * "⏸  Pause and think" from the pause beat until the answer scene), three diagrams and the review card (./Diagrams.tsx,
+ * drawn through the engine's `overlay`), the E4B robots proof, and new scene ids (T0, F10B, A10D, B1B, C12D, E0, E3B, E4B,
+ * R1, R2). Timing: timing.provisional.json (voice C estimate) until a real timing.json with the same scene ids exists.
  */
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
-import {Mode, PointerMove, Rect, Span, Squiggle, TermStep, layoutAt, makeClock} from '../../codealong';
-import type {DiagramArrow, DiagramBox, Timing} from '../../codealong';
+import {Mode, PointerMove, Rect, Span, Squiggle, TermStep, TitleCard, fade, layoutAt, makeClock} from '../../codealong';
+import type {Timing} from '../../codealong';
 import {
   BR_FULL,
   BR_SPLIT,
@@ -60,10 +65,20 @@ import {
   urlEnd,
 } from '../V02N/engine';
 import {ConsoleLine, DevToolsConsole, DevToolsElements, DevToolsNetwork, ElLine, NetRow} from '../V02N/extras';
-import timingJson from './timing.json';
+import realJson from './timing.json';
+import provJson from './timing.provisional.json';
 import * as F from './files.gen';
+import {ErrorWrapDiagram, RedirectRewriteDiagram, RequestOrderDiagram, ReviewCard} from './Diagrams';
 
-const timing = timingJson as unknown as Timing;
+// Rework 2026-12-24: the voice-C script has new scene ids. Until its real voice exists, the builder's voice-A timing.json
+// (old scene list; backed up in lessons/V02NC/backup-voiceA/) does not fit, so the estimate from script_src.py is used. As
+// soon as build_lesson_audio.py writes a timing.json with the same scene ids, it wins (same switch as V01N).
+const real = realJson as unknown as Timing & {provisional?: boolean};
+const prov = provJson as unknown as Timing & {provisional?: boolean};
+const sameIds = (a: Timing, b: Timing) => a.scenes.map((x) => x.id).join(',') === b.scenes.map((x) => x.id).join(',');
+const timing: Timing = !real.provisional && sameIds(real, prov) ? real : prov;
+export const V02NC_TIMING_SOURCE = timing === real ? 'timing.json (voice)' : 'timing.provisional.json (estimate)';
+export const V02NC_TIMING = timing;
 export const V02NC_TOTAL = timing.total;
 const {at, mid, beatEnd} = makeClock(timing);
 const M = (sc: string, b: number, o: number, h: number, c: number, n0: number, n1: number, e: number, chars: number) => menuAct(mid, sc, b, o, h, c, n0, n1, e, chars);
@@ -146,16 +161,19 @@ const PROXY = 'proxy.ts';
 // Layout: one mode at a time, changed only on a beat (the comment is the spoken reason)
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
-  [0, 'split'], // A1: exactly as part 2 ended
+  [0, 'title'], // T0: the title card (owner rule 2026-12-23)
+  [at('A1', 0), 'split'], // A1: exactly as part 2 ended (the card fades into it)
   [mid('F2', 0, 0.82), 'editor'], // "I'll switch to the full editor"
   [at('F5', 0), 'split'], // "In the split view, click around"
   [mid('F6', 0, 0.12), 'editor'], // "I'll switch to the full editor for the organizer side"
   [at('F9', 0), 'split'], // "Open slash dashboard" (the browser)
   [at('F10', 0), 'editor'], // a test folder (the tree is needed; RETAKE-QUEUE: no spoken reason)
-  [at('F10', 1), 'editor+term'], // "Build in the second terminal"
+  [at('F10B', 0), 'editor+term'], // "Build in the second terminal"
   [at('A2', 0), 'split'], // chapter 2: the event page beside the browser (RETAKE-QUEUE: panel closes unspoken)
   [mid('A4', 0, 0.22), 'editor'], // "I'll switch to the full editor"
   [at('A7', 0), 'split'], // "Back to the split view"
+  [at('A10D', 0), 'diagram'], // "Let's picture it" (the error file wraps the page)
+  [at('A11', 0), 'split'], // "Back to the code" (the browser: /nothing-here)
   [mid('A11', 0, 0.86), 'editor'], // "I'll switch to the full editor"
   [at('A13', 0), 'split'], // "In the browser, slash nothing dash here shows our page"
   [mid('B4', 0, 0.1), 'editor'], // "I'll switch to the full editor"
@@ -167,11 +185,14 @@ const MODES: [number, Mode][] = [
   [at('C7', 0), 'browser'], // "In the browser, with the network tab open"
   [at('C8', 0), 'editor'], // "Back in the config file"
   [at('C9', 0), 'split'], // "You can close the developer tools… In the events file" (code + result)
+  [at('C12D', 0), 'diagram'], // "Let's picture it" (redirect vs rewrite)
+  [at('C13', 0), 'split'], // "Back to the code"
   [mid('D2', 0, 0.12), 'editor'], // "I'll switch to the full editor"
   [at('D5', 0), 'split'], // "In the split view"
-  [mid('E1', 0, 0.82), 'diagram'], // "Let's picture the order"
-  [at('E2', 0), 'editor+term'], // "Back to the code… In the first terminal"
-  [at('Z1', 0), 'split'], // the recap clicks (RETAKE-QUEUE: the panel closes unspoken)
+  [at('E1', 0), 'diagram'], // "Let's picture it" (the order a request is handled in)
+  [at('E2', 0), 'editor+term'], // "Back to the code" (E1's last words) "… In the first terminal"
+  [at('R1', 0), 'diagram'], // the review card ("I'll hide the terminal panel" ends E8)
+  [at('Z1', 0), 'split'], // "Back in the split view"
 ];
 
 // =====================================================================================================================
@@ -269,9 +290,9 @@ const playOpen = mPlay.enter + 2;
 caret(PLAY, playOpen, mid('F3', 1, 0.4));
 A(publ, 0, 'export default function PublicLayout({ children }: LayoutProps<"/">) {', mid('F3', 1, 0.4), beatEnd('F3', 1) - 4);
 focusWord(mid('F3', 2, 0.1), at('F4', 0), word(publ, '"/"'));
-A(publ, 1e9, '\n  return (\n    <>\n      <SiteHeader />\n      {children}\n    </>\n  );\n}\n', mid('F4', 0, 0.04), mid('F4', 0, 0.72));
-A(publ, 0, 'import { SiteHeader } from "@/components/site-header";\n\n', mid('F4', 0, 0.75), beatEnd('F4', 0) - 4);
-const publSave = SV(publ, mid('F4', 1, 0.08));
+A(publ, 1e9, '\n  return (\n    <>\n      <SiteHeader />\n      {children}\n    </>\n  );\n}\n', mid('F4', 0, 0.02), mid('F4', 0, 0.5));
+A(publ, 0, 'import { SiteHeader } from "@/components/site-header";\n\n', mid('F4', 0, 0.52), mid('F4', 1, 0.06));
+const publSave = SV(publ, mid('F4', 1, 0.09));
 publ.check(F.PUBLIC_LAYOUT_S18, 's18 (public)/layout');
 const f4Lay = mid('F4', 1, 0.14);
 DEL(lay, '        <SiteHeader />\n', mid('F4', 1, 0.22), mid('F4', 1, 0.34), mid('F4', 1, 0.4));
@@ -294,22 +315,22 @@ const mDash = M('F7', 0, 0.02, 0.07, 0.1, 0.12, 0.24, 0.27, 9);
 const mDashP = M('F7', 0, 0.3, 0.35, 0.38, 0.4, 0.5, 0.53, 8);
 const dashOpen = mDashP.enter + 2;
 caret(DASHP, dashOpen, mid('F7', 0, 0.55));
-A(dash, 0, 'import { events } from "@/lib/events";\n\nexport default function DashboardPage() {', mid('F7', 0, 0.55), beatEnd('F7', 0) - 4);
-A(dash, 1e9, '\n  const seats = events.reduce((sum, event) => sum + event.seatsLeft, 0);', mid('F7', 1, 0.08), beatEnd('F7', 1) - 30);
-A(dash, 1e9, '\n\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">Dashboard</h1>\n      <div className="mt-4 grid grid-cols-2 gap-4">', beatEnd('F7', 1) - 26, mid('F7', 2, 0.44));
-A(dash, 1e9, '\n        <StatCard label="Events" value={events.length} />\n        <StatCard label="Seats left" value={seats} />\n      </div>\n    </main>\n  );\n}\n', mid('F7', 2, 0.46), beatEnd('F7', 2) - 4);
+A(dash, 0, 'import { events } from "@/lib/events";\n\nexport default function DashboardPage() {', mid('F7', 0, 0.55), mid('F7', 1, 0.08));
+A(dash, 1e9, '\n  const seats = events.reduce((sum, event) => sum + event.seatsLeft, 0);', mid('F7', 1, 0.1), mid('F7', 1, 0.75));
+A(dash, 1e9, '\n\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">Dashboard</h1>\n      <div className="mt-4 grid grid-cols-2 gap-4">', mid('F7', 1, 0.77), mid('F7', 2, 0.34));
+A(dash, 1e9, '\n        <StatCard label="Events" value={events.length} />\n        <StatCard label="Seats left" value={seats} />\n      </div>\n    </main>\n  );\n}\n', mid('F7', 2, 0.36), mid('F7', 2, 0.92));
 // F8: _components/stat-card.tsx; the import in the page; save both
 const mComp = M('F8', 0, 0.3, 0.38, 0.44, 0.48, 0.8, 0.86, 11);
 const mStat = M('F8', 1, 0.8, 0.84, 0.88, 0.9, 0.98, 0.995, 13);
 const statOpen = mStat.enter + 2;
 caret(STAT, statOpen, at('F8', 2));
-A(stat, 0, 'export function StatCard({ label, value }: { label: string; value: number }) {\n  return (\n    <div className="rounded-xl border p-4">', at('F8', 2), mid('F8', 2, 0.4));
-A(stat, 1e9, '\n      <p className="text-sm">{label}</p>\n      <p className="text-2xl font-bold">{value}</p>\n    </div>\n  );\n}\n', mid('F8', 2, 0.41), mid('F8', 2, 0.705)); // final voice: 94 chars need ~0.3 of the beat (≤26 cps)
-const statSave = SV(stat, mid('F8', 2, 0.715));
+A(stat, 0, 'export function StatCard({ label, value }: { label: string; value: number }) {\n  return (\n    <div className="rounded-xl border p-4">', at('F8', 2), mid('F8', 2, 0.44));
+A(stat, 1e9, '\n      <p className="text-sm">{label}</p>\n      <p className="text-2xl font-bold">{value}</p>\n    </div>\n  );\n}\n', mid('F8', 2, 0.445), mid('F8', 2, 0.77)); // voice C: ≤26 cps
+const statSave = SV(stat, mid('F8', 2, 0.775));
 stat.check(F.STAT_CARD_S18, 's18 stat-card');
-const f8Dash = mid('F8', 2, 0.73);
-A(dash, 'import { events } from "@/lib/events";\n', 'import { StatCard } from "./_components/stat-card";\n', mid('F8', 2, 0.75), mid('F8', 2, 0.93));
-const dashSave = SV(dash, mid('F8', 2, 0.96));
+const f8Dash = mid('F8', 2, 0.78);
+A(dash, 'import { events } from "@/lib/events";\n', 'import { StatCard } from "./_components/stat-card";\n', mid('F8', 2, 0.785), mid('F8', 2, 0.965));
+const dashSave = SV(dash, mid('F8', 2, 0.975));
 dash.check(F.DASHBOARD_S18, 's18 dashboard page');
 // F10: a test page in (organizer)/about, then deleted
 const mOAbout = M('F10', 0, 0.1, 0.15, 0.19, 0.21, 0.28, 0.31, 5);
@@ -318,9 +339,9 @@ const oaboutOpen = mOAboutP.enter + 2;
 caret(OABOUTP, oaboutOpen, mid('F10', 0, 0.56));
 A(oabout, 0, F.ORG_ABOUT_TEST, mid('F10', 0, 0.56), mid('F10', 0, 0.95));
 const oaboutSave = SV(oabout, mid('F10', 0, 0.97));
-const mODel = M0('F10', 2, 0.02, 0.1, 0.14);
-const odelHi = mid('F10', 2, 0.2);
-const oaboutGone = mid('F10', 2, 0.25);
+const mODel = M0('F10B', 1, 0.02, 0.1, 0.14);
+const odelHi = mid('F10B', 1, 0.2);
+const oaboutGone = mid('F10B', 1, 0.25);
 
 // ---------- Chapter 2: errors
 const a2Slug = mid('A2', 0, 0.55);
@@ -333,30 +354,31 @@ caret(ERR, errOpen, mid('A4', 2, 0.5));
 A(err, 0, '"use client";', mid('A4', 2, 0.5), beatEnd('A4', 2) - 6);
 A(err, 1e9, '\n\nexport default function EventError({ retry }: { retry: () => void }) {', mid('A5', 0, 0.3), beatEnd('A5', 0) - 4);
 focusWord(mid('A5', 1, 0.05), at('A5', 2), word(err, '() => void'));
-A(err, 1e9, '\n  return (\n    <section className="rounded-xl border p-4">\n      <h2 className="font-semibold">Something went wrong</h2>\n      <p className="mt-2">We couldn&apos;t load this part of the event.</p>', mid('A5', 2, 0.04), beatEnd('A5', 2) - 4);
+A(err, 1e9, '\n  return (\n    <section className="rounded-xl border p-4">\n      <h2 className="font-semibold">Something went wrong</h2>\n      <p className="mt-2">We couldn&apos;t load this part of the event.</p>', mid('A5', 2, 0.03), mid('A5', 2, 0.85));
 focusWord(mid('A6', 0, 0.04), at('A6', 1), word(err, '&apos;'));
-A(err, 1e9, '\n      <button\n        type="button"\n        onClick={() => retry()}\n        className="mt-3 rounded-lg border px-3 py-1"\n      >\n        Try again\n      </button>\n    </section>\n  );\n}\n', mid('A6', 1, 0.04), mid('A6', 1, 0.86));
-const errSave = SV(err, mid('A6', 1, 0.92));
+A(err, 1e9, '\n      <button\n        type="button"\n        onClick={() => retry()}\n        className="mt-3 rounded-lg border px-3 py-1"\n      >\n        Try again\n      </button>\n    </section>\n  );\n}\n', mid('A6', 1, 0.02), mid('A6', 1, 0.9));
+const errSave = SV(err, mid('A6', 1, 0.94));
 err.check(F.ERROR_S19, 's19 error.tsx');
 // A8: delete the test line, save; then the retry prop line in error.tsx
-const a8Slug = mid('A8', 0, 0.62);
-DEL(slug, '  throw new Error("Ticket service is down");\n', mid('A8', 0, 0.66), mid('A8', 0, 0.76), mid('A8', 0, 0.8));
-const unthrowSave = SV(slug, mid('A8', 0, 0.9));
+// pre-voice review M2: A8[0] now ends "The error box stays until the page loads again. That's expected." (delete + save earlier)
+const a8Slug = mid('A8', 0, 0.48);
+DEL(slug, '  throw new Error("Ticket service is down");\n', mid('A8', 0, 0.53), mid('A8', 0, 0.6), mid('A8', 0, 0.63));
+const unthrowSave = SV(slug, mid('A8', 0, 0.7));
 slug.check(F.SLUG_PAGE, 's18 event page (after the test line)');
 const a8Err = mid('A8', 2, 0.05);
 focusLines(mid('A8', 2, 0.15), at('A9', 0), ln(err, 'export default function EventError'));
 // A10: the event layout's first line
 const a10Slay = mid('A10', 0, 0.2);
-focusLines(mid('A10', 0, 0.35), at('A10', 1), 1);
+focusLines(mid('A10', 0, 0.35), at('A10D', 0), 1);
 // A11/A12: app/not-found.tsx
 const foldEv1 = mid('A11', 1, 0.02);
 const mAnf = M('A11', 1, 0.06, 0.12, 0.16, 0.19, 0.38, 0.42, 13);
 const anfOpen = mAnf.enter + 2;
 caret(ANF, anfOpen, mid('A11', 1, 0.45));
 A(anf, 0, 'import Link from "next/link";\n\nexport default function NotFound() {', mid('A11', 1, 0.45), beatEnd('A11', 1) - 4);
-A(anf, 1e9, '\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">This page doesn&apos;t exist</h1>\n      <p className="mt-4">The link may be old or mistyped. Try these:</p>', mid('A11', 2, 0.04), beatEnd('A11', 2) - 4);
-A(anf, 1e9, '\n      <ul className="mt-4 flex gap-4">\n        <li>\n          <Link className="underline" href="/events">\n            All events\n          </Link>\n        </li>\n        <li>\n          <Link className="underline" href="/help">\n            Help center\n          </Link>\n        </li>\n      </ul>\n    </main>\n  );\n}\n', at('A12', 0), mid('A12', 1, 0.04)); // final voice: 200 chars need the whole beat plus its pause (≤26 cps)
-const anfSave = SV(anf, mid('A12', 1, 0.07));
+A(anf, 1e9, '\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">This page doesn&apos;t exist</h1>\n      <p className="mt-4">The link may be old or mistyped. Try these:</p>', mid('A11', 2, 0.03), mid('A11', 2, 0.85));
+A(anf, 1e9, '\n      <ul className="mt-4 flex gap-4">\n        <li>\n          <Link className="underline" href="/events">\n            All events\n          </Link>\n        </li>\n        <li>\n          <Link className="underline" href="/help">\n            Help center\n          </Link>\n        </li>\n      </ul>\n    </main>\n  );\n}\n', at('A12', 0), mid('A12', 1, 0.2)); // final voice: 200 chars need the whole beat plus its pause (≤26 cps)
+const anfSave = SV(anf, mid('A12', 1, 0.23));
 anf.check(F.APP_NOT_FOUND_S19, 's19 app/not-found');
 // A13: not-found.tsx, then (public)/layout.tsx (tabs, outlined in turn: split hides the tree)
 const a13Play = mid('A13', 1, 0.55);
@@ -368,8 +390,8 @@ const mTpl = M('B4', 1, 0.06, 0.12, 0.16, 0.19, 0.34, 0.38, 12);
 const tplOpen = mTpl.enter + 2;
 caret(TPL, tplOpen, mid('B4', 1, 0.4));
 A(tpl, 0, 'export default function EventTemplate({\n  children,\n}: {\n  children: React.ReactNode;\n}) {', mid('B4', 1, 0.4), beatEnd('B4', 1) - 4);
-A(tpl, 1e9, '\n  return (\n    <div>\n      <textarea\n        aria-label="Feedback on this tab"\n        placeholder="Feedback on this tab"\n        className="mb-4 block w-full rounded border p-2"\n      />\n      {children}\n    </div>\n  );\n}\n', mid('B4', 2, 0.04), mid('B4', 2, 0.88));
-const tplSave = SV(tpl, mid('B4', 2, 0.94));
+A(tpl, 1e9, '\n  return (\n    <div>\n      <textarea\n        aria-label="Feedback on this tab"\n        placeholder="Feedback on this tab"\n        className="mb-4 block w-full rounded border p-2"\n      />\n      {children}\n    </div>\n  );\n}\n', mid('B4', 2, 0.02), mid('B4', 2, 0.93));
+const tplSave = SV(tpl, mid('B4', 2, 0.96));
 tpl.check(F.TEMPLATE_TEST, 'the B4 template (as captured)');
 const mTplDel = M0('B6', 1, 0.15, 0.3, 0.38);
 const tplHi = mid('B6', 1, 0.6);
@@ -589,16 +611,20 @@ const PANEL_DEV: TermStep[] = [
   {kind: 'cmd', prompt: P1, text: 'npm run dev', show: e8Stop + 3, typeFrom: e8Dev.from, typeTo: e8Dev.to, enter: e8Enter},
   {kind: 'out', lines: DEV_OUT, from: e8Enter + 8},
 ];
-const f10Build = typeSpanOf(mid('F10', 1, 0.12), 13, mid('F10', 1, 0.3));
-const f10Enter = mid('F10', 1, 0.33);
-const f10Up = mid('F10', 2, 0.4);
-const f10Enter2 = mid('F10', 2, 0.48);
+const f10Build = typeSpanOf(mid('F10B', 0, 0.12), 13, mid('F10B', 0, 0.3));
+const f10Enter = mid('F10B', 0, 0.33);
+const f10Up = mid('F10B', 1, 0.4);
+const f10Enter2 = mid('F10B', 1, 0.48);
 const CURL1 = 'curl -I localhost:3000/events/nope';
 const CURL2 = 'curl -I localhost:3000/events/accessibility-workshop';
 const e3Curl = typeSpanOf(mid('E3', 1, 0.62), CURL1.length, mid('E3', 1, 0.9));
-const e3CurlEnter = mid('E3', 1, 0.93);
+const e3CurlEnter = mid('E3B', 0, 0.06); // rework: "Press enter" answers E3's pause point
 const e4Up = mid('E4', 2, 0.25);
 const e4Enter = mid('E4', 2, 0.32);
+// E4B (rework proof): the real robots tag of the not-found page (captures/facts-prod.json E4, the exact command run)
+const CURL_ROBOTS = `curl -s localhost:3000/events/nope | grep -o '<meta name="robots"[^>]*>'`;
+const e4bCurl = typeSpanOf(mid('E4B', 0, 0.3), CURL_ROBOTS.length, mid('E4B', 0, 0.66));
+const e4bEnter = mid('E4B', 0, 0.69);
 const e5Curl = typeSpanOf(mid('E5', 2, 0.1), CURL2.length, mid('E5', 2, 0.52));
 const e5Enter = mid('E5', 2, 0.55);
 const PANEL_BUILD: TermStep[] = [
@@ -612,11 +638,13 @@ const PANEL_BUILD: TermStep[] = [
   {kind: 'out', lines: lines(F.T_E3_1), from: e3CurlEnter + 4},
   {kind: 'cmd', prompt: P1, text: CURL1, show: e3CurlEnter + 6, typeFrom: e4Up, typeTo: e4Up, enter: e4Enter},
   {kind: 'out', lines: lines(F.T_E3_2), from: e4Enter + 4},
-  {kind: 'cmd', prompt: P1, text: CURL2, show: e4Enter + 6, typeFrom: e5Curl.from, typeTo: e5Curl.to, enter: e5Enter},
+  {kind: 'cmd', prompt: P1, text: CURL_ROBOTS, show: e4Enter + 6, typeFrom: e4bCurl.from, typeTo: e4bCurl.to, enter: e4bEnter},
+  {kind: 'out', lines: lines(F.T_E4_ROBOTS), from: e4bEnter + 4},
+  {kind: 'cmd', prompt: P1, text: CURL2, show: e4bEnter + 6, typeFrom: e5Curl.from, typeTo: e5Curl.to, enter: e5Enter},
   {kind: 'out', lines: lines(F.T_E5), from: e5Enter + 4},
   {kind: 'cmd', prompt: P1, text: '', show: e5Enter + 6, typeFrom: 1e9, typeTo: 1e9, enter: 1e9},
 ];
-const f10Zsh = mid('F10', 1, 0.05);
+const f10Zsh = mid('F10B', 0, 0.05);
 const e2Node = mid('E2', 0, 0.3);
 const e3Zsh = mid('E3', 1, 0.45);
 const e8Node = mid('E8', 0, 0.3);
@@ -633,13 +661,14 @@ const below = (text: string, needle: string, exact = false) => {
   return rowsOf(ls.slice(i + 1)) + 1;
 };
 const PANEL_FOCUS: Span<string>[] = [
-  {from: f10Enter + 34, to: at('F10', 2), v: 'You cannot have two parallel pages'},
+  {from: f10Enter + 34, to: at('F10B', 1), v: 'You cannot have two parallel pages'},
   {from: f10Enter2 + 44, to: at('A2', 0), v: '=├ ○ /dashboard'},
   {from: at('C6', 2) + 30, to: beatEnd('C6', 2) - 4, v: 'Found a change in next.config.ts'},
-  {from: mid('E2', 1, 0.1), to: at('E2', 2), v: '=├ ◐ /events'},
-  {from: mid('E2', 2, 0.1), to: at('E3', 0), v: '◐  (Partial Prerender)'},
-  {from: at('E3', 2), to: mid('E4', 0, 0.98), v: 'HTTP/1.1 200 OK'},
-  {from: e4Enter + 8, to: at('E5', 1), v: 'HTTP/1.1 404 Not Found'},
+  {from: mid('E2', 1, 0.1), to: mid('E2', 2, 0.45), v: '=├ ◐ /events'}, // "For the events page, that's the city filter"
+  {from: mid('E2', 2, 0.47), to: at('E3', 0), v: '=│ ├ ◐ /events/[slug]'}, // "The event page has a half circle too"
+  {from: e3CurlEnter + 8, to: mid('E4', 0, 0.98), v: 'HTTP/1.1 200 OK'},
+  {from: e4Enter + 8, to: at('E4', 3), v: 'HTTP/1.1 404 Not Found'},
+  {from: e4bEnter + 8, to: at('E5', 1), v: '<meta name="robots" content="noindex"/>'},
   {from: e5Enter + 8, to: mid('E5', 2, 0.8), v: 'HTTP/1.1 308 Permanent Redirect'},
   {from: mid('E5', 2, 0.8), to: at('E6', 1), v: 'location: /events/web-accessibility'},
 ];
@@ -650,10 +679,11 @@ const PANEL_SCROLL: [number, number][] = [
   [f10Enter2 + 42, scrollTo([], below(F.T_F10_PASS, '├ ○ /dashboard', true))],
   [at('A2', 0) + 20, 0],
   [e2Enter + 62, scrollTo([], below(F.T_E2, '├ ◐ /events', true))],
-  [mid('E2', 2, 0.05), scrollTo([], below(F.T_E2, '◐  (Partial Prerender)'))],
+  [mid('E2', 2, 0.45), scrollTo([], below(F.T_E2, '├ ◐ /events/[slug]'))],
   [at('E3', 0), 0],
   [e3CurlEnter + 2, scrollTo([], below(F.T_E3_1, 'HTTP/1.1 200 OK'))],
   [e4Enter + 2, scrollTo([], below(F.T_E3_2, 'HTTP/1.1 404 Not Found'))],
+  [e4bEnter + 2, 0], // the robots line is the newest row (kept in view by the panel)
   [e5Enter + 2, 0],
   [at('E8', 0), 0],
 ];
@@ -695,9 +725,9 @@ const editUrl = (delFrom: number, keep: string, typeFrom: number, add: string, e
   return enter;
 };
 // A1: Events, Help (part 2's s17 pages)
-const a1Events = mid('A1', 1, 0.3);
+const a1Events = mid('A1', 0, 0.4); // pre-voice review S5: A1 is one sentence now
 setUrl(a1Events + 4, U + '/events');
-const a1Help = mid('A1', 1, 0.72);
+const a1Help = mid('A1', 0, 0.75);
 setUrl(a1Help + 4, U + '/help');
 // F5: Home, Events, React Meetup, Help (s18)
 const f5Home = mid('F5', 0, 0.2);
@@ -732,7 +762,7 @@ setUrl(b1All + 4, U + '/events');
 const b1Save = mid('B1', 1, 0.36);
 const b1Meetup = mid('B1', 1, 0.6);
 setUrl(b1Meetup + 4, U + '/events/react-meetup');
-const b1Back = mid('B1', 1, 0.88);
+const b1Back = mid('B1B', 0, 0.12); // rework: the Back click answers B1's pause point
 setUrl(b1Back + 4, U + '/events');
 // B2: forward to React Meetup (RETAKE-QUEUE), DevTools on Elements
 const b2Fwd = mid('B2', 1, 0.08);
@@ -759,7 +789,7 @@ const c10Events = mid('C10', 1, 0.15);
 setUrl(c10Events + 4, U + '/events');
 const c10TS = mid('C10', 1, 0.55);
 // C12/C13: /meetup; ?returnTo typed, changed, deleted (not entered)
-const c12Enter = editUrl(mid('C12', 0, 0.04), U, mid('C12', 0, 0.08), '/meetup', mid('C12', 0, 0.34));
+const c12Enter = editUrl(mid('C12', 0, 0.14), U, mid('C12', 0, 0.18), '/meetup', mid('C12', 0, 0.42));
 const C13A = U + '/signin?returnTo=/dashboard';
 const C13B = U + '/signin?returnTo=https://evil.example';
 URLS.push({at: mid('C13', 0, 0.5), to: mid('C13', 0, 0.56), text: U, from: U + '/meetup'});
@@ -842,8 +872,9 @@ const BROWSER_FOCUS: Span<Rect>[] = [
   {from: mid('A7', 1, 0.1), to: at('A7', 2), v: ERR_BOX},
   {from: a7Retry + 14, to: mid('A7', 3, 0.5), v: ERR_BOX},
   {from: mid('A7', 3, 0.5), to: at('A8', 0), v: NOTES_A7},
+  {from: mid('A8', 0, 0.76), to: at('A8', 1), v: ERR_BOX}, // "The error box stays until the page loads again"
   {from: a9Enter + 12, to: at('A9', 2), v: {x: 16, y: 234, w: 200, h: 34}}, // No events in Mumbai.
-  {from: mid('B1', 2, 0.1), to: at('B2', 0), v: {x: 46, y: 340, w: 72, h: 36}}, // Saved
+  {from: b1Back + 14, to: at('B2', 0), v: {x: 46, y: 340, w: 72, h: 36}}, // Saved
   {from: mid('B3', 2, 0.1), to: at('B4', 0), v: {x: 28, y: 328, w: 584, h: 240}}, // the notes box (event page)
   {from: mid('B5', 1, 0.05), to: mid('B5', 1, 0.5), v: {x: 28, y: 192, w: 584, h: 80}}, // the empty feedback box
   {from: mid('B5', 1, 0.5), to: at('B5', 2), v: {x: 28, y: 364, w: 584, h: 236}}, // the notes box (schedule)
@@ -958,9 +989,8 @@ const browserOverlay = (f: number, w: number, h: number) => {
 // The one label
 // =====================================================================================================================
 const LABELS: Span<string>[] = [
-  {from: 8, to: at('A1', 1), v: 'Episode 2 · Routing · Part 3'},
   {from: at('F1', 0), to: at('F1', 1), v: 'Chapter 1 · Groups of pages'},
-  {from: mid('F10', 2, 0.36), to: mid('F10', 2, 0.6), v: '↑   then   Enter'},
+  {from: mid('F10B', 1, 0.36), to: mid('F10B', 1, 0.6), v: '↑   then   Enter'},
   {from: at('A2', 0), to: at('A2', 1), v: 'Chapter 2 · When something breaks'},
   {from: mid('A3', 0, 0.66), to: mid('A3', 0, 0.98), v: 'Esc'},
   {from: at('B1', 0), to: at('B1', 1), v: 'Chapter 3 · What a page keeps'},
@@ -969,29 +999,51 @@ const LABELS: Span<string>[] = [
   {from: mid('C2', 1, 0.6), to: mid('C2', 1, 0.95), v: '⌘ R   /   Ctrl + R'},
   {from: at('D1', 0), to: at('D1', 1), v: 'Chapter 5 · A guard at the door'},
   {from: mid('D5', 1, 0.15), to: mid('D5', 1, 0.45), v: '⌥ ⌘ J   /   Ctrl + Shift + J'},
-  {from: at('E1', 0), to: mid('E1', 0, 0.8), v: 'Chapter 6 · Under the hood'},
+  {from: at('E0', 0), to: beatEnd('E0', 0) - 4, v: 'Chapter 6 · Under the hood'},
   {from: mid('E2', 0, 0.4), to: mid('E2', 0, 0.6), v: 'Ctrl + C'},
   {from: mid('E4', 2, 0.18), to: mid('E4', 2, 0.45), v: '↑   then   Enter'},
   {from: mid('E8', 0, 0.36), to: mid('E8', 0, 0.56), v: 'Ctrl + C'},
 ];
 
+// Pause points (owner rule 2026-12-23): the label appears at the START of the "Pause the video" beat, which comes only
+// after the question beat has ended (sents from the timing), and stays until the answer scene starts. It wins over every
+// other label. The list is script.json's "pauses" (scene, pause beat, answer scene); tools/v02nc_check.mjs compares them.
+export const PAUSE_LABEL = '⏸  Pause and think';
+export const PAUSES: {id: string; beat: number; next: string}[] = [
+  {id: 'F4', beat: 4, next: 'F5'},
+  {id: 'F10', beat: 2, next: 'F10B'},
+  {id: 'A2', beat: 4, next: 'A3'},
+  {id: 'A6', beat: 4, next: 'A7'},
+  {id: 'A12', beat: 3, next: 'A13'},
+  {id: 'B1', beat: 3, next: 'B1B'},
+  {id: 'B4', beat: 4, next: 'B5'},
+  {id: 'C6', beat: 4, next: 'C7'},
+  {id: 'C11', beat: 4, next: 'C12'},
+  {id: 'D4', beat: 4, next: 'D5'},
+  {id: 'E3', beat: 3, next: 'E3B'},
+];
+export const PAUSE_SPANS: Span<string>[] = PAUSES.map((p) => ({from: at(p.id, p.beat), to: at(p.next, 0), v: PAUSE_LABEL}));
+const ALL_LABELS: Span<string>[] = [...PAUSE_SPANS, ...LABELS]; // the engine shows the first span that holds f
+
 // =====================================================================================================================
-// The one diagram (E1): the order a request is handled in
+// The title card, the three diagrams and the review card (./Diagrams.tsx): static parts from the first frame, each other
+// part on the beat that names it; drawn over the windows through the engine's overlay (no shared engine change)
 // =====================================================================================================================
-const e1Show = mid('E1', 0, 0.82);
-const e1Hide = at('E2', 0) - 8;
-const BW = 340;
-const BX = [70, 550, 1030, 1510];
-const BOX_T = ['Config redirects', 'Proxy', 'Page files', 'Rewrites'];
-const BOX_ID = ['redir', 'proxy', 'pages', 'rewr'];
-const BOX_AT = [mid('E1', 1, 0.08), mid('E1', 2, 0.15), mid('E1', 3, 0.1), mid('E1', 4, 0.1)];
-const DBOXES: DiagramBox[] = BOX_T.map((t, i) => ({id: BOX_ID[i], x: BX[i], y: 340, w: BW, h: 250, title: t, at: BOX_AT[i]}));
-const DARROWS: DiagramArrow[] = [1, 2, 3].map((i) => ({from: BOX_ID[i - 1], to: BOX_ID[i], at: BOX_AT[i] - 10}));
-const DFOCUS = [{box: 'rewr', from: mid('E1', 4, 0.4), to: e1Hide}];
+const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
+const TITLE_OUT = at('A1', 0) - 12;
+const D_A10 = {show: at('A10D', 0), err: mid('A10D', 1, 0.05), fail: mid('A10D', 1, 0.55), up: mid('A10D', 2, 0.05), global: mid('A10D', 2, 0.45), hide: at('A11', 0) - 6};
+const D_C12 = {show: at('C12D', 0), r1: mid('C12D', 1, 0.25), r2: mid('C12D', 1, 0.5), r3: mid('C12D', 1, 0.78), w1: mid('C12D', 2, 0.2), w2: mid('C12D', 2, 0.45), hide: at('C13', 0) - 6};
+const D_E1 = {show: at('E1', 0), boxes: [at('E1', 1), at('E1', 2), mid('E1', 2, 0.5), at('E1', 3)], focus: mid('E1', 3, 0.3), hide: at('E2', 0) - 6};
+const D_R = {show: at('R1', 0), q: [at('R1', 1), at('R2', 0), at('R2', 2)], a: [at('R1', 2), at('R2', 1), at('R2', 3)], hide: at('Z1', 0) - 6}; // each answer on its own beat (review S6)
+const R_QS = ['A page throws. Where does the error file go, so the header and tabs stay?', 'An event gets a new slug. How do old links keep working?', 'Is proxy enough to protect the dashboard?'];
+const R_AS = ["Next to the page, in its folder: it wraps the page, not the layout.", 'A permanent redirect in next.config.ts (308).', 'No. Check who is allowed in where the data is read.'];
+const inSpan = (f: number, d: {show: number; hide: number}) => f >= d.show && f < d.hide + 15;
+const stepOf = (f: number, xs: number[]) => xs.filter((x) => f >= x).length;
 
 // =====================================================================================================================
 // The spec
 // =====================================================================================================================
+const TITLE_CARD = {episode: 'Next.js series · Episode 2 · Part 3', title: 'Errors, Redirects and Proxy', points: ['Route groups with their own layout', "Errors that don't break the page", 'Redirects, rewrites and proxy']};
 const SPEC: LessonSpec = {
   total: V02NC_TOTAL,
   project: 'event-desk',
@@ -1025,13 +1077,17 @@ const SPEC: LessonSpec = {
   },
   tabTitle,
   pointer: [],
-  labels: LABELS,
-  diagram: {show: e1Show, hide: e1Hide, boxes: DBOXES, arrows: DARROWS, focus: DFOCUS},
+  labels: ALL_LABELS,
   browserOverlay,
   overlay: (f) => (
     <>
       {f >= mODel.click && f < oaboutGone ? <ConfirmDialog text="Are you sure you want to delete 'about' and its contents?" button="Move to Trash" hi={f >= odelHi} opacity={Math.min(1, (f - mODel.click) / 5)} /> : null}
       {f >= mTplDel.click && f < tplGone ? <ConfirmDialog text="Are you sure you want to delete 'template.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= tplHi} opacity={Math.min(1, (f - mTplDel.click) / 5)} /> : null}
+      {inSpan(f, D_A10) ? <ErrorWrapDiagram f={f} t={D_A10} /> : null}
+      {inSpan(f, D_C12) ? <RedirectRewriteDiagram f={f} t={D_C12} /> : null}
+      {inSpan(f, D_E1) ? <RequestOrderDiagram f={f} t={D_E1} /> : null}
+      {inSpan(f, D_R) ? <ReviewCard f={f} t={D_R} qs={R_QS} as={R_AS} /> : null}
+      {f < TITLE_OUT + 12 ? <TitleCard episode={TITLE_CARD.episode} title={TITLE_CARD.title} points={TITLE_CARD.points} at={TITLE_AT} out={TITLE_OUT} /> : null}
     </>
   ),
   screenExtra: (f) => {
@@ -1041,7 +1097,11 @@ const SPEC: LessonSpec = {
       n ? `net:${Math.min(n.rows.length, Math.floor((f - n.from) / 2) + 1)}:${n.head ?? ''}:${JSON.stringify(n.cell ?? null)}:${JSON.stringify(n.focus ?? null)}` : '',
       conShown(f) ? `con:${f >= d5Run ? 'run' : Math.round((f - d5Type.from) / 3)}` : '',
       (f >= mODel.click && f < oaboutGone) || (f >= mTplDel.click && f < tplGone) ? 'dialog' : '',
-      f >= e1Show && f < e1Hide + 15 ? `diagram:${BOX_AT.filter((t) => t <= f).length}:${DFOCUS[0].from <= f ? 1 : 0}` : '',
+      f < TITLE_OUT + 12 ? 'title' + stepOf(f, TITLE_AT) : '',
+      inSpan(f, D_A10) ? 'a10d' + stepOf(f, [D_A10.err, D_A10.fail, D_A10.up, D_A10.global]) : '',
+      inSpan(f, D_C12) ? 'c12d' + stepOf(f, [D_C12.r1, D_C12.r2, D_C12.r3, D_C12.w1, D_C12.w2]) : '',
+      inSpan(f, D_E1) ? 'e1' + stepOf(f, [...D_E1.boxes, D_E1.focus]) : '',
+      inSpan(f, D_R) ? 'rev' + stepOf(f, [...D_R.q, ...D_R.a]) : '',
     ].join('/');
   },
 };
@@ -1092,7 +1152,7 @@ const deleteMoves = (dlgHiF: number, goneF: number): PointerMove[] => [
 
 const POINTER: PointerMove[] = [
   // A1: Events, Help
-  {at: 6, x: 1700, y: 940, dur: 1},
+  {at: at('A1', 0) + 2, x: 1700, y: 940, dur: 1}, // nothing before: the title card has no pointer
   rest(at('A1', 0) + 20, 1560, 760, 120),
   ...click(a1Events, sp(VIEW_640, HP.events), 40),
   ...click(a1Help, sp(VIEW_640, HP.help), 34),
@@ -1192,6 +1252,8 @@ const POINTER: PointerMove[] = [
   // A10: the event layout tab
   ...tabClick(a10Slay, SLAYN),
   rest(a10Slay + 14, 1040, 880),
+  hide(at('A10D', 0)), // the diagram (no pointer)
+  appear(at('A11', 0) + 2, 1700, 880),
   // A11: the address bar; fold events; not-found.tsx
   ...urlClick(mid('A11', 0, 0.12), U + '/events?city=Mumbai'),
   rest(a11Enter + 8, 1700, 880),
@@ -1268,8 +1330,10 @@ const POINTER: PointerMove[] = [
   ...tabClick(c11Cfg, CFG),
   rest(c11Cfg + 14, 1040, 880),
   // C12/C13: the address bar
-  ...urlClick(mid('C12', 0, 0.04), U + '/events'),
+  ...urlClick(mid('C12', 0, 0.14), U + '/events'),
   rest(c12Enter + 8, 1700, 880),
+  hide(at('C12D', 0)), // the diagram (no pointer)
+  appear(at('C13', 0) + 2, 1700, 880),
   ...urlClick(mid('C13', 0, 0.5), U + '/meetup'),
   rest(mid('C13', 0, 0.56), 1700, 880),
   rest(mid('C13', 2, 0.8), 1700, 880),
@@ -1330,6 +1394,8 @@ const drift = (from: number, to: number, x0 = 1450, y0 = 620, x1 = 1680, y1 = 82
 drift(at('B2', 2) + 4, beatEnd('B3', 2) - 10, 700, 700, 900, 820);
 drift(at('D3', 0) + 4, beatEnd('D3', 0) - 6, 1100, 560, 1500, 820);
 drift(at('D6', 2) + 4, beatEnd('D7', 2) - 10, 1100, 560, 1500, 820);
+drift(at('D4', 2) + 4, beatEnd('D4', 2) - 6, 1100, 560, 1500, 820); // D4[2]: the matcher explained (before the question)
+drift(at('E0', 0) + 4, at('E1', 0) - 2, 1100, 560, 1500, 820); // E0: the chapter line (then the diagram, no pointer)
 drift(at('E4', 0) + 4, beatEnd('E4', 0) - 6, 1100, 260, 1500, 420);
 drift(at('E5', 0) + 4, beatEnd('E5', 0) - 6, 1100, 260, 1500, 420);
 drift(at('C3', 0) + 4, beatEnd('C3', 1) - 6, 1400, 300, 1650, 460);
@@ -1340,7 +1406,6 @@ const wander = (from: number, to: number, x0 = 1450, y0 = 620, x1 = 1680, y1 = 8
 };
 wander(at('F1', 2) + 4, beatEnd('F1', 2) - 10, 1100, 560, 1000, 820);
 wander(at('A9', 3) + 4, beatEnd('A9', 3) - 10, 1450, 620, 1680, 820);
-wander(at('A10', 1) + 4, beatEnd('A10', 1) - 10, 1450, 620, 1680, 820);
 wander(at('C10', 2) + 4, beatEnd('C11', 0) - 10, 1450, 620, 1680, 820);
 POINTER.sort((a, b) => a.at - b.at);
 SPEC.pointer = POINTER;
@@ -1361,7 +1426,7 @@ export const V02NC_QA: [string, number][] = [
   ['03-F4-public-layout', mid('F4', 1, 0.95)],
   ['04-F7-dashboard', mid('F7', 2, 0.97)],
   ['05-F9-dashboard', mid('F9', 0, 0.6)],
-  ['06-F10-build-error', mid('F10', 1, 0.8)],
+  ['06-F10-build-error', mid('F10B', 0, 0.8)],
   ['07-A3-overlay', mid('A3', 0, 0.5)],
   ['08-A6-error-file', mid('A6', 1, 0.95)],
   ['09-A7-boundary', mid('A7', 3, 0.3)],
@@ -1374,16 +1439,16 @@ export const V02NC_QA: [string, number][] = [
   ['16-C12-meetup', mid('C12', 2, 0.6)],
   ['17-D4-proxy', mid('D4', 2, 0.5)],
   ['18-D5-console', mid('D5', 1, 0.97)],
-  ['19-E1-diagram', mid('E1', 4, 0.8)],
+  ['19-E1-diagram', mid('E1', 3, 0.8)],
   ['20-E2-build', mid('E2', 1, 0.6)],
   ['21-E4-404', mid('E4', 2, 0.8)],
   ['22-E5-308', mid('E5', 2, 0.9)],
   ['23-Z1-end', mid('Z1', 3, 0.5)],
   ['24-F5-meetup', mid('F5', 0, 0.7)],
   ['25-A9-mumbai', mid('A9', 1, 0.9)],
-  ['26-B1-saved', mid('B1', 2, 0.5)],
+  ['26-B1-saved', mid('B1B', 0, 0.7)],
   ['27-C10-redirected', mid('C10', 1, 0.9)],
-  ['28-E3-200', mid('E3', 2, 0.6)],
+  ['28-E3-200', mid('E3B', 0, 0.6)],
   ['29-B6-delete-dialog', tplHi + 4],
   ['30-C13-evil', mid('C13', 1, 0.9)],
 ];

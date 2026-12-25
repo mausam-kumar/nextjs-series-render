@@ -210,3 +210,153 @@ export const StreamTimeline: React.FC<{f: number; s: StreamState}> = ({f, s}) =>
     </div>
   );
 };
+
+// =====================================================================================================================
+// Rework 2026-12-24 (voice C, lessons/V03NB/REWORK-PLAN.md): three more full-screen cards in the same white look.
+// The static parts (outlines, lane titles, card heading) are on screen from the first frame (review v2 M1–M3: never a
+// blank white screen on "Let's picture it"); each other part builds in on the beat that names it. Text ≥ 28 px.
+// =====================================================================================================================
+const Screen: React.FC<{f: number; show: number; hide: number; children: React.ReactNode}> = ({f, show, hide, children}) => {
+  const o = Math.min(fade(f, show, 15), 1 - fade(f, hide, 15));
+  if (o <= 0) return null;
+  return <div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 990, background: '#FFFFFF', opacity: o, fontFamily: FONT, color: INK}}>{children}</div>;
+};
+const SOFT = '#F1F4F8';
+const Arrow: React.FC<{x1: number; y1: number; x2: number; y2: number; f: number; at: number; dashed?: boolean}> = ({x1, y1, x2, y2, f, at, dashed}) => {
+  const t = prog(f, at, at + 18);
+  if (t <= 0) return null;
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const xe = x1 + (x2 - x1) * t;
+  const ye = y1 + (y2 - y1) * t;
+  return (
+    <svg width={1920} height={990} style={{position: 'absolute', left: 0, top: 0}}>
+      <line x1={x1} y1={y1} x2={xe - 12 * Math.cos(a)} y2={ye - 12 * Math.sin(a)} stroke={INK} strokeWidth={6} strokeLinecap="round" strokeDasharray={dashed ? '16 12' : undefined} />
+      {t > 0.9 ? <path d={`M ${x2} ${y2} L ${x2 - 28 * Math.cos(a - 0.5)} ${y2 - 28 * Math.sin(a - 0.5)} L ${x2 - 28 * Math.cos(a + 0.5)} ${y2 - 28 * Math.sin(a + 0.5)} z`} fill={INK} /> : null}
+    </svg>
+  );
+};
+const Box: React.FC<{x: number; y: number; w: number; h: number; style?: React.CSSProperties; children?: React.ReactNode}> = ({x, y, w, h, style, children}) => (
+  <div style={{position: 'absolute', left: x, top: y, width: w, height: h, boxSizing: 'border-box', border: `4px solid ${INK}`, borderRadius: 18, background: SOFT,
+    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', ...style}}>{children}</div>
+);
+const mono: React.CSSProperties = {fontFamily: MONO, fontVariantLigatures: 'none'};
+
+// C2: the provider as a water tank on the roof of the public layout; the count and the Save buttons are taps below it.
+export type TankState = {show: number; hide: number; provider: number; tank: number; count: number; buttons: number; client: number};
+export const ProviderTank: React.FC<{f: number; s: TankState}> = ({f, s}) => (
+  <Screen f={f} show={s.show} hide={s.hide}>
+    {/* static: the layout outline with its two rows */}
+    <div style={{position: 'absolute', left: 300, top: 90, width: 1320, height: 840, boxSizing: 'border-box', border: `5px solid ${INK}`, borderRadius: 26}}>
+      <div style={{position: 'absolute', left: 36, top: -32, padding: '0 18px', background: '#FFFFFF', ...mono, fontSize: 40}}>app/(public)/layout.tsx</div>
+    </div>
+    <div style={{position: 'absolute', left: 380, top: 560, width: 520, height: 300, boxSizing: 'border-box', border: `4px dashed ${GREY}`, borderRadius: 18}}>
+      <div style={{position: 'absolute', left: 24, bottom: 12, fontSize: 32, color: GREY}}>header</div>
+    </div>
+    <div style={{position: 'absolute', left: 1020, top: 560, width: 520, height: 300, boxSizing: 'border-box', border: `4px dashed ${GREY}`, borderRadius: 18}}>
+      <div style={{position: 'absolute', left: 24, bottom: 12, fontSize: 32, color: GREY}}>the page (children)</div>
+    </div>
+    {/* the provider (the tank) */}
+    <div style={built(f, s.provider)}>
+      <Box x={560} y={150} w={800} h={190} style={{background: BLUE_BG, borderColor: BLUE}}>
+        <div style={{...mono, fontSize: 48, fontWeight: 700}}>SavedProvider</div>
+        <div style={{...mono, fontSize: 34, marginTop: 10, color: INK, opacity: prog(f, s.tank, s.tank + 12)}}>{'value: saved, toggle'}</div>
+      </Box>
+    </div>
+    {f >= s.tank ? (
+      <svg width={1920} height={990} style={{position: 'absolute', left: 0, top: 0, opacity: prog(f, s.tank, s.tank + 12)}}>
+        {/* a small tank on the box's left: a drum with water */}
+        <rect x={600} y={180} width={90} height={120} rx={14} fill="#FFFFFF" stroke={INK} strokeWidth={4} />
+        <rect x={604} y={226} width={82} height={70} rx={10} fill="#9CC3FF" />
+      </svg>
+    ) : null}
+    <Arrow x1={760} y1={345} x2={640} y2={640} f={f} at={s.count} dashed />
+    <div style={built(f, s.count + 12)}>
+      <Box x={420} y={650} w={440} h={150}>
+        <div style={{...mono, fontSize: 40, fontWeight: 700}}>SavedCount</div>
+        <div style={{fontSize: 30, color: GREY, marginTop: 6}}>reads the list</div>
+      </Box>
+    </div>
+    <Arrow x1={1160} y1={345} x2={1280} y2={640} f={f} at={s.buttons} dashed />
+    <div style={built(f, s.buttons + 12)}>
+      <Box x={1060} y={650} w={440} h={150}>
+        <div style={{...mono, fontSize: 40, fontWeight: 700}}>SaveButton × 4</div>
+        <div style={{fontSize: 30, color: GREY, marginTop: 6}}>toggle a slug</div>
+      </Box>
+    </div>
+    <div style={{position: 'absolute', left: 1180, top: 96, padding: '4px 18px', borderRadius: 10, background: INK, color: '#FFFFFF', ...mono, fontSize: 32, ...built(f, s.client)}}>"use client"</div>
+  </Screen>
+);
+
+// E10D: build once (the page runs top to bottom; await io() leaves a hole = the prepared shell), then each visit fills it.
+export type ShellLanesState = {show: number; hide: number; rows: number; hole: number; label: number; copy: number; fill: number};
+export const ShellLanes: React.FC<{f: number; s: ShellLanesState}> = ({f, s}) => {
+  const row = (x: number, y: number, text: string, at: number) => (
+    <div style={{position: 'absolute', left: x, top: y, width: 560, height: 78, borderRadius: 12, background: SOFT, border: `3px solid ${INK}`, boxSizing: 'border-box',
+      display: 'flex', alignItems: 'center', paddingLeft: 24, fontSize: 34, ...built(f, at)}}>{text}</div>
+  );
+  const page = (x: number) => <div style={{position: 'absolute', left: x, top: 220, width: 640, height: 560, boxSizing: 'border-box', border: `5px solid ${INK}`, borderRadius: 24}} />;
+  const holeT = prog(f, s.hole, s.hole + 14);
+  const fillT = prog(f, s.fill, s.fill + 14);
+  const hole = (x: number, filled: number) => (
+    <div style={{position: 'absolute', left: x, top: 590, width: 560, height: 78, borderRadius: 12, boxSizing: 'border-box', border: `4px dashed ${filled > 0 ? INK : BLUE}`,
+      background: filled > 0 ? FILL_BG : '#FFFFFF', display: 'flex', alignItems: 'center', paddingLeft: 24, fontSize: 34}}>
+      <span style={{position: 'absolute', left: 24, display: 'flex', gap: 22, alignItems: 'center', opacity: 1 - filled}}>
+        <span style={{...mono, color: BLUE}}>{'<Suspense>'}</span>
+        <span style={{color: GREY}}>Checking seats...</span>
+      </span>
+      <span style={{position: 'absolute', left: 24, fontWeight: 700, opacity: filled}}>Live: 40 seats left</span>
+    </div>
+  );
+  const rows = (x: number, at: number) => (
+    <>
+      {row(x, 260, 'Title: React Meetup', at)}
+      {row(x, 370, 'Description', at + 6)}
+      {row(x, 480, 'Refund policy', at + 12)}
+    </>
+  );
+  return (
+    <Screen f={f} show={s.show} hide={s.hide}>
+      {/* static: the two lane titles, the divider and the build lane's page outline */}
+      <div style={{position: 'absolute', left: 120, top: 100, fontSize: 48, fontWeight: 700}}>Build (once)</div>
+      <div style={{position: 'absolute', left: 1080, top: 100, fontSize: 48, fontWeight: 700}}>Each visit</div>
+      <div style={{position: 'absolute', left: 958, top: 110, width: 4, height: 760, background: '#D3D8DE'}} />
+      {page(120)}
+      {rows(160, s.rows)}
+      {f >= s.hole ? <div style={{opacity: holeT}}>{hole(160, 0)}</div> : null}
+      <div style={{position: 'absolute', left: 120, top: 810, width: 640, textAlign: 'center', fontSize: 40, fontWeight: 700, color: BLUE, ...built(f, s.label)}}>the prepared shell</div>
+      {/* the visit lane: a copy of the shell, the hole filled with fresh seats */}
+      <Arrow x1={790} y1={500} x2={1060} y2={500} f={f} at={s.copy} />
+      {f >= s.copy + 10 ? (
+        <div style={built(f, s.copy + 10)}>
+          {page(1080)}
+          {rows(1120, -1e9)}
+          {hole(1120, fillT)}
+        </div>
+      ) : null}
+      <div style={{position: 'absolute', left: 1080, top: 810, width: 640, textAlign: 'center', fontSize: 34, color: GREY, ...built(f, s.fill + 6)}}>shell at once, then the fresh part</div>
+    </Screen>
+  );
+};
+
+// R1: review practice: three questions, each answer shown under its question.
+export type RecallState = {show: number; hide: number; at: number[]};
+const QA: [string, React.ReactNode][] = [
+  ['Should a client component import server content?', <>No: the page passes it in as <span style={mono}>children</span></>],
+  ['Which line makes a part fresh for each visit?', <><span style={mono}>await io();</span> inside a <span style={mono}>{'<Suspense>'}</span></>],
+  ['How do the seats show before the waitlist?', <>Two sibling <span style={mono}>{'<Suspense>'}</span> boundaries</>],
+];
+export const Recall: React.FC<{f: number; s: RecallState}> = ({f, s}) => (
+  <Screen f={f} show={s.show} hide={s.hide}>
+    <div style={{position: 'absolute', left: 200, top: 90, fontSize: 56, fontWeight: 700}}>Quick review</div>
+    <div style={{position: 'absolute', left: 200, top: 172, width: 140, height: 5, borderRadius: 3, background: K.focusBar}} />
+    {QA.map(([q, a], i) => (
+      <div key={q} style={{position: 'absolute', left: 200, right: 200, top: 240 + i * 230}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 24, ...built(f, s.at[i * 2])}}>
+          <div style={{width: 58, height: 58, borderRadius: 12, border: `4px solid ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', ...mono, fontSize: 32, flex: 'none'}}>{i + 1}</div>
+          <div style={{fontSize: 44, fontWeight: 600}}>{q}</div>
+        </div>
+        <div style={{marginLeft: 82, marginTop: 18, padding: '14px 26px', borderRadius: 14, background: BLUE_BG, border: `4px solid ${BLUE}`, display: 'inline-block', fontSize: 40, ...built(f, s.at[i * 2 + 1])}}>{a}</div>
+      </div>
+    ))}
+  </Screen>
+);

@@ -1,5 +1,7 @@
 /**
- * V02NA · episode 2, part 1 (Pages, dynamic routes and layouts), code-along, 80 scenes, 4 chapters.
+ * V02NA · episode 2, part 1 (Pages, dynamic routes and layouts), code-along, 93 scenes, 4 chapters.
+ * REWORK for voice C (2026-12-24, lessons/REWORK-V3-BRIEF.md, lessons/V02NA/REWORK-PLAN.md): title card T0, 10 pause points,
+ * diagrams B18D / C5D / D6D, the review card R1–R2. The voice-A file is backed up in lessons/V02NA/backup-voiceA/.
  * Script: lessons/V02NA/script.json (source: script_src.py). Format: lessons/FORMAT-CODEALONG.md. Reference: ../V01N/V01N.tsx.
  * Engine: ../V02N/engine.tsx (V01N's machinery, made reusable for the three parts of episode 2).
  *
@@ -58,10 +60,24 @@ import {
   screenKey,
   urlEnd,
 } from '../V02N/engine';
-import timingJson from './timing.json';
+import realJson from './timing.json';
+import provJson from './timing.provisional.json';
 import * as F from './files.gen';
+import {NestedLayoutDiagram, ReviewCard, RouteMatchDiagram, SuspenseDiagram, TermExcerpt} from './Diagrams';
+// C16 b2: the real error line of a build whose generateStaticParams returned an empty list (lessons/V02NA/captures/c16-build-empty-gsp.txt)
+const C16_ERR = ['Error: When using Cache Components, all', '`generateStaticParams` functions must return', 'at least one result.'];
+import {TitleCard} from '../../codealong';
 
-const timing = timingJson as unknown as Timing;
+// Rework 2026-12-24 (as V01N): the voice-C script has new scene ids. Until its real voice exists, the voice-A timing.json
+// (old scene list; backed up in lessons/V02NA/backup-voiceA/) does not fit, so the estimate from script_src.py is used.
+// As soon as build_lesson_audio.py writes a timing.json with the same scene ids, it wins.
+type TimingT = Timing & {provisional?: boolean};
+const real = realJson as unknown as TimingT;
+const prov = provJson as unknown as TimingT;
+const sameIds = (a: TimingT, b: TimingT) => a.scenes.map((x) => x.id).join(',') === b.scenes.map((x) => x.id).join(',');
+const timing: TimingT = !real.provisional && sameIds(real, prov) ? real : prov;
+export const V02NA_TIMING_SOURCE = timing === real ? 'timing.json (voice)' : 'timing.provisional.json (estimate)';
+export const V02NA_TIMING = timing;
 export const V02NA_TOTAL = timing.total;
 const {at, mid, beatEnd} = makeClock(timing);
 const M = (sc: string, b: number, o: number, h: number, c: number, n0: number, n1: number, e: number, chars: number, sc2?: string, b2?: number) => menuAct(mid, sc, b, o, h, c, n0, n1, e, chars, sc2, b2);
@@ -116,7 +132,8 @@ const TABS = 'components/event-tabs.tsx';
 // Layout: one mode at a time, changed only on a beat (each change has a spoken reason in the script)
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
-  [0, 'split'], // A1: exactly as episode 1 ended
+  [0, 'title'], // T0: the title card (owner rule 2026-12-23)
+  [at('A1', 0), 'split'], // A1: exactly as episode 1 ended
   [at('A3', 0) + 40, 'editor'], // "I'll switch to the full editor, to see the file tree"
   [at('A5', 0), 'split'], // "Back to the split view"
   [mid('A6', 0, 0.78), 'editor'], // "I'll switch to the full editor"
@@ -127,26 +144,32 @@ const MODES: [number, Mode][] = [
   [at('B6', 0), 'split'], // "Back in the split view"
   [mid('B6', 1, 0.6), 'editor'], // "so I'll switch to the full editor"
   [at('B11', 0), 'split'], // "In the split view…"
-  [at('C1', 1), 'editor+term'], // "The dev server is running in this terminal"
+  [at('B18D', 0), 'diagram'], // "Let's picture it" (which folder answers an address)
+  [at('C1', 0), 'editor+term'], // "Back to the code": chapter 3 starts in the terminal panel
   [mid('C3', 0, 0.3), 'editor'], // "I'll hide the terminal, and open next.config.ts"
   [at('C4', 0), 'editor+term'], // "Back in the terminal"
-  [mid('C5', 2, 0.85), 'editor'], // "I'll hide the terminal panel"
-  [mid('C8', 2, 0.3), 'split'], // "then in the browser, click Events"
+  [mid('C5', 2, 0.72), 'editor'], // "I'll hide the terminal panel"
+  [at('C5D', 0), 'diagram'], // "Let's picture it" (shell, fallback, streamed in)
+  [at('C6', 0), 'editor'], // "Back to the code"
+  [mid('C8', 2, 0.3), 'split'], // "what will we see when we open React Meetup?" (the browser beside the code)
   [at('C10', 0), 'editor+term'], // "Back to the second terminal"
   [at('C11', 0), 'split'], // "In the browser, open…"
   [at('C12', 0) + 30, 'editor'], // "I'll switch to the full editor"
   [at('C13', 0), 'split'], // "In the browser…"
   [at('C15', 0), 'editor+term'], // "Build again"
   [mid('C16', 1, 0.8), 'editor'], // "I'll hide the terminal panel"
-  [mid('C17', 2, 0.05), 'split'], // "In the browser, click Events"
+  [at('C17B', 0), 'split'], // "Click Events, then React Meetup" (not earlier: the browser still shows our not-found page, which would give the answer away)
   [mid('D3', 0, 0.3), 'editor'], // "I'll switch to the full editor"
   [at('D6', 0), 'split'], // "In the split view…"
-  [at('D7', 0) + 30, 'editor'], // "I'll switch to the full editor"
+  [at('D6D', 0), 'diagram'], // "Let's picture it" (layouts inside layouts)
+  [at('D7', 0), 'editor'], // "Back to the code. I'll switch to the full editor"
   [at('D16', 0), 'split'], // "In the split view…"
   [at('D17', 0) + 20, 'editor'], // new files for the tabs (the tree is needed)
   [at('D21', 0), 'split'], // "In the split view…"
   [at('D24', 0), 'editor+term'], // "In the second terminal…"
   [mid('D24', 2, 0.85), 'split'], // "I'll hide the terminal panel"
+  [at('R1', 0), 'diagram'], // the review card (full screen, like a diagram)
+  [at('Z1', 0), 'split'], // the recap, beside the browser
 ];
 
 // =====================================================================================================================
@@ -331,11 +354,11 @@ slug.save(slugSave1);
 // B13: the real version: getEvent; B14: notFound; B15: the details
 slug.add(0, 'import { getEvent } from "@/lib/events";\n\n', mid('B13', 0, 0.55), beatEnd('B13', 0) - 4);
 slug.add('  const { slug } = await params;', '\n  const event = getEvent(slug);', mid('B13', 1, 0.3), beatEnd('B13', 1) - 4);
-slug.replace('You asked for {slug}', '{event.title}', mid('B13', 2, 0.35), mid('B13', 2, 0.55), beatEnd('B13', 2) - 4);
+slug.replace('You asked for {slug}', '{event.title}', mid('B14', 0, 0.04), mid('B14', 0, 0.12), mid('B14', 0, 0.3));
 const evTitle = word(slug, '{event.title}', 0, 'event');
 const b14If = slug.add('  const event = getEvent(slug);', '\n  if (!event) notFound();\n', mid('B14', 2, 0.55), beatEnd('B14', 2) - 4);
 const b14Imp = slug.add(0, 'import { notFound } from "next/navigation";\n', mid('B14', 3, 0.3), mid('B14', 3, 0.72));
-HOVERS.push({doc: SLUG, from: mid('B14', 0, 0.35), to: at('B14', 1) + 40, v: {line: evTitle.line, col: evTitle.from, text: "'event' is possibly 'undefined'.", code: 'ts(18048)'}});
+HOVERS.push({doc: SLUG, from: mid('B14', 0, 0.55), to: at('B14', 1) + 40, v: {line: evTitle.line, col: evTitle.from, text: "'event' is possibly 'undefined'.", code: 'ts(18048)'}});
 focusLines(at('B15', 0), at('B15', 1), ln(slug, 'if (!event)'));
 slug.add('{event.title}</h1>', '\n      <p className="mt-2">{event.city}, {event.date}</p>\n      <p className="mt-4">{event.description}</p>\n      <p className="mt-4 font-semibold">{event.seatsLeft} seats left</p>', mid('B15', 1, 0.04), beatEnd('B15', 1) + 10);
 const slugSave2 = mid('B15', 2, 0.06);
@@ -358,7 +381,7 @@ card.check(F.CARD_S13, 's13 card');
 const c3Cfg = mid('C3', 0, 0.55);
 focusLines(mid('C3', 0, 0.62), at('C3', 3), ln(cfg, 'cacheComponents: true,'));
 // C6/C6b: loading.tsx
-const mLoad = M('C6', 0, 0.12, 0.24, 0.32, 0.36, 0.84, 0.9, 11);
+const mLoad = M('C6', 0, 0.5, 0.58, 0.64, 0.68, 0.9, 0.95, 11);
 const loadOpen = mLoad.enter + 2;
 CARETS.push({doc: LOAD, from: loadOpen, to: mid('C6', 1, 0.05), pos: {line: 0, col: 0}});
 load.add(0, 'export default function Loading() {\n  return (\n    <main className="animate-pulse p-8">', mid('C6', 1, 0.05), beatEnd('C6', 1) + 20);
@@ -375,7 +398,7 @@ const WAIT = '\n  await new Promise((resolve) => setTimeout(resolve, 3000));';
 slug.add('  const { slug } = await params;', WAIT, mid('C8', 0, 0.3), beatEnd('C8', 0) - 4);
 focusLines(at('C8', 1), at('C8', 2), ln(slug, 'await new Promise'));
 focusLines(mid('C9', 0, 0.1), at('C9', 1), ln(slug, 'await new Promise')); // the event still took three seconds
-const slugSaveWait = mid('C8', 2, 0.08);
+const slugSaveWait = mid('C8', 2, 0.1);
 slug.save(slugSaveWait);
 slug.del(WAIT, mid('C9', 2, 0.6), mid('C9', 2, 0.72), mid('C9', 2, 0.8));
 const slugSaveNoWait = mid('C9', 2, 0.9);
@@ -384,9 +407,9 @@ slug.save(slugSaveNoWait);
 const mNf = M('C12', 0, 0.3, 0.4, 0.46, 0.5, 0.74, 0.8, 13);
 const nfOpen = mNf.enter + 2;
 CARETS.push({doc: NF, from: nfOpen, to: mid('C12', 1, 0.03), pos: {line: 0, col: 0}});
-const nfA = nf.add(0, 'import Link from "next/link";\n\nexport default function EventNotFound() {\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">Event not found</h1>', mid('C12', 1, 0.03), beatEnd('C12', 1) + 40);
-nf.add(nf.text().length, '\n      <Link className="mt-4 inline-block underline" href="/events">\n        Back to all events\n      </Link>\n    </main>\n  );\n}\n', Math.max(mid('C12', 2, 0.1), nfA.typeTo + 2), mid('C12', 2, 0.9));
-const nfSave = mid('C12', 2, 0.96);
+const nfA = nf.add(0, 'import Link from "next/link";\n\nexport default function EventNotFound() {\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">Event not found</h1>', mid('C12', 1, 0.03), beatEnd('C12', 1) - 4);
+nf.add(nf.text().length, '\n      <Link className="mt-4 inline-block underline" href="/events">\n        Back to all events\n      </Link>\n    </main>\n  );\n}\n', Math.max(mid('C12', 2, 0.0), nfA.typeTo + 2), mid('C12', 2, 0.95)); // voice C: ≤26 cps
+const nfSave = mid('C12', 2, 0.975);
 nf.save(nfSave);
 nf.check(F.NOT_FOUND_S13, 's13 not-found');
 // C14: generateStaticParams; import events
@@ -405,8 +428,8 @@ slug.del([awaitPos, 6], mid('C17', 0, 0.62), mid('C17', 0, 0.74), mid('C17', 0, 
 const slugSaveNoAwait = mid('C17', 0, 0.92);
 slug.save(slugSaveNoAwait);
 const sqSlug = word(slug, 'const { slug } = params;', 0, 'slug');
-slug.add(awaitPos, 'await ', mid('C17', 3, 0.08), mid('C17', 3, 0.22));
-const slugSaveAwait = mid('C17', 3, 0.28);
+slug.add(awaitPos, 'await ', mid('C17B', 1, 0.08), mid('C17B', 1, 0.22));
+const slugSaveAwait = mid('C17B', 1, 0.28);
 slug.save(slugSaveAwait);
 slug.check(F.SLUG_PAGE_S13, 's13 slug page (after C17)');
 HOVERS.push({doc: SLUG, from: mid('C17', 1, 0.3), to: at('C17', 2), v: {line: sqSlug.line, col: sqSlug.from, text: "Property 'slug' does not exist on type 'Promise<{ slug: string; }>'.", code: 'ts(2339)'}});
@@ -590,7 +613,7 @@ const squiggleFn = (d: string, f: number, text: string): Squiggle[] => {
     for (const k of blocks(text)) if (!k.body.includes('description:') && !k.body.includes('accessibility')) out.push(...lineSquiggles(text, k.a, k.b));
   if (d === DATA && f >= beatEnd('D1', 2) - 2 && f < dataSave14)
     for (const k of blocks(text)) if (!k.body.includes('speakers: [')) out.push(...lineSquiggles(text, k.a, k.b));
-  if (d === SLUG && f >= mid('B13', 2, 0.9) && f < b14Imp.typeTo) {
+  if (d === SLUG && f >= mid('B14', 0, 0.34) && f < b14Imp.typeTo) {
     const e = wordIn(text, '{event.title}', 'event');
     if (e) out.push(e);
     if (f >= b14If.typeTo) {
@@ -718,8 +741,8 @@ const TABS_M = makeTabs(DOCS, OPENED, CLOSED, ACTIVE, MODES);
 const P1 = '~/projects/event-desk $ ';
 const lines = (t: string) => t.replace(/\n+$/, '').split('\n');
 const plusClick = mid('C1', 1, 0.62);
-const build1 = typeSpanOf(mid('C1', 2, 0.45), 13, mid('C1', 2, 0.8));
-const build1Enter = mid('C1', 2, 0.86);
+const build1 = typeSpanOf(mid('C1', 2, 0.45), 13, mid('C1', 2, 0.85));
+const build1Enter = mid('C2', 0, 0.06);
 const up10 = mid('C10', 0, 0.55);
 const enter10 = mid('C10', 0, 0.8);
 const up15 = mid('C15', 0, 0.45);
@@ -735,8 +758,8 @@ const PANEL_DEV: TermStep[] = [
 ];
 const PANEL_BUILD: TermStep[] = [
   {kind: 'cmd', prompt: P1, text: 'npm run build', show: plusClick + 4, typeFrom: build1.from, typeTo: build1.to, enter: build1Enter},
-  {kind: 'out', lines: ['', ...lines(F.T_C2)], from: build1Enter + 6, to: at('C2', 0) + 6},
-  {kind: 'cmd', prompt: P1, text: 'npm run build', show: at('C2', 0) + 10, typeFrom: up10, typeTo: up10, enter: enter10},
+  {kind: 'out', lines: ['', ...lines(F.T_C2)], from: build1Enter + 6, to: build1Enter + 30},
+  {kind: 'cmd', prompt: P1, text: 'npm run build', show: build1Enter + 34, typeFrom: up10, typeTo: up10, enter: enter10},
   {kind: 'out', lines: ['', ...lines(F.T_C10)], from: enter10 + 6, to: enter10 + 40},
   {kind: 'cmd', prompt: P1, text: 'npm run build', show: enter10 + 46, typeFrom: up15, typeTo: up15, enter: enter15},
   {kind: 'out', lines: ['', ...lines(F.T_C15)], from: enter15 + 6, to: enter15 + 40},
@@ -745,7 +768,7 @@ const PANEL_BUILD: TermStep[] = [
   {kind: 'cmd', prompt: P1, text: '', show: enter24 + 46, typeFrom: 1e9, typeTo: 1e9, enter: 1e9},
 ];
 const PANEL_FOCUS: Span<string>[] = [
-  {from: at('C2', 0) + 12, to: at('C2', 2), v: 'Error: Route "/events/[slug]"'},
+  {from: build1Enter + 44, to: at('C2', 2), v: 'Error: Route "/events/[slug]"'},
   {from: at('C2', 2), to: at('C2', 3), v: 'accessed outside of `<Suspense>`'},
   {from: at('C4', 0) + 16, to: at('C4', 1), v: '  - ['},
   {from: at('C4', 1), to: mid('C4', 1, 0.33), v: '[stream]'},
@@ -765,7 +788,7 @@ const PANEL_FOCUS: Span<string>[] = [
 ];
 const PANEL_SCROLL: [number, number][] = [
   [0, 0],
-  [at('C2', 0) + 8, 12], // the "Error: Route" line at the top (rows below it: 26, the panel shows 14)
+  [build1Enter + 32, 12], // the "Error: Route" line at the top (rows below it: 26, the panel shows 14)
   [at('C10', 0), 0],
   [at('C15', 0) + 50, 3], // "Route (app)" at the top
   [at('D24', 0) + 50, 7], // the three slug groups (lines 23–36 of the output)
@@ -813,7 +836,7 @@ setUrl(a16About + 4, U + '/about');
 const b6Events = mid('B6', 0, 0.3);
 setUrl(b6Events + 4, U + '/events');
 const b11Enter1 = editUrl(mid('B11', 0, 0.12), U + '/events', mid('B11', 0, 0.16), '/react-meetup', mid('B11', 0, 0.62));
-const b11Enter2 = editUrl(mid('B11', 1, 0.2), U + '/events/', mid('B11', 1, 0.32), 'hello', mid('B11', 1, 0.55));
+const b11Enter2 = editUrl(mid('B11', 1, 0.3), U + '/events/', mid('B11', 1, 0.42), 'hello', mid('B11B', 0, 0.12));
 // B12: ?city=Pune typed (not entered), then deleted
 URLS.push({at: mid('B12', 2, 0.55), to: mid('B12', 2, 0.75), text: curUrl + '?city=Pune', from: curUrl});
 URLS.push({at: mid('B12', 2, 0.88), to: mid('B12', 2, 0.98), text: curUrl, from: curUrl + '?city=Pune'});
@@ -823,29 +846,30 @@ const b17Events = mid('B17', 0, 0.62);
 setUrl(b17Events + 4, U + '/events');
 const b17Ws = mid('B17', 1, 0.35);
 setUrl(b17Ws + 4, U + '/events/nextjs-workshop');
-const b18Enter = editUrl(mid('B18', 1, 0.05), U + '/events/', mid('B18', 1, 0.12), 'past', mid('B18', 1, 0.3));
-const c8Events = mid('C8', 2, 0.55);
+const b18Enter = editUrl(mid('B18B', 0, 0.04), U + '/events/', mid('B18B', 0, 0.1), 'past', mid('B18B', 0, 0.28));
+const c8Events = mid('C8B', 0, 0.35);
 setUrl(c8Events + 4, U + '/events');
-const c8Meetup = mid('C8', 2, 0.92);
+const c8Meetup = mid('C8B', 0, 0.85);
 setUrl(c8Meetup + 4, U + '/events/react-meetup');
-const c11Enter = editUrl(mid('C11', 0, 0.45), U + '/events/', mid('C11', 0, 0.55), 'does-not-exist', mid('C11', 0, 0.95));
-const c17Events = mid('C17', 2, 0.18);
+const c11Enter = editUrl(mid('C11', 0, 0.45), U + '/events/', mid('C11', 0, 0.55), 'does-not-exist', mid('C11B', 0, 0.1));
+// C13: view-source is named by the tab title and the label; the address bar keeps the page URL (the full view-source URL wraps in the 758 px bar)
+const c17Events = mid('C17B', 0, 0.1);
 setUrl(c17Events + 4, U + '/events');
-const c17Meetup = mid('C17', 2, 0.32);
+const c17Meetup = mid('C17B', 0, 0.24);
 setUrl(c17Meetup + 4, U + '/events/react-meetup');
-const c17Events2 = mid('C17', 3, 0.45);
+const c17Events2 = mid('C17B', 1, 0.45);
 setUrl(c17Events2 + 4, U + '/events');
-const c17Meetup2 = mid('C17', 3, 0.62);
+const c17Meetup2 = mid('C17B', 1, 0.62);
 setUrl(c17Meetup2 + 4, U + '/events/react-meetup');
 const d6Enter1 = editUrl(mid('D6', 0, 0.1), U + '/events/react-meetup', mid('D6', 0, 0.14), '/schedule', mid('D6', 0, 0.42));
 const d6Enter2 = editUrl(mid('D6', 0, 0.62), U + '/events/react-meetup/', mid('D6', 0, 0.7), 'speakers', mid('D6', 0, 0.9));
 const d16Enter = editUrl(mid('D16', 0, 0.2), U + '/events/react-meetup', mid('D16', 0, 0.6), '', mid('D16', 0, 0.85));
-const noteType = {from: mid('D21', 2, 0.18), to: mid('D21', 2, 0.42)};
-const d21Sched = mid('D21', 2, 0.6);
+const noteType = {from: mid('D21', 2, 0.18), to: mid('D21', 2, 0.6)};
+const d21Sched = mid('D21B', 0, 0.3);
 setUrl(d21Sched + 4, U + '/events/react-meetup/schedule');
-const d21Spk = mid('D21', 2, 0.75);
+const d21Spk = mid('D21B', 0, 0.55);
 setUrl(d21Spk + 4, U + '/events/react-meetup/speakers');
-const d21Ov = mid('D21', 2, 0.9);
+const d21Ov = mid('D21B', 0, 0.8);
 setUrl(d21Ov + 4, U + '/events/react-meetup');
 const d22Reload = mid('D22', 0, 0.3);
 const d22Sched = mid('D22', 1, 0.3);
@@ -864,7 +888,10 @@ const z1Ov = mid('Z1', 2, 0.7);
 setUrl(z1Ov + 4, U + '/events/react-meetup');
 URLS.sort((a, b) => a.at - b.at);
 
-const F640 = VIEW_640_FULL; // the whole 640×800 capture, where the dev badge in the bottom corner matters (B11–B17, C17)
+const F640 = VIEW_640_FULL;
+const Z_BADGE: Rect = {x: 0, y: 311, w: 420, h: 489}; // the bottom-left of the page, where the dev badge sits
+const Z_SRC: Rect = {x: 110, y: 0, w: 420, h: 489}; // the view-source line with the robots tag (13 px -> ~23 px)
+const Z_NOTE: Rect = {x: 0, y: 240, w: 480, h: 557}; // the notes box (its empty right edge is cropped) // the whole 640×800 capture, where the dev badge in the bottom corner matters (B11–B17, C17)
 const SHOTS: Shot[] = [
   [0, V('a1-saved'), VIEW_640, S640],
   [a1Home + 6, V('a1-home'), VIEW_640, S640],
@@ -878,6 +905,8 @@ const SHOTS: Shot[] = [
   [b6Events + 6, V('b6-four-cards'), VIEW_640, S640],
   [b11Enter1 + 8, V('b11-react-meetup'), F640, S640],
   [b11Enter2 + 8, V('b11-hello'), F640, S640],
+  [at('B11B', 2), V('b11-hello'), Z_BADGE, S640], // zoom: the "1 Issue" badge the voice talks about (13 px -> ~23 px)
+  [at('B12', 0), V('b11-hello'), F640, S640],
   [b15Enter + 8, V('b15-event-page'), F640, S640],
   [b17Events + 6, V('b17-linked-cards'), F640, S640],
   [b17Ws + 6, V('b17-nextjs-workshop'), F640, S640],
@@ -887,21 +916,26 @@ const SHOTS: Shot[] = [
   [c8Meetup + 4 + 90, V('c8-event'), VIEW_640, S640], // three seconds later (recorded: bars at 0.5 s, the event at 4.5 s)
   [c11Enter + 8, V('c11-default-404'), VIEW_640, S640],
   [nfSave + 15, V('c13-event-not-found'), VIEW_640, S640],
-  [c17Events + 6, V('b17-linked-cards'), F640, S640],
-  [c17Meetup + 6, V('c17-forgot-await'), F640, S640],
-  [slugSaveAwait + 15, V('c17-await-back'), F640, S640],
-  [c17Events2 + 6, V('b17-linked-cards'), F640, S640],
-  [c17Meetup2 + 6, V('c17b-await-back-click-again'), F640, S640],
+  [mid('C13', 1, 0.12), V('c13-view-source'), Z_SRC, S640], // view-source, scrolled to the robots tag (captures/facts-c13.json)
+  [at('C13', 2), V('c13-event-not-found'), VIEW_640, S640],
+  [c17Events + 6, V('b17-linked-cards'), VIEW_640, S640],
+  [c17Meetup + 6, V('c17-forgot-await'), VIEW_640, S640],
+  [slugSaveAwait + 15, V('c17-await-back'), VIEW_640, S640],
+  [c17Events2 + 6, V('b17-linked-cards'), VIEW_640, S640],
+  [c17Meetup2 + 6, V('c17b-await-back-click-again'), VIEW_640, S640],
   [d6Enter1 + 8, V('d6-schedule'), VIEW_640, S640],
   [d6Enter2 + 8, V('d6-speakers'), VIEW_640, S640],
   [d16Enter + 8, V('d16-event-layout'), VIEW_640, S640],
   [slaySave2 + 15, V('d21-tabs'), VIEW_640, S640],
-  [noteType.to, V('d21-note-kept'), VIEW_640, S640],
+  [noteType.from - 4, V('d21-tabs'), Z_NOTE, S640], // zoom: the notes box while the note is typed (14-17 px -> ~22-27 px)
+  [noteType.to, V('d21-note-kept'), Z_NOTE, S640],
+  [at('D21B', 0), V('d21-note-kept'), VIEW_640, S640], // zoom out as the answer starts (before the Schedule click)
   [d21Sched + 6, V('d21-schedule'), VIEW_640, S640],
   [d21Spk + 6, V('d21-speakers'), VIEW_640, S640],
   [d21Ov + 6, V('d21-note-kept'), VIEW_640, S640],
   [d22Reload, null, VIEW_640, S640],
-  [d22Reload + 8, V('d22-after-reload'), VIEW_640, S640],
+  [d22Reload + 8, V('d22-after-reload'), Z_NOTE, S640], // zoom: "0 characters" is the proof
+  [at('D22', 1), V('d22-after-reload'), VIEW_640, S640],
   [d22Sched + 6, V('d22-schedule-empty'), VIEW_640, S640],
   [d22Ov + 6, V('d22-overview-empty'), VIEW_640, S640],
   [z1About + 6, V('a16-about'), VIEW_640, S640],
@@ -914,18 +948,19 @@ const BROWSER_FOCUS: Span<Rect>[] = [
   {from: a5Enter + 14, to: at('A5', 2), v: {x: 28, y: 88, w: 262, h: 36}}, // About Event Desk
   {from: at('A10', 2), to: mid('A10', 2, 0.5), v: {x: 172, y: 440, w: 290, h: 32}}, // 404 · This page could not be found.
   {from: b6Events + 14, to: at('B6', 1), v: {x: 328, y: 309, w: 280, h: 151}}, // the fourth card
-  {from: at('B11', 3) + 6, to: at('B12', 0), v: {x: 20, y: 744, w: 146, h: 36}}, // the red "1 Issue" badge
+  {from: at('B11B', 2) + 6, to: at('B12', 0), v: {x: 20, y: 744, w: 146, h: 36}}, // the red "1 Issue" badge
   {from: b15Enter + 14, to: at('B16', 0), v: {x: 28, y: 88, w: 356, h: 146}}, // the event's details
-  {from: b18Enter + 14, to: at('B18', 2), v: {x: 28, y: 88, w: 240, h: 36}}, // Past events
-  {from: c11Enter + 14, to: at('C11', 2), v: {x: 172, y: 440, w: 290, h: 32}},
+  {from: b18Enter + 14, to: at('B18B', 1), v: {x: 28, y: 88, w: 240, h: 36}}, // Past events
+  {from: c11Enter + 14, to: at('C11B', 1), v: {x: 172, y: 440, w: 290, h: 32}},
   {from: nfSave + 20, to: at('C13', 1), v: {x: 28, y: 88, w: 236, h: 76}}, // Event not found + the link
+  {from: mid('C13', 1, 0.3), to: at('C13', 2), v: {x: 166, y: 19, w: 309, h: 19}}, // <meta name="robots" content="noindex"/>
   {from: at('C13', 2), to: at('C13', 3), v: {x: 28, y: 142, w: 134, h: 22}}, // Back to all events
   {from: at('D6', 1), to: at('D6', 2), v: {x: 6, y: 58, w: 214, h: 54}}, // the bare list, straight under the header
   {from: mid('D16', 1, 0.02), to: mid('D16', 1, 0.33), v: {x: 28, y: 90, w: 200, h: 36}}, // title
   {from: mid('D16', 1, 0.33), to: mid('D16', 1, 0.66), v: {x: 28, y: 150, w: 356, h: 98}}, // details
   {from: mid('D16', 1, 0.66), to: at('D17', 0), v: {x: 28, y: 280, w: 584, h: 236}}, // notes box
   {from: slaySave2 + 20, to: at('D21', 2), v: {x: 28, y: 136, w: 250, h: 42}}, // the tabs
-  {from: at('D21', 3), to: at('D22', 0), v: {x: 28, y: 330, w: 584, h: 236}}, // the notes box with the note
+  {from: at('D21B', 1), to: at('D21B', 2), v: {x: 28, y: 330, w: 584, h: 236}}, // the notes box with the note
 ];
 const URL_FOCUS: Span<boolean>[] = [
   {from: at('A7', 1), to: mid('A7', 1, 0.5), v: true},
@@ -942,6 +977,7 @@ const URL_UNDERLINE: Span<[number, number]>[] = [
 CRUMB_FOCUS.push({from: mid('A7', 1, 0.5), to: at('A7', 2), v: true}, {from: mid('A16', 2, 0.25), to: at('A16', 3), v: true});
 const tabTitle = (f: number) => {
   const s = SHOTS.filter((x) => x[0] <= f).pop();
+  if (s && s[1] && /c13-view-source/.test(s[1])) return 'view-source:localhost:3000/events/does-not-exist';
   return s && s[1] && /a10-contact|a16-header-on-404|c11-default-404/.test(s[1]) ? '404: This page could not be found.' : 'Event Desk';
 };
 
@@ -950,7 +986,7 @@ const tabTitle = (f: number) => {
 // =====================================================================================================================
 const PASTE = 'Paste from the description:  ⌘ V  /  Ctrl + V';
 const LABELS: Span<string>[] = [
-  {from: 8, to: at('A1', 1), v: 'Episode 2 · Routing · Part 1'},
+  {from: at('A1', 0) + 8, to: at('A1', 1), v: 'Chapter 1 · Pages are folders'},
   {from: at('A14', 1), to: at('A14', 2) + 6, v: '⌘ X   /   Ctrl + X'},
   {from: mid('A14', 2, 0.12), to: mid('A14', 2, 0.55), v: '⌘ V   /   Ctrl + V'},
   {from: at('B1', 0), to: at('B1', 1), v: 'Chapter 2 · One page for every event'},
@@ -958,6 +994,7 @@ const LABELS: Span<string>[] = [
   {from: at('B3', 3), to: mid('B3', 3, 0.3), v: PASTE},
   {from: at('C1', 0), to: at('C1', 1), v: 'Chapter 3 · Ready for real visitors'},
   {from: at('C10', 0) + 10, to: at('C10', 1), v: '↑   then   Enter'},
+  {from: at('C13', 1), to: at('C13', 2), v: 'Right-click → View Page Source'},
   {from: at('C15', 0) + 4, to: at('C15', 1), v: '↑   then   Enter'},
   {from: at('D1', 0), to: at('D1', 1), v: 'Chapter 4 · Tabs that share a layout'},
   {from: mid('D2', 1, 0.62), to: at('D2', 2) + 20, v: PASTE},
@@ -966,6 +1003,59 @@ const LABELS: Span<string>[] = [
   {from: mid('D23', 2, 0.2), to: mid('D23', 2, 0.42), v: '⌘ V   /   Ctrl + V'},
   {from: at('D24', 0) + 4, to: at('D24', 1), v: '↑   then   Enter'},
 ];
+
+// Pause points (owner rule 2026-12-23, as V01N): the label appears at the START of the "Pause the video" beat, which comes
+// only after the question beat has ended (sents from the timing), and stays until the answer scene starts. It wins over
+// every other label. The list is script.json's "pauses" (scene, pause beat, answer scene); tools/v02na_check.mjs compares.
+export const PAUSE_LABEL = '⏸  Pause and think';
+export const PAUSES: {id: string; beat: number; next: string}[] = [
+  {id: 'A10Q', beat: 2, next: 'A10'},
+  {id: 'B11', beat: 3, next: 'B11B'},
+  {id: 'B13', beat: 3, next: 'B14'},
+  {id: 'B18', beat: 2, next: 'B18B'},
+  {id: 'C1', beat: 4, next: 'C2'},
+  {id: 'C8', beat: 3, next: 'C8B'},
+  {id: 'C11', beat: 2, next: 'C11B'},
+  {id: 'C17', beat: 3, next: 'C17B'},
+  {id: 'D21', beat: 4, next: 'D21B'},
+  {id: 'D21B', beat: 3, next: 'D22'},
+];
+export const PAUSE_SPANS: Span<string>[] = PAUSES.map((p) => ({from: at(p.id, p.beat), to: at(p.next, 0), v: PAUSE_LABEL}));
+LABELS.unshift(...PAUSE_SPANS);
+
+// The title card, the three diagrams and the review card (Diagrams.tsx): each part on the beat that names it; static parts
+// from the first frame. Each screen fades out over the last 15 frames of its scene (the next scene's mode takes over).
+const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)];
+const TITLE_OUT = at('A1', 0) - 12;
+const D_B18 = {show: at('B18D', 0), r1: mid('B18D', 1, 0.05), r2: mid('B18D', 2, 0.05), r3: mid('B18D', 3, 0.05), hide: at('C1', 0) - 15};
+const D_C5 = {show: at('C5D', 0), shell: mid('C5D', 1, 0.08), fallback: mid('C5D', 2, 0.25), content: mid('C5D', 3, 0.08), hide: at('C6', 0) - 15};
+const D_D6 = {show: at('D6D', 0), inner: mid('D6D', 1, 0.15), pages: [mid('D6D', 2, 0.1), mid('D6D', 2, 0.4), mid('D6D', 2, 0.62)] as [number, number, number], notes: mid('D6D', 3, 0.05), hide: at('D7', 0) - 15};
+const D_R = {
+  show: at('R1', 0),
+  q: [at('R1', 1), at('R1', 3), at('R2', 0)] as [number, number, number],
+  a: [at('R1', 2), at('R1', 4), at('R2', 1)] as [number, number, number],
+  hide: at('Z1', 0) - 15,
+};
+const stage = (f: number, xs: number[]) => xs.filter((x) => f >= x).length;
+const screensExtra = (f: number) =>
+  [
+    f < TITLE_OUT + 12 ? 'title' + stage(f, TITLE_AT) : '',
+    f >= D_B18.show && f < D_B18.hide ? 'b18d' + stage(f, [D_B18.r1, D_B18.r2, D_B18.r3]) : '',
+    f >= D_C5.show && f < D_C5.hide ? 'c5d' + stage(f, [D_C5.shell, D_C5.fallback, D_C5.content]) : '',
+    f >= D_D6.show && f < D_D6.hide ? 'd6d' + stage(f, [D_D6.inner, ...D_D6.pages, D_D6.notes]) : '',
+    f >= D_R.show && f < D_R.hide ? 'rev' + stage(f, [...D_R.q, ...D_R.a]) : '',
+    f >= at('C16', 2) + 30 && f < at('C17', 0) ? 'c16err' : '',
+  ].join('');
+const screensOverlay = (f: number) => (
+  <>
+    <TermExcerpt f={f} show={at('C16', 2) + 30} hide={at('C17', 0) - 8} title="A build with an empty list (captured, 16.5.2)" lines={C16_ERR} />
+    <RouteMatchDiagram f={f} t={D_B18} />
+    <SuspenseDiagram f={f} t={D_C5} />
+    <NestedLayoutDiagram f={f} t={D_D6} />
+    <ReviewCard f={f} t={D_R} />
+    {f < TITLE_OUT + 12 ? <TitleCard episode="Next.js series · Episode 2 · Part 1" title="Pages, Dynamic Routes and Layouts" points={['Folders and page files make addresses', 'One dynamic route for every event', 'Nested layouts: shared tabs and notes']} at={TITLE_AT} out={TITLE_OUT} /> : null}
+  </>
+);
 
 // =====================================================================================================================
 // The spec (the pointer is added below: it needs the scroll positions for hovers)
@@ -1003,8 +1093,13 @@ const SPEC: LessonSpec = {
   tabTitle,
   pointer: [],
   labels: LABELS,
-  overlay: (f) =>
-    f >= mDel.click && f < contactGone ? <ConfirmDialog text="Are you sure you want to delete 'contact' and its contents?" button="Move to Trash" hi={f >= dlgHi} opacity={Math.min(1, (f - mDel.click) / 5)} /> : null,
+  overlay: (f) => (
+    <>
+      {f >= mDel.click && f < contactGone ? <ConfirmDialog text="Are you sure you want to delete 'contact' and its contents?" button="Move to Trash" hi={f >= dlgHi} opacity={Math.min(1, (f - mDel.click) / 5)} /> : null}
+      {screensOverlay(f)}
+    </>
+  ),
+  screenExtra: screensExtra,
 };
 const SCROLL = buildScroll(SPEC);
 
@@ -1034,7 +1129,8 @@ const urlClick = (f: number, txt: string) => click(f, urlEnd(txt), 26);
 
 const POINTER: PointerMove[] = [
   // A1: from the bottom right to the header links
-  {at: 6, x: 1700, y: 940, dur: 1},
+  hide(0), // nothing on the title card
+  appear(at('A1', 0) + 2, 1700, 940),
   rest(at('A1', 0) + 20, 1560, 760, 120),
   ...click(a1Home, sp(VIEW_640, HP.home), 40),
   ...click(a1Events, sp(VIEW_640, HP.events), 34),
@@ -1074,6 +1170,8 @@ const POINTER: PointerMove[] = [
   ...tabClick(mid('A7', 1, 0.5), PAST),
   rest(mid('A7', 1, 0.5) + 20, 1040, 860),
   {at: at('A7', 3) + 6, x: backBtn().x + 6, y: backBtn().y + 8, dur: 60},
+  // A10Q: the pointer goes to the address bar before the pause point (the click in A10 then needs no move)
+  {at: at('A10Q', 0) + 10, x: urlEnd(U + '/events/past').x + 4, y: urlEnd(U + '/events/past').y + 6, dur: 40},
   // A10: the address bar
   ...urlClick(at('A10', 0) + 4, U + '/events/past'),
   rest(a10Enter1 + 6, 1700, 880),
@@ -1141,15 +1239,15 @@ POINTER.push(
   appear(at('B11', 0) + 4, 1700, 860),
   ...urlClick(mid('B11', 0, 0.12), U + '/events'),
   rest(b11Enter1 + 6, 1700, 880),
-  ...urlClick(mid('B11', 1, 0.2), U + '/events/react-meetup'),
+  ...urlClick(mid('B11', 1, 0.3), U + '/events/react-meetup'),
   rest(b11Enter2 + 6, 1700, 880),
-  rest(mid('B11', 3, 0.05), sp(F640, {x: 200, y: 700}).x, sp(F640, {x: 200, y: 700}).y, 30),
+  rest(mid('B11B', 2, 0.05), sp(F640, {x: 200, y: 700}).x, sp(F640, {x: 200, y: 700}).y, 30),
   rest(at('B12', 0) + 10, urlEnd(U).x - 120, urlEnd(U).y + 40, 40),
   ...urlClick(mid('B12', 2, 0.52), U + '/events/hello'),
   rest(mid('B12', 3, 0.1), 1700, 880),
 );
 {
-  const h = HOVERS.find((x) => x.from === mid('B14', 0, 0.35))!;
+  const h = HOVERS.find((x) => x.from === mid('B14', 0, 0.55))!;
   POINTER.push(hoverAt(h.from, h.v.line, h.v.col + 2), rest(at('B14', 1) + 50, 1700, 880));
 }
 POINTER.push(
@@ -1160,9 +1258,11 @@ POINTER.push(
   ...click(b17Events, sp(F640, HP.events), 30),
   ...click(b17Ws, sp(F640, CARD_PT.workshop), 30),
   rest(b17Ws + 12, 1700, 880),
-  ...urlClick(mid('B18', 1, 0.05), U + '/events/nextjs-workshop'),
+  // B18: to the address bar during the question (the click in B18B then needs no move)
+  {at: at('B18', 1) + 10, x: urlEnd(U + '/events/nextjs-workshop').x + 4, y: urlEnd(U + '/events/nextjs-workshop').y + 6, dur: 40},
+  ...urlClick(mid('B18B', 0, 0.04), U + '/events/nextjs-workshop'),
   rest(b18Enter + 6, 1700, 880),
-  hide(at('C1', 1)),
+  hide(at('B18D', 0)), // no pointer on the diagram
   // C1: the panel's "+" button
   appear(mid('C1', 1, 0.3), 1500, 600),
   ...click(plusClick, PANEL_PLUS, 34),
@@ -1215,13 +1315,16 @@ POINTER.push(
 {
   const h = HOVERS.find((x) => x.v.code === 'ts(2339)')!;
   POINTER.push(hoverAt(h.from, h.v.line, h.v.col + 2));
+  // C17: to Events in the header during the question (the click in C17B then needs no move)
+  const ev = sp(VIEW_640, HP.events);
+  POINTER.push({at: at('C17', 2) + 10, x: ev.x + 4, y: ev.y + 6, dur: 40});
 }
 POINTER.push(
-  ...click(c17Events, sp(F640, HP.events), 30),
-  ...click(c17Meetup, sp(F640, CARD_PT.meetup), 24),
+  ...click(c17Events, sp(VIEW_640, HP.events), 30),
+  ...click(c17Meetup, sp(VIEW_640, CARD_PT.meetup), 24),
   rest(c17Meetup + 12, 1700, 880),
-  ...click(c17Events2, sp(F640, HP.events), 30),
-  ...click(c17Meetup2, sp(F640, CARD_PT.meetup), 24),
+  ...click(c17Events2, sp(VIEW_640, HP.events), 30),
+  ...click(c17Meetup2, sp(VIEW_640, CARD_PT.meetup), 24),
   rest(c17Meetup2 + 12, 1700, 880),
   rest(at('C18', 0) + 10, 1450, 600, 150),
   rest(at('C18', 1) + 10, 1700, 820, 120),
@@ -1247,8 +1350,10 @@ POINTER.push(
   rest(d6Enter2 + 6, 1700, 880),
   rest(mid('D6', 2, 0.15), 1450, 640, 150),
   rest(mid('D6', 2, 0.6), 1700, 840, 120),
+  hide(at('D6D', 0)), // no pointer on the diagram
   // D7: fold schedule and speakers (room in the tree)
-  rest(at('D7', 0) + 34, 1100, 600, 30),
+  appear(at('D7', 0) + 4, 1700, 840),
+  rest(at('D7', 0) + 10, 1100, 600, 24),
   ...click(foldSched, treeClick(foldSched - 1, `${SL}/schedule`), 24),
   ...click(foldSpk, treeClick(foldSpk - 1, `${SL}/speakers`), 24),
   rest(foldSpk + 10, 1500, 880),
@@ -1322,25 +1427,35 @@ export const V02NA: React.FC = () => {
   return <LessonFrame spec={SPEC} scroll={SCROLL} f={f} />;
 };
 
-/** Frames for the G7 still check (one per kind of screen). */
+/** Frames for the rework stills (lessons/REWORK-V3-BRIEF.md "Done means"): the title card, every pause label, every
+ * diagram's first frame and its last part, the review card, and every new or moved focus box. */
 export const V02NA_QA: [string, number][] = [
-  ['01-A1-continuity', 60],
-  ['02-A3-new-folder-menu', mAbout.hi + 4],
-  ['03-A4-typing-about', mid('A4', 2, 0.7)],
-  ['04-A11-delete-dialog', dlgHi + 4],
-  ['05-A14-cut-label', mid('A14', 1, 0.6)],
-  ['06-A16-header-tab', mid('A16', 2, 0.6)],
-  ['07-B2-hover-ts2741', mid('B2', 2, 0.7)],
-  ['08-B3-paste-label', mid('B3', 1, 0.7)],
-  ['09-B11-red-badge', at('B11', 3) + 40],
-  ['10-B12-url-path', mid('B12', 0, 0.8)],
-  ['11-B14-hover-undefined', mid('B14', 0, 0.7)],
-  ['12-C2-build-error', at('C2', 0) + 60],
-  ['13-C4-stream', mid('C4', 1, 0.2)],
-  ['14-C8-loading', c8Meetup + 30],
-  ['15-C17-forgot-await', mid('C17', 1, 0.6)],
-  ['16-D5-paste-menu', mPaste.hi + 4],
-  ['17-D21-tabs', slaySave2 + 40],
-  ['18-D24-build', mid('D24', 2, 0.4)],
-  ['19-Z1-end', mid('Z1', 3, 0.5)],
+  ['01-T0-title-start', at('T0', 0) + 20],
+  ['02-T0-title-all', at('T0', 3) + 30],
+  ['03-A1-continuity', at('A1', 0) + 30],
+  ...PAUSES.map((p, i): [string, number] => [`p${String(i + 1).padStart(2, '0')}-${p.id}-pause`, at(p.id, p.beat) + 20]),
+  ['20-B11B-badge', at('B11B', 2) + 40],
+  ['21-B14-hover-undefined', mid('B14', 0, 0.8)],
+  ['22-B18B-past', b18Enter + 30],
+  ['30-B18D-first', D_B18.show + 16],
+  ['31-B18D-all', mid('B18D', 3, 0.8)],
+  ['32-C2-error-line', build1Enter + 60],
+  ['33-C5D-first', D_C5.show + 16],
+  ['34-C5D-fallback', mid('C5D', 2, 0.9)],
+  ['35-C5D-content', mid('C5D', 3, 0.8)],
+  ['36-C8B-loading', c8Meetup + 30],
+  ['37-C11B-404', c11Enter + 30],
+  ['38-C17B-not-found', c17Meetup + 30],
+  ['40-D6D-first', D_D6.show + 16],
+  ['41-D6D-pages', mid('D6D', 2, 0.8)],
+  ['42-D6D-notes', mid('D6D', 3, 0.6)],
+  ['43-D21B-note-kept', at('D21B', 1) + 30],
+  ['50-R1-first', D_R.show + 16],
+  ['51-R2-all', mid('R2', 1, 0.8)],
+  ['52-Z1-end', mid('Z1', 3, 0.5)],
+  ['60-B11B-badge-zoom', at('B11B', 2) + 30],
+  ['61-C13-view-source', mid('C13', 1, 0.6)],
+  ['62-C16-empty-list-error', mid('C16', 2, 0.7)],
+  ['63-D21-note-zoom', mid('D21', 2, 0.9)],
+  ['64-D22-reload-zoom', mid('D22', 0, 0.8)],
 ];

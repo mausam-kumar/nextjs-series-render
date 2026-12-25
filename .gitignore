@@ -335,6 +335,16 @@ public/lessons/V03NC/*
 !public/lessons/V03NC/v-d6-saved-2.png
 !public/lessons/V03NC/v-d8-effect.png
 !public/lessons/V03NC/v-d8-server.png
+# Episode 2-3 rework (voice C), new captures; each checked by eye 2026-12-25: demo app only, no personal data, QR codes hold example.com
+!public/lessons/V02NA/c13-view-source.png
+!public/lessons/V03NB/b12-after-save.png
+!public/lessons/V03NC/nc-b2-badge-open.png
+!public/lessons/V03NC/v-b1-after-save.png
+!public/lessons/V03NC/v-d1-events.png
+!public/lessons/V03NC/v-d18-three2.png
+!public/lessons/V03NC/v-d21-prod2.png
+!public/lessons/V03NC/v-d8-effect2.png
+!public/lessons/V03NC/v-z1-meetup.png
 # never: voice, video (these lines come last so they win over the exceptions above)
 *.wav
 *.mp4

@@ -1,12 +1,15 @@
 /**
- * V03NC · episode 3, part 3 (Errors, hydration and browser-only values), code-along, 53 scenes, 3 chapters.
+ * V03NC · episode 3, part 3 (Errors, hydration and browser-only values), code-along, 63 scenes, 3 chapters.
+ * REWORK v3 (2026-12-24, lessons/V03NC/REWORK-PLAN.md): title card T0, 10 pause points (label from the pause beat to the
+ * answer scene), three diagrams (B3, C9, D14D) and the review card R1 (./Diagrams.tsx), the opened B2 badge as proof,
+ * zoomed dev dialogs. The voice-A composition is frozen in lessons/V03NC/backup-voiceA/V03NC.tsx.
  * Script: lessons/V03NC/script.json (source: script_src.py). Format: lessons/FORMAT-CODEALONG.md. Built like V03NA/V03NB on
  * the shared engine (../V02N/engine.tsx) with nothing shared changed: DevTools with the Sensors drawer (C7–C13) and the
  * browser's two-tab strip (D17) are lesson-local (./extras.tsx); the second terminal (D8–D22) is a second spec with two
  * panels (as V03NB F8–F9), and the terminal's bin icon is drawn in this file's overlay.
  *
- * Timing: ./timing.json (the shape build_lesson_audio.py writes). Until the voice exists it is the ESTIMATE from
- * lessons/V03NC/timing.provisional.json; every action is placed on a beat (at / mid / beatEnd).
+ * Timing: ./timing.json (the shape build_lesson_audio.py writes) once the voice-C timing has the same scene ids; until
+ * then ./timing.provisional.json (the voice-C ESTIMATE from lessons/V03NC/script_src.py). Every action is on a beat.
  *
  * Facts: code = where V03NB ended (s12) + the real V03NC step files s13..s15 (files.gen.ts from lessons/V03NC/make_files.py;
  * every doc's edits are checked to end on its step file, and every intermediate state on the exact text the captures
@@ -15,7 +18,7 @@
  */
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
-import {Mode, PointerMove, Rect, Span, Squiggle, TermStep, layoutAt, makeClock, typeSpan} from '../../codealong';
+import {Mode, PointerMove, Rect, Span, Squiggle, TermStep, TitleCard, layoutAt, makeClock, typeSpan} from '../../codealong';
 import type {Timing} from '../../codealong';
 import {
   BR_SPLIT,
@@ -53,10 +56,21 @@ import {
   screenKey,
 } from '../V02N/engine';
 import {BrowserTabs, DevToolsSensors, browserTabCenter, sensorsPoints} from './extras';
-import timingJson from './timing.json';
+import realJson from './timing.json';
+import provJson from './timing.provisional.json';
 import * as F from './files.gen';
+import {ErrorTreeDiagram, HydrationDiagram, ReviewCard, SnapshotDiagram} from './Diagrams';
 
-const timing = timingJson as unknown as Timing;
+// Rework v3 (2026-12-24): the voice-C script has new scene ids. Until its real voice exists, the voice-A timing.json (old
+// scene list; backed up in lessons/V03NC/backup-voiceA/) does not fit, so the estimate from script_src.py is used. As soon
+// as build_lesson_audio.py writes a timing.json with the same scene ids, it wins (same switch as V01N).
+type TimingT = Timing & {provisional?: boolean};
+const real = realJson as unknown as TimingT;
+const provT = provJson as unknown as TimingT;
+const sameIds = (a: TimingT, b: TimingT) => a.scenes.map((x) => x.id).join(',') === b.scenes.map((x) => x.id).join(',');
+const timing: TimingT = !real.provisional && sameIds(real, provT) ? real : provT;
+export const V03NC_TIMING_SOURCE = timing === real ? 'timing.json (voice)' : 'timing.provisional.json (estimate)';
+export const V03NC_TIMING = timing;
 export const V03NC_TOTAL = timing.total;
 const {at, mid, beatEnd} = makeClock(timing);
 const M = (sc: string, b: number, o: number, h: number, c: number, n0: number, n1: number, e: number, chars: number) => menuAct(mid, sc, b, o, h, c, n0, n1, e, chars);
@@ -123,16 +137,20 @@ const STORE = 'lib/saved-storage.ts';
 // Layout: one mode at a time, changed only on a beat (the comment is the spoken reason; RETAKE-QUEUE where none)
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
-  [0, 'split'], // A1: React Meetup's page, as Part 2 left the project
+  [0, 'title'], // T0: the title card (owner rule 2026-12-23)
+  [at('A1', 0), 'split'], // A1: React Meetup's page, as Part 2 left the project
   [at('A2', 0), 'editor'], // "Here's where we left off" (RETAKE-QUEUE: "I'll switch to the full editor.")
   [mid('A2', 2, 0.3), 'editor+term'], // "open the terminal panel"
   [at('B1', 0), 'split'], // chapter 1 (RETAKE-QUEUE: "Back to the split view.")
-  [mid('B4', 0, 0.3), 'editor'], // "Next JS has a function for that" (RETAKE-QUEUE: "I'll switch to the full editor.")
+  [at('B3', 0), 'diagram'], // "Let's picture it."
+  [at('B4', 0), 'editor'], // "Back to the code." ends B3; B4 opens "I'll switch to the full editor."
   [at('B7', 0), 'split'], // "In the event page…" (RETAKE-QUEUE: "Back to the split view.")
   [at('C1', 0), 'editor'], // chapter 2 (RETAKE-QUEUE: "I'll switch to the full editor.")
   [at('C5', 0), 'split'], // "In the event page…" (RETAKE-QUEUE: "Back to the split view.")
   [mid('C6', 0, 0.55), 'editor+term'], // "Open the terminal panel"
-  [at('C7', 0), 'split'], // "The page reloaded by itself…" (DevTools opens at devOpen)
+  [at('C7', 0), 'split'], // "The page reloaded…" (DevTools opens at devOpen)
+  [at('C9', 0), 'diagram'], // "Let's picture it."
+  [at('C10', 0), 'split'], // C9 ends "Back to the code."
   [at('D2', 0), 'editor'], // "Open the saved provider." (RETAKE-QUEUE: "I'll switch to the full editor.")
   [at('D4', 0), 'split'], // "Reload the events page." (RETAKE-QUEUE: "Back to the split view.")
   [at('D5', 0), 'editor'], // RETAKE-QUEUE: "I'll switch to the full editor."
@@ -141,15 +159,19 @@ const MODES: [number, Mode][] = [
   [at('D8', 0), 'split'], // "Reload." (RETAKE-QUEUE: "Back to the split view.")
   [mid('D8', 1, 0.12), 'editor+term'], // "Open the terminal panel"
   [at('D10', 0), 'editor'], // RETAKE-QUEUE: "I'll hide the terminal panel."
+  [at('D14D', 0), 'diagram'], // "Let's picture it."
+  [at('D15', 0), 'editor'], // D14D ends "Back to the code."
   [at('D16', 2), 'editor+term'], // "In the second terminal, run…"
   [at('D17', 0), 'split'], // "Reload." (RETAKE-QUEUE: "Back to the split view.")
   [at('D19', 0), 'editor'], // "Open the saved count." (RETAKE-QUEUE: "I'll switch to the full editor.")
-  [mid('D20', 0, 0.15), 'editor+term'], // "In the first terminal, stop the dev server"
+  [mid('D20', 0, 0.08), 'editor+term'], // "In the first terminal, stop the dev server"
   [at('D21', 0), 'editor'], // "In the site header…" (RETAKE-QUEUE: "I'll hide the terminal panel.")
   [at('D21', 1), 'editor+term'], // "Type N P M run build…"
   [at('D21', 2), 'split'], // "Reload the page."
   [at('D22', 2), 'editor+term'], // "Stop the server with control C"
   [at('Z1', 0), 'split'], // the recap (RETAKE-QUEUE: "Back to the split view.")
+  [at('R1', 0), 'diagram'], // the review card ("three quick questions")
+  [at('Z2', 0), 'split'], // the outro
 ];
 
 // =====================================================================================================================
@@ -213,7 +235,7 @@ A(sb, 0, 'import { catchError, type ErrorInfo } from "next/error";\n', mid('B4',
 focusLines(mid('B4', 2, 0.1), at('B5', 0), 1);
 A(sb, 1e9, '\nfunction SeatsError(props: object, { retry }: ErrorInfo) {\n', mid('B5', 0, 0.3), beatEnd('B5', 0) - 6);
 A(sb, 1e9, '  return (\n    <p role="alert" className="h-6">\n      Seats could not be checked.\n', mid('B5', 1, 0.06), mid('B5', 1, 0.6));
-A(sb, 1e9, '      <button\n        type="button"\n        onClick={() => retry()}\n        className="ml-2 underline"\n      >\n        Try again\n      </button>\n    </p>\n  );\n}\n', mid('B5', 2, 0.05), beatEnd('B5', 2) - 4);
+A(sb, 1e9, '      <button\n        type="button"\n        onClick={() => retry()}\n        className="ml-2 underline"\n      >\n        Try again\n      </button>\n    </p>\n  );\n}\n', mid('B5', 1, 0.97), beatEnd('B5', 2) - 1);
 A(sb, 1e9, '\nexport const SeatsBoundary = catchError(SeatsError);\n', mid('B6', 0, 0.06), mid('B6', 0, 0.78));
 const sbSave1 = SV(sb, mid('B6', 0, 0.9));
 sb.check(F.SEATS_BOUNDARY_B7, 'the B7 boundary without "use client" (as captured)');
@@ -228,11 +250,11 @@ const b7Indent = mid('B7', 0, 0.66);
 for (const l of ['      <Suspense\n        fallback={<p className="h-6">Checking', '        fallback={<p className="h-6">Checking', '      >\n        <LiveSeats', '        <LiveSeats slug', '      </Suspense>\n      <Suspense\n        fallback={<p className="h-6">Loading'])
   A(slug, l, '  ', b7Indent, 0, {before: true, instant: true});
 A(slug, '        </Suspense>\n', '      </SeatsBoundary>\n', mid('B7', 0, 0.7), mid('B7', 0, 0.88));
-const slugSave1 = SV(slug, mid('B7', 0, 0.94));
+const slugSave1 = SV(slug, mid('B7B', 0, 0.06)); // "Save the file." (B7 ends on the question; the dot shows)
 slug.check(F.SLUG_PAGE_S13, 's13 event page');
-const b7Sb = mid('B7', 2, 0.42);
-A(sb, 0, '"use client";\n\n', mid('B7', 2, 0.5), mid('B7', 2, 0.78));
-const sbSave2 = SV(sb, mid('B7', 2, 0.86));
+const b7Sb = mid('B7B', 1, 0.42);
+A(sb, 0, '"use client";\n\n', mid('B7B', 1, 0.5), mid('B7B', 1, 0.78));
+const sbSave2 = SV(sb, mid('B7B', 1, 0.86));
 sb.check(F.SEATS_BOUNDARY_S13, 's13 seats-boundary');
 // B8: the two lines
 const b8Slug = mid('B8', 1, 0.04);
@@ -243,8 +265,8 @@ A(seats, bracePos, '}', mid('B9', 1, 0.42), mid('B9', 1, 0.5));
 const seatsSave2 = SV(seats, mid('B9', 1, 0.66));
 seats.check(F.SEATS, 's11 seats.json');
 // B11: the fallback function
-const b11Sb = mid('B11', 1, 0.05);
-focusLines(mid('B11', 1, 0.14), at('C1', 0), ln(sb, 'function SeatsError'), ln(sb, '  );\n}') + 1);
+const b11Sb = mid('B11', 0, 0.04);
+focusLines(mid('B11', 0, 0.14), at('C1', 0), ln(sb, 'function SeatsError'), ln(sb, '  );\n}') + 1);
 
 // ---------- Chapter 2: hydration errors
 // C1/C2: startsAt in the type and in each event
@@ -274,7 +296,7 @@ const mEt = M('C3', 0, 0.2, 0.28, 0.33, 0.36, 0.7, 0.75, 14);
 const etOpen = mEt.enter + 2;
 caret(ET, etOpen, mid('C3', 1, 0.55));
 A(et, 0, '"use client";\n\n', mid('C3', 1, 0.55), mid('C3', 1, 0.85));
-A(et, 1e9, 'export function EventTime({ startsAt }: { startsAt: string }) {\n', mid('C3', 2, 0.05), beatEnd('C3', 2) - 4);
+A(et, 1e9, 'export function EventTime({ startsAt }: { startsAt: string }) {\n', at('C3', 2), beatEnd('C3', 2) - 1);
 A(et, 1e9, '  const text = new Date(startsAt).toLocaleString("en-IN", {\n', mid('C4', 0, 0.1), beatEnd('C4', 0) - 6);
 focusWord(mid('C4', 1, 0.04), at('C4', 2), word(et, '"en-IN"'));
 A(et, 1e9, '    day: "numeric",\n    month: "short",\n    hour: "numeric",\n    minute: "2-digit",\n  });\n', mid('C4', 2, 0.08), beatEnd('C4', 2) - 4);
@@ -292,8 +314,8 @@ const c10Et = mid('C10', 1, 0.24);
 A(et, '<time ', 'suppressHydrationWarning ', mid('C10', 1, 0.36), mid('C10', 1, 0.74));
 const etSave2 = SV(et, mid('C10', 1, 0.86));
 et.check(F.ET_SUPPRESS, 'the C10 EventTime with suppressHydrationWarning (as captured)');
-DEL(et, 'suppressHydrationWarning ', mid('C10', 3, 0.5), mid('C10', 3, 0.62), mid('C10', 3, 0.68));
-const etSave3 = SV(et, mid('C10', 3, 0.84));
+DEL(et, 'suppressHydrationWarning ', mid('C10B', 1, 0.74), mid('C10B', 1, 0.82), mid('C10B', 1, 0.86));
+const etSave3 = SV(et, mid('C10B', 1, 0.95));
 // C11: the time zone
 A(et, '    minute: "2-digit",', '\n    timeZone: "Asia/Kolkata",', mid('C11', 1, 0.24), mid('C11', 1, 0.74));
 const etSave4 = SV(et, mid('C11', 1, 0.86));
@@ -307,7 +329,7 @@ const c14Card = mid('C14', 0, 0.82);
 const LINK_OPEN = '    <Link href={`/events/${event.slug}`}>\n';
 A(card, '    <article', LINK_OPEN, mid('C14', 1, 0.2), mid('C14', 1, 0.55), {before: true});
 A(card, '    </article>\n', '    </Link>\n', mid('C14', 1, 0.6), mid('C14', 1, 0.78));
-const cardSave1 = SV(card, mid('C14', 1, 0.88));
+const cardSave1 = SV(card, mid('C14B', 0, 0.06)); // "Save the file." (C14 ends on the question; the dot shows)
 card.check(F.CARD_LINK, 'the C14 card wrapped in a Link (as captured)');
 DEL(card, LINK_OPEN, mid('C15', 1, 0.16), mid('C15', 1, 0.3), mid('C15', 1, 0.36));
 DEL(card, '    </Link>\n', mid('C15', 1, 0.46), mid('C15', 1, 0.6), mid('C15', 1, 0.66));
@@ -320,7 +342,7 @@ const d2Prov = mid('D2', 0, 0.72);
 R(prov, inner(prov, '>([]);', '[]'), '() =>\n    JSON.parse(localStorage.getItem("saved-events") ?? "[]"),\n  ', mid('D2', 1, 0.08), mid('D2', 1, 0.16), beatEnd('D2', 1) - 6);
 focusWord(mid('D2', 2, 0.05), at('D3', 0), word(prov, '?? "[]"'));
 A(prov, '    setSaved(next);', '\n    localStorage.setItem("saved-events", JSON.stringify(next));', mid('D3', 0, 0.12), beatEnd('D3', 0) - 6);
-const provSave1 = SV(prov, mid('D3', 1, 0.86));
+const provSave1 = SV(prov, mid('D3', 1, 0.08)); // "Save the file." opens D3[1]
 prov.check(F.PROV_D4, 'the D4 provider (as captured)');
 // D5: typeof window
 A(prov, 'JSON.parse(localStorage.getItem("saved-events") ?? "[]"),\n  );', 'typeof window === "undefined"\n      ? []\n      : ', mid('D5', 1, 0.08), mid('D5', 1, 0.84), {before: true});
@@ -429,8 +451,8 @@ const sceneOf = (f: number) => {
   for (const s of timing.scenes) if (s.from <= f) id = s.id;
   return id;
 };
-/** Scenes whose words save an edit the previous scene typed (none in this part). */
-const VOICED_SAVES: string[] = [];
+/** Scenes whose words save an edit the previous scene typed: the pause point sits between the edit and its save. */
+const VOICED_SAVES: string[] = ['B7B', 'C14B'];
 export const V03NC_SPILL: string[] = [];
 for (const d of Object.values(DOCS)) {
   for (const s of d.list) if (sceneOf(s.selectFrom ?? s.typeFrom) !== sceneOf(s.typeTo)) V03NC_SPILL.push(`${d.name} edit @${s.typeFrom} "${s.ins.slice(0, 24).replace(/\n/g, '⏎')}" ${sceneOf(s.typeFrom)}→${sceneOf(s.typeTo)}`);
@@ -468,11 +490,11 @@ out(PANEL, DEV_OUT(F.T_DEV_TZ), c6Enter + 8);
 // the dev server keeps logging while the panel is closed (its real last lines, seen in D20)
 out(PANEL, lines(F.T_DEV_TAIL), at('D1', 0));
 // D20: terminal 1, ^C, npm run build: fails
-const d20Tab1 = mid('D20', 0, 0.42);
-const d20Stop = mid('D20', 0, 0.58);
+const d20Tab1 = mid('D20', 0, 0.3);
+const d20Stop = mid('D20', 0, 0.46);
 out(PANEL, ['^C'], d20Stop);
-const d20Type = typeSpan(mid('D20', 0, 0.66), 13, mid('D20', 0, 0.9));
-const d20Enter = mid('D20', 0, 0.94);
+const d20Type = typeSpan(mid('D20', 0, 0.6), 13, mid('D20', 0, 0.88));
+const d20Enter = mid('D20', 0, 0.93);
 cmd(PANEL, 'npm run build', d20Stop + 3, d20Type.from, d20Type.to, d20Enter);
 out(PANEL, ['', ...lines(F.T_D20)], d20Enter + 6, Math.min(d20Enter + 60, mid('D20', 1, 0.2)));
 cmd(PANEL, '', Math.min(d20Enter + 64, mid('D20', 1, 0.24)), 1e9, 1e9, 1e9);
@@ -538,6 +560,9 @@ const U = 'localhost:3000';
 const MEETUP_URL = U + '/events/react-meetup';
 const F640 = VIEW_640_FULL;
 const S520 = {w: 640, h: 520}; // C7–C13: DevTools is docked under the page, so the page is 520 px tall
+// rework v3: the dev dialogs are shown zoomed (x 60-580 of the 640-px page, about 1.46x in split): their 14-16 px text
+// lands at about 20-23 px on the 1080p frame (publish-review-v2 M7/S2). Focus boxes stay in capture px (measured rects).
+const DLG: Rect = {x: 60, y: 150, w: 520, h: 400};
 // points on the captures (CSS px of the 640-wide page)
 const HP_EVENTS = {x: 100, y: 28};
 const BADGE = {x: 92, y: 762};
@@ -559,15 +584,21 @@ const b2Reload = mid('B2', 0, 0.1);
 shot(b2Reload + 2, null, F640);
 shot(b2Reload + 10, V('v-b2-error'), F640);
 bfocus(mid('B2', 0, 0.42), at('B2', 1), ISSUE_PILL);
-bfocus(mid('B2', 1, 0.08), at('B2', 2), {x: 32, y: 198, w: 576, h: 136}); // the error file's box
-bfocus(mid('B2', 2, 0.06), mid('B2', 2, 0.36), pad(RF('v-b2-error', 'React Meetup'), 2, 2, 220)); // title
-bfocus(mid('B2', 2, 0.36), mid('B2', 2, 0.66), {x: 30, y: 139, w: 246, h: 36}); // tabs
-bfocus(mid('B2', 2, 0.66), at('B3', 0), {x: 32, y: 368, w: 576, h: 200}); // notes
-// B3: "the nearest one is the error file, and it covers the whole area under the tabs" (split: the page shows it)
-bfocus(mid('B3', 1, 0.5), at('B3', 2), {x: 32, y: 198, w: 576, h: 136});
+// rework v3 (new proof): "Click it. A syntax error, thrown while live seats reads the file. Press escape to close it."
+// captures/nc-b2-badge-open.png (real 16.5.2, the same broken seats.json, issue badge clicked; facts-fix.json NC_B2)
+const b2Badge = mid('B2', 1, 0.08);
+shot(b2Badge + 6, 'lessons/V03NC/nc-b2-badge-open.png', DLG, S640);
+bfocus(mid('B2', 1, 0.2), mid('B2', 1, 0.5), {x: 72, y: 186, w: 486, h: 50}); // "Expected ',' or '}' after property value in JSON…"
+bfocus(mid('B2', 1, 0.5), mid('B2', 1, 0.8), {x: 86, y: 266, w: 312, h: 22}); // lib/live-seats.ts (5:46) @ getLiveSeats
+const b2Esc = mid('B2', 1, 0.86);
+shot(b2Esc, V('v-b2-error'), F640);
+bfocus(mid('B2', 2, 0.08), at('B2', 3), {x: 32, y: 198, w: 576, h: 136}); // the error file's box
+bfocus(mid('B2', 3, 0.06), mid('B2', 3, 0.36), pad(RF('v-b2-error', 'React Meetup'), 2, 2, 220)); // title
+bfocus(mid('B2', 3, 0.36), mid('B2', 3, 0.66), {x: 30, y: 139, w: 246, h: 36}); // tabs
+bfocus(mid('B2', 3, 0.66), at('B3', 0), {x: 32, y: 368, w: 576, h: 200}); // notes
 // B7: the Build Error dialog opens by itself; after "use client" it clears (the error box stays until a reload)
-shot(slugSave1 + 18, V('v-b7-overlay'), F640);
-bfocus(mid('B7', 1, 0.08), at('B7', 2), pad(RF('v-b7-overlay', "You're importing a module"), 4, 34, undefined, 134));
+shot(slugSave1 + 18, V('v-b7-overlay'), DLG);
+bfocus(mid('B7B', 0, 0.3), at('B7B', 1), pad(RF('v-b7-overlay', "You're importing a module"), 4, 34, undefined, 134));
 shot(sbSave2 + 18, V('v-b7-after-fix'), F640);
 // B8: reload: only the seats line
 const b8Reload = mid('B8', 0, 0.06);
@@ -578,31 +609,31 @@ bfocus(mid('B8', 0, 0.4), at('B8', 1), line1(RF('v-b8-seats-error', 'Seats could
 const b9Notes = mid('B9', 0, 0.3);
 shot(mid('B9', 0, 0.86), V('v-b9-note'), F640);
 shot(seatsSave2 + 18, V('v-b9-fixed'), F640);
-const b9Try = mid('B9', 2, 0.4);
+const b9Try = mid('B9B', 0, 0.18);
 shot(b9Try + 6, V('v-b9-retry'), F640);
-bfocus(mid('B9', 2, 0.56), mid('B9', 2, 0.8), line1(RF('v-b9-retry', 'Live:'), 340));
-bfocus(mid('B9', 2, 0.8), at('B10', 0), {x: 49, y: 665, w: 542, h: 60});
+bfocus(mid('B9B', 0, 0.36), mid('B9B', 0, 0.62), line1(RF('v-b9-retry', 'Live:'), 340));
+bfocus(mid('B9B', 0, 0.62), at('B10', 0), {x: 49, y: 665, w: 542, h: 60});
 // C5: EventTime (HMR after the save)
 shot(slugSave2 + 18, V('v-c5-event-time'), F640);
 bfocus(mid('C5', 1, 0.1), at('C5', 2), shiftR(line1(RF('v-c5-event-time', '6:00 pm'))));
 // C7: DevTools opens (the page is shorter above it); the page had reloaded by itself when the server restarted
 // (retake r1: C7[0] now starts with that sentence, so DevTools opens at "open the developer tools", ~0.6 of the beat)
-const devOpen = mid('C7', 0, 0.62);
+const devOpen = mid('C7', 0, 0.6); // pre-voice fixes: C7[0] now first says the badge appeared
 const dotsClick = mid('C7', 0, 0.8);
 const sensorsOpen = mid('C7', 0, 0.94);
-const selectClick = mid('C7', 1, 0.3);
-const mumbaiAt = mid('C7', 1, 0.38);
-const tzFocus: [number, number] = [mid('C7', 1, 0.5), at('C7', 2)];
+const selectClick = mid('C7', 1, 0.16);
+const mumbaiAt = mid('C7', 1, 0.26);
+const tzFocus: [number, number] = [mid('C7', 1, 0.42), at('C7', 2)];
 shot(devOpen, V('v-c7-page'), VIEW_640, S520);
 // C8: reload, the badge, the dialog, the diff
 const c8Reload = mid('C8', 0, 0.08);
 shot(c8Reload + 2, null, VIEW_640, S520);
 shot(c8Reload + 10, V('v-c8-badge'), VIEW_640, S520);
 const c8Badge = mid('C8', 0, 0.5);
-shot(c8Badge + 6, V('v-c8-dialog'), VIEW_640, S520);
+shot(c8Badge + 6, V('v-c8-dialog'), DLG, S520);
 bfocus(mid('C8', 0, 0.62), at('C8', 1), pad(RF('v-c8-dialog', "Hydration failed because the server rendered text didn't match"), 4, 0));
 const c8Scroll = mid('C8', 1, 0.08);
-shot(c8Scroll + 8, V('v-c8-diff'), VIEW_640, S520);
+shot(c8Scroll + 8, V('v-c8-diff'), DLG, S520);
 const C8_MINUS = RF('v-c8-diff', '14 Feb, 12:30 pm');
 // the voice: "The server wrote half past twelve" (the - line), "The browser wrote six in the evening" (the + line)
 bfocus(mid('C8', 1, 0.3), mid('C8', 1, 0.65), line1({x: 76, y: C8_MINUS.y, w: 484, h: 20}));
@@ -610,12 +641,12 @@ bfocus(mid('C8', 1, 0.65), at('C8', 2), line1({x: 76, y: C8_MINUS.y - 20, w: 484
 bfocus(mid('C8', 2, 0.4), at('C9', 0), line1({x: 76, y: 416, w: 484, h: 24})); // components/event-time.tsx (10:10) @ EventTime
 // C10: Escape; the prop (HMR); reload: 12:30 pm, no red badge; the prop deleted (HMR)
 const c10Esc = mid('C10', 1, 0.1);
-shot(c10Esc, V('v-c10-closed'), VIEW_640, S520);
+shot(c10Esc, V('v-c10-closed'), VIEW_640, S520); // the dialog closes: back to the normal page view
 shot(etSave2 + 18, V('v-c10-hmr'), VIEW_640, S520);
-const c10Reload = mid('C10', 2, 0.1);
+const c10Reload = mid('C10B', 0, 0.06);
 shot(c10Reload + 2, null, VIEW_640, S520);
 shot(c10Reload + 10, V('v-c10-suppress'), VIEW_640, S520);
-bfocus(mid('C10', 2, 0.5), at('C10', 3), shiftR(line1(RF('v-c10-suppress', '12:30 pm'))));
+bfocus(mid('C10B', 0, 0.45), at('C10B', 1), shiftR(line1(RF('v-c10-suppress', '12:30 pm'))));
 shot(etSave3 + 18, V('v-c10-deleted'), VIEW_640, S520);
 // C11: the zone (HMR); reload: 6:00 pm, no red badge
 shot(etSave4 + 18, V('v-c11-hmr'), VIEW_640, S520);
@@ -632,12 +663,12 @@ const devClose = c14Events + 6;
 setUrl(c14Events + 4, U + '/events');
 shot(c14Events + 6, V('v-c14-events'), F640);
 shot(cardSave1 + 18, V('v-c14-badge'), F640);
-const c14Badge = mid('C14', 2, 0.3);
-shot(c14Badge + 6, V('v-c14-dialog'), F640);
-bfocus(mid('C14', 2, 0.4), mid('C14', 2, 0.68), pad(RF('v-c14-dialog', 'cannot be a descendant of'), 4, 4));
-const c14Scroll = mid('C14', 2, 0.7);
-shot(c14Scroll + 8, V('v-c14-code'), F640);
-bfocus(mid('C14', 2, 0.8), at('C15', 0), line1({x: 74, y: 200, w: 490, h: 22}));
+const c14Badge = mid('C14B', 0, 0.56);
+shot(c14Badge + 6, V('v-c14-dialog'), DLG);
+bfocus(mid('C14B', 0, 0.7), at('C14B', 1), pad(RF('v-c14-dialog', 'cannot be a descendant of'), 4, 4));
+const c14Scroll = mid('C14B', 1, 0.04);
+shot(c14Scroll + 8, V('v-c14-code'), DLG);
+bfocus(mid('C14B', 1, 0.2), at('C15', 0), line1({x: 74, y: 198, w: 490, h: 22})); // > 12 | <Link href=…> (the title's link), measured on the still
 // C15: the Link lines deleted (HMR): the dialog and the badge clear
 shot(cardSave2 + 18, V('v-c15-undone'), F640);
 // D1: save one; reload: gone
@@ -651,32 +682,32 @@ bfocus(d1Reload + 16, at('D1', 2), COUNT_BOX);
 // D3: the save (the browser is hidden): HMR already shows the badge
 shot(provSave1 + 18, V('v-d3-after-save'), F640);
 // D4: reload, badge, dialog
-const d4Reload = mid('D4', 0, 0.1);
+const d4Reload = mid('D4', 0, 0.2); // "Reload the events page. The page still shows, but a red badge appears."
 shot(d4Reload + 2, null, F640);
 shot(d4Reload + 10, V('v-d4-badge'), F640);
-const d4Badge = mid('D4', 0, 0.52);
-shot(d4Badge + 6, V('v-d4-dialog'), F640);
-bfocus(mid('D4', 0, 0.62), at('D4', 1), {x: 70, y: 150, w: 300, h: 64});
+const d4Badge = mid('D4', 0, 0.68); // "Click it"
+shot(d4Badge + 6, V('v-d4-dialog'), DLG);
+bfocus(mid('D4', 0, 0.78), at('D4', 1), {x: 70, y: 150, w: 300, h: 64});
 // D6: reload (no error), save two, reload: the badge; the dialog; the diff; back up to the causes
-const d6Reload1 = mid('D6', 0, 0.1);
+const d6Reload1 = mid('D6', 0, 0.36);
 shot(d6Reload1 + 2, null, F640);
 shot(d6Reload1 + 10, V('v-d6-first'), F640);
-const d6Saves = [mid('D6', 0, 0.42), mid('D6', 0, 0.6)];
+const d6Saves = [mid('D6', 0, 0.78), mid('D6', 0, 0.9)];
 shot(d6Saves[0] + 3, V('v-d6-saved-1'), F640);
 shot(d6Saves[1] + 3, V('v-d6-saved-2'), F640);
-const d6Reload2 = mid('D6', 0, 0.86);
+const d6Reload2 = mid('D6B', 0, 0.06);
 shot(d6Reload2 + 2, null, F640);
 shot(d6Reload2 + 10, V('v-d6-badge'), F640);
-const d6Badge = mid('D6', 1, 0.06);
-shot(d6Badge + 6, V('v-d6-dialog'), F640);
-bfocus(mid('D6', 1, 0.14), mid('D6', 1, 0.36), pad(RF('v-d6-dialog', 'Hydration failed'), 4, 4));
-const d6Scroll = mid('D6', 1, 0.38);
-shot(d6Scroll + 8, V('v-d6-diff'), F640);
+const d6Badge = mid('D6B', 0, 0.55);
+shot(d6Badge + 6, V('v-d6-dialog'), DLG);
+bfocus(mid('D6B', 0, 0.7), at('D6B', 1), pad(RF('v-d6-dialog', 'Hydration failed'), 4, 4));
+const d6Scroll = mid('D6B', 1, 0.04);
+shot(d6Scroll + 8, V('v-d6-diff'), DLG);
 const D6_SC = RF('v-d6-diff', '<SavedCount');
-bfocus(mid('D6', 1, 0.46), at('D6', 2), {x: 76, y: D6_SC.y, w: 484, h: 82});
-const d6ScrollUp = mid('D6', 2, 0.05);
-shot(d6ScrollUp + 8, V('v-d6-dialog'), F640);
-bfocus(mid('D6', 2, 0.2), at('D7', 0), line1({x: 76, y: RF('v-d6-dialog', 'typeof window').y - 2, w: 482, h: 24}));
+bfocus(mid('D6B', 1, 0.14), at('D6B', 2), {x: 76, y: D6_SC.y, w: 484, h: 82});
+const d6ScrollUp = mid('D6B', 2, 0.05);
+shot(d6ScrollUp + 8, V('v-d6-dialog'), DLG);
+bfocus(mid('D6B', 2, 0.2), at('D7', 0), line1({x: 76, y: RF('v-d6-dialog', 'typeof window').y - 2, w: 482, h: 24}));
 // D8: reload: the server HTML (nothing saved) for a moment, then the effect fills in the two
 const d8Reload = mid('D8', 0, 0.2);
 shot(d8Reload + 2, null);
@@ -686,16 +717,16 @@ shot(d8Reload + 20, V('v-d8-effect'));
 const d17Reload = mid('D17', 0, 0.24);
 shot(d17Reload + 2, null);
 shot(d17Reload + 10, V('v-d17-reload'));
-const d17NewTab = mid('D17', 1, 0.06);
-const d17Type = typeSpan(mid('D17', 1, 0.1), (U + '/events').length, mid('D17', 1, 0.26));
-const d17Enter = mid('D17', 1, 0.28);
+const d17NewTab = mid('D17', 1, 0.1);
+const d17Type = typeSpan(mid('D17', 1, 0.14), (U + '/events').length, mid('D17', 1, 0.42));
+const d17Enter = mid('D17', 1, 0.45);
 shot(d17NewTab, null);
 shot(d17Enter + 8, V('v-d17-tab2'));
 setUrl(d17NewTab, '');
 URLS.push({at: d17Type.from, to: d17Type.to, from: '', text: U + '/events'});
-const d17Save = mid('D17', 1, 0.46);
+const d17Save = mid('D17', 1, 0.8);
 shot(d17Save + 3, V('v-d17-tab2-saved'));
-const d17Back = mid('D17', 1, 0.68);
+const d17Back = mid('D17B', 0, 0.12);
 shot(d17Back, V('v-d17-synced'));
 bfocus(d17Back + 10, at('D18', 0), COUNT_BOX);
 const TABS2 = {from: d17NewTab, to: at('D18', 0) + 1e6};
@@ -735,23 +766,69 @@ const browserOverlay = (f: number, w: number) => (devShown(f) ? <DevToolsSensors
 // =====================================================================================================================
 // The one label
 // =====================================================================================================================
+// Pause points (owner rule 2026-12-23): the label appears at the START of the "Pause the video" beat, which comes only
+// after the question beat has ended (sents from the timing), and stays until the answer scene starts. It wins over every
+// other label. The list is script.json's "pauses" (scene, pause beat, answer scene); tools/v03nc_check.mjs compares them.
+export const PAUSE_LABEL = '⏸  Pause and think';
+export const PAUSES: {id: string; beat: number; next: string}[] = [
+  {id: 'B1B', beat: 2, next: 'B2'},
+  {id: 'B7', beat: 2, next: 'B7B'},
+  {id: 'B9', beat: 3, next: 'B9B'},
+  {id: 'C7', beat: 3, next: 'C8'},
+  {id: 'C10', beat: 3, next: 'C10B'},
+  {id: 'C14', beat: 3, next: 'C14B'},
+  {id: 'D3', beat: 3, next: 'D4'},
+  {id: 'D6', beat: 2, next: 'D6B'},
+  {id: 'D17', beat: 3, next: 'D17B'},
+  {id: 'D19', beat: 4, next: 'D20'},
+];
+export const PAUSE_SPANS: Span<string>[] = PAUSES.map((p) => ({from: at(p.id, p.beat), to: at(p.next, 0), v: PAUSE_LABEL}));
 const LABELS: Span<string>[] = [
-  {from: 8, to: at('A1', 1), v: 'Part 3 · Errors, hydration and browser-only values'},
+  ...PAUSE_SPANS,
   {from: mid('A2', 2, 0.22), to: mid('A2', 2, 0.48), v: 'Ctrl + `'},
   {from: at('B1', 0), to: at('B1', 1), v: 'Chapter 1 · An error box for one part'},
   {from: b2Reload - 14, to: mid('B2', 0, 0.4), v: '⌘ R   /   Ctrl + R'},
   {from: at('C1', 0), to: at('C1', 1), v: 'Chapter 2 · Hydration errors'},
   {from: mid('C6', 0, 0.7), to: beatEnd('C6', 0) - 2, v: 'Ctrl + C'},
-  {from: mid('C7', 0, 0.72), to: beatEnd('C7', 0) - 4, v: '⋮  →  More tools  →  Sensors'},
+  {from: mid('C7', 0, 0.78), to: beatEnd('C7', 0) - 4, v: '⋮  →  More tools  →  Sensors'},
+  {from: b2Esc - 10, to: b2Esc + 30, v: 'Esc'},
   {from: at('D1', 0), to: at('D1', 1), v: 'Chapter 3 · Values only the browser knows'},
   {from: mid('D16', 2, 0.2), to: beatEnd('D16', 2) - 4, v: '↑   then   Enter'},
   {from: d17NewTab - 10, to: d17Type.to, v: '⌘ T   /   Ctrl + T'},
-  {from: mid('D20', 0, 0.5), to: mid('D20', 0, 0.66), v: 'Ctrl + C'},
+  {from: mid('D20', 0, 0.4), to: mid('D20', 0, 0.58), v: 'Ctrl + C'},
 ];
 
 // =====================================================================================================================
 // The spec (two: the second terminal exists only from its "+" to its bin)
 // =====================================================================================================================
+// The title card and the three diagrams + the review card (./Diagrams.tsx): each part on the beat that names it; the
+// static parts are there from the first frame (publish-review-v2 M1-M3).
+const TITLE_CARD = {episode: 'Next.js series · Episode 3 · Part 3', title: 'Errors, Hydration and Browser-Only Values',
+  points: ['Keep one failing part from breaking the page', 'Fix hydration errors the right way', 'Values only the browser knows']};
+const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
+const TITLE_OUT = at('A1', 0) - 12;
+const D_B3 = {show: at('B3', 0), seats: mid('B3', 0, 0.55), fail: mid('B3', 1, 0.08), climb: mid('B3', 1, 0.22), replaced: mid('B3', 2, 0.3), small: mid('B3', 3, 0.1), hide: mid('B3', 3, 0.93)};
+const D_C9 = {show: at('C9', 0), server: mid('C9', 0, 0.3), browser: mid('C9', 1, 0.05), mismatch: mid('C9', 2, 0.05), redraw: mid('C9', 2, 0.4), hide: mid('C9', 3, 0.93)};
+const D_D14 = {show: at('D14D', 0), server: mid('D14D', 0, 0.3), hydrate: mid('D14D', 1, 0.08), after: mid('D14D', 2, 0.1), loop: mid('D14D', 3, 0.1), hide: mid('D14D', 3, 0.93)};
+// R1: each question on its beat; its answer after the question sentence (the beat's second sentence)
+// pre-voice fixes (review S6): each row is a question beat, then an answer beat; the answer appears at its beat's start
+const rq = (n: number) => ({q: at('R1', 2 * n - 1), a: at('R1', 2 * n)});
+const D_R1 = {show: at('R1', 0), rows: [rq(1), rq(2), rq(3)], hide: beatEnd('R1', 6) + 4};
+const REVIEW = [
+  {q: 'Why did the whole overview vanish when the seats failed?', a: 'The nearest boundary was error.tsx, so all of it was replaced.'},
+  {q: 'Why is suppressHydrationWarning not a real fix?', a: 'It only hides the warning; the wrong time stays.'},
+  {q: 'Why does the saved count wait for the browser?', a: "The server can't read localStorage, so its number would be wrong."},
+];
+const stage = (f: number, name: string, d: {show: number; hide: number}, ts: number[]) => (f >= d.show && f < d.hide ? name + ts.filter((x) => f >= x).length : '');
+const diagramKey = (f: number) =>
+  [
+    f < TITLE_OUT + 12 ? 'title' + TITLE_AT.filter((x) => f >= x).length : '',
+    stage(f, 'b3', D_B3, [D_B3.seats, D_B3.fail, D_B3.climb, D_B3.replaced, D_B3.small]),
+    stage(f, 'c9', D_C9, [D_C9.server, D_C9.browser, D_C9.mismatch, D_C9.redraw]),
+    stage(f, 'd14', D_D14, [D_D14.server, D_D14.hydrate, D_D14.after, D_D14.loop]),
+    stage(f, 'r1', D_R1, D_R1.rows.flatMap((r) => [r.q, r.a])),
+  ].join('');
+
 const BIN = {x: ED_FULL.x + ED_FULL.w - 26 - 34 - 28 + 4, y: ED_FULL.y + ED_FULL.h - 680 + 11};
 const TAB1_PT = {x: ED_FULL.x + ED_FULL.w - 26 - 34 - 28 - 97 - 28 - 54, y: ED_FULL.y + ED_FULL.h - 680 + 22};
 const TAB2_PT = {x: ED_FULL.x + ED_FULL.w - 26 - 34 - 28 - 48, y: ED_FULL.y + ED_FULL.h - 680 + 22};
@@ -786,6 +863,11 @@ const SPEC: LessonSpec = {
     const tabs2 = f >= d17NewTab && L.mode === 'split'; // the second tab stays open to the end
     return (
       <>
+        <ErrorTreeDiagram f={f} t={D_B3} />
+        <HydrationDiagram f={f} t={D_C9} />
+        <SnapshotDiagram f={f} t={D_D14} />
+        <ReviewCard f={f} t={D_R1} rows={REVIEW} />
+        {f < TITLE_OUT + 12 ? <TitleCard {...TITLE_CARD} at={TITLE_AT} out={TITLE_OUT} /> : null}
         {two ? <BinIcon x={BIN.x} y={BIN.y} hi={f >= d22Bin - 14} /> : null}
         {tabs2 ? <BrowserTabs x={BR_SPLIT.x} y={BR_SPLIT.y} w={BR_SPLIT.w} titles={['Event Desk', f < d17Enter + 8 ? 'New Tab' : 'Event Desk']} active={tab2Active(f) ? 1 : 0} second={Math.min(1, (f - d17NewTab) / 4)} /> : null}
       </>
@@ -796,6 +878,7 @@ const SPEC: LessonSpec = {
     return [
       devShown(f) ? `dev:${s.sensors ? 1 : 0}:${s.location}:${s.selectHi ? 1 : 0}:${s.tzFocus ? 1 : 0}:${s.dotsHi ? 1 : 0}` : '',
       f >= d17NewTab ? `tabs2:${tab2Active(f) ? 1 : 0}` : '',
+      diagramKey(f),
     ].join('/');
   },
 };
@@ -846,7 +929,7 @@ const wheel = (f: number, x: number, y: number): PointerMove[] => [rest(f - 6, x
 
 const POINTER: PointerMove[] = [
   // A1: over the page
-  {at: 6, x: 1700, y: 940, dur: 1},
+  appear(at('A1', 0) + 2, 1700, 940), // nothing before: the title card has no pointer
   rest(at('A1', 0) + 20, 1560, 640, 160),
   rest(at('A1', 1) + 4, sp(VIEW_640, {x: 400, y: 300}).x, sp(VIEW_640, {x: 400, y: 300}).y, 110),
   rest(mid('A1', 1, 0.6), PARK.x, PARK.y, 90),
@@ -870,7 +953,9 @@ const POINTER: PointerMove[] = [
   appear(at('B2', 0) + 2, PARK.x, PARK.y),
   reloadAt(b2Reload),
   rest(b2Reload + 10, PARK.x, PARK.y),
-  hide(at('B3', 0) + 20),
+  ...click(b2Badge, sp(F640, BADGE), 26),
+  rest(b2Badge + 10, PARK.x, PARK.y, 20),
+  hide(at('B3', 0)), // the diagram
   // B4: unfold app; [slug] → New File
   appear(mid('B4', 0, 0.4), 600, 400),
   ...click(unfoldApp, chevron(unfoldApp - 1, 'app'), 16),
@@ -899,7 +984,7 @@ const POINTER: PointerMove[] = [
   rest(b9Try + 10, PARK.x, PARK.y),
   hide(at('B10', 0)),
   // B11: the seats-boundary tab
-  appear(at('B11', 1), 700, 500),
+  appear(at('B11', 0), 700, 500),
   ...tabClick(b11Sb, SB),
   rest(b11Sb + 14, 1040, 880),
   hide(at('C1', 0)),
@@ -934,14 +1019,14 @@ const POINTER: PointerMove[] = [
   rest(c8Badge + 10, PARK.x, 560, 20),
   ...wheel(c8Scroll, sp(VIEW_640, {x: 600, y: 330}).x, sp(VIEW_640, {x: 600, y: 330}).y),
   rest(c8Scroll + 16, PARK.x, 560, 20),
-  hide(at('C9', 0) + 2),
+  hide(at('C9', 0)), // the diagram
   // C10: the event-time tab; reload
   appear(at('C10', 1), 700, 500),
   ...tabClick(c10Et, ET),
   rest(c10Et + 14, 1040, 880),
   reloadAt(c10Reload, 16),
   rest(c10Reload + 10, PARK.x, 560),
-  hide(at('C10', 3) + 8),
+  hide(mid('C10B', 1, 0.3)),
   // C11: reload
   appear(at('C11', 2), PARK.x, 560),
   reloadAt(c11Reload, 14),
@@ -1061,7 +1146,7 @@ const POINTER: PointerMove[] = [
   rest(mid('Z1', 0, 0.3), 520, 590, 40),
   rest(mid('Z1', 1, 0.3), 700, 345, 40),
   rest(mid('Z1', 2, 0.3), sp(VIEW_640, {x: 590, y: 44}).x, sp(VIEW_640, {x: 590, y: 44}).y, 40),
-  hide(at('Z2', 0) + 30),
+  hide(at('R1', 0)), // the review card
 ];
 /** While the voice explains with nothing else to show, the pointer drifts gently (FORMAT §2: no long still stretch). */
 const drift = (from: number, to: number, x0 = 1450, y0 = 620, x1 = 1680, y1 = 820, glideIn = false) => {
@@ -1076,9 +1161,8 @@ const drift = (from: number, to: number, x0 = 1450, y0 = 620, x1 = 1680, y1 = 82
 };
 // the browser's right margin (not over text) in split; the editor's empty right side otherwise
 const RM = [1880, 520, 1885, 760] as const;
-drift(at('B1', 2) + 4, beatEnd('B1', 2) - 10, ...RM, true);
-drift(at('B3', 0) + 24, beatEnd('B3', 2) - 10, ...RM);
-drift(at('B10', 0) + 4, beatEnd('B11', 0) - 10, ...RM);
+drift(at('B1B', 0) + 4, beatEnd('B1B', 1) - 10, ...RM, true);
+drift(at('B10', 0) + 4, beatEnd('B10', 2) - 10, ...RM);
 drift(mid('C5', 1, 0.3), beatEnd('C5', 2) - 10, ...RM);
 const ED_R = [1300, 560, 1600, 820] as const; // the full editor's empty right side (no code there)
 drift(at('C2', 2) + 4, beatEnd('C2', 2) - 10, ...ED_R);
@@ -1087,7 +1171,7 @@ drift(at('D3', 1) + 4, beatEnd('D3', 1) - 10, ...ED_R);
 drift(at('D7', 0) + 24, beatEnd('D7', 0) - 10, ...ED_R);
 drift(at('D19', 2) + 4, beatEnd('D19', 2) - 10, ...ED_R);
 drift(at('C6', 2) + 4, beatEnd('C6', 2) - 10, 1550, 220, 1800, 300);
-drift(at('C9', 0) + 4, beatEnd('C10', 0) - 10, 1880, 200, 1885, 420);
+drift(at('C10', 0) + 4, beatEnd('C10', 0) - 10, 1880, 200, 1885, 420);
 drift(at('C11', 0) + 4, beatEnd('C11', 0) - 10, 1880, 200, 1885, 420);
 drift(at('C13', 0) + 14, beatEnd('C13', 1) - 10, 1880, 200, 1885, 420);
 drift(at('C15', 0) + 24, beatEnd('C15', 0) - 10, ...RM);
@@ -1113,52 +1197,42 @@ export const V03NC: React.FC = () => {
   return <LessonFrame spec={specAt(f)} scroll={SCROLL} f={f} />;
 };
 
-/** Frames for the G7 still check (one per kind of screen). */
+/** Frames for the v3 still check (rework 2026-12-24): the title card, every pause label, every diagram's first frame and
+ * build, the new proof (B2's opened badge), every zoomed dialog and every new or moved focus box. */
 export const V03NC_QA: [string, number][] = [
-  ['01-A1-start', 60],
-  ['02-A2-tree', mid('A2', 0, 0.9)],
-  ['03-A2-dev', mid('A2', 2, 0.97)],
-  ['04-B2-error', mid('B2', 1, 0.5)],
-  ['05-B4-menu', mSb.hi + 2],
-  ['06-B5-typed', mid('B5', 2, 0.97)],
-  ['07-B7-indent', mid('B7', 0, 0.9)],
-  ['08-B7-overlay', mid('B7', 1, 0.5)],
-  ['09-B8-seats', mid('B8', 0, 0.7)],
-  ['10-B9-retry', mid('B9', 2, 0.7)],
-  ['11-C2-offset', mid('C2', 2, 0.5)],
-  ['12-C3-menu', mEt.hi + 2],
-  ['13-C5-time', mid('C5', 1, 0.5)],
-  ['14-C6-tz', mid('C6', 1, 0.95)],
-  ['15-C7-sensors', mid('C7', 1, 0.7)],
-  ['16-C8-dialog', mid('C8', 0, 0.8)],
-  ['17-C8-diff', mid('C8', 1, 0.5)],
-  ['18-C8-stack', mid('C8', 2, 0.7)],
-  ['19-C10-suppress', mid('C10', 2, 0.7)],
-  ['20-C11-tz', mid('C11', 2, 0.7)],
-  ['21-C12-nooverride', mid('C12', 1, 0.9)],
-  ['22-C14-dialog', mid('C14', 2, 0.55)],
-  ['23-C14-code', mid('C14', 2, 0.9)],
-  ['24-D1-saved', mid('D1', 1, 0.5)],
-  ['25-D2-typed', mid('D2', 2, 0.5)],
-  ['26-D4-dialog', mid('D4', 0, 0.9)],
-  ['27-D6-diff', mid('D6', 1, 0.8)],
-  ['28-D6-causes', mid('D6', 2, 0.6)],
-  ['29-D7-effect', mid('D7', 2, 0.95)],
-  ['30-D8-lint', mid('D8', 2, 0.3)],
-  ['30b-D8-rule', mid('D8', 2, 0.8)],
-  ['31-D10-menu', mStore.hi + 2],
-  ['32-D11-subscribe', mid('D11', 2, 0.97)],
-  ['33-D15-import', mid('D15', 1, 0.97)],
-  ['34-D16-lint', mid('D16', 2, 0.9)],
-  ['35-D17-tab2', mid('D17', 1, 0.55)],
-  ['36-D17-synced', mid('D17', 1, 0.9)],
-  ['37-D18-zero', d18Reload + 14],
-  ['38-D19-use', mid('D19', 2, 0.5)],
-  ['39-D20-error', mid('D20', 1, 0.7)],
-  ['40-D21-header', mid('D21', 0, 0.95)],
-  ['41-D21-word', d21Reload + 16],
-  ['42-D22-bin', d22Bin - 6],
-  ['43-Z1-end', mid('Z1', 2, 0.8)],
+  ['01-T0-head', at('T0', 0) + 30],
+  ['02-T0-points', at('A1', 0) - 16],
+  ['03-A1-split', at('A1', 0) + 30],
+  ...PAUSES.map((p, i): [string, number] => [`p${String(i + 1).padStart(2, '0')}-${p.id}-pause`, at(p.id, p.beat) + 40]),
+  ['10-B2-badge-msg', mid('B2', 1, 0.4)],
+  ['11-B2-badge-file', mid('B2', 1, 0.7)],
+  ['12-B2-box', mid('B2', 2, 0.5)],
+  ['13-B3-first', at('B3', 0) + 16],
+  ['14-B3-climb', mid('B3', 1, 0.8)],
+  ['15-B3-replaced', mid('B3', 2, 0.8)],
+  ['16-B3-small', mid('B3', 3, 0.7)],
+  ['17-B7B-overlay', mid('B7B', 0, 0.7)],
+  ['18-B9B-retry', mid('B9B', 0, 0.5)],
+  ['19-B9B-note', mid('B9B', 0, 0.85)],
+  ['20-C8-dialog', mid('C8', 0, 0.85)],
+  ['21-C8-diff', mid('C8', 1, 0.5)],
+  ['22-C8-stack', mid('C8', 2, 0.7)],
+  ['23-C9-first', at('C9', 0) + 16],
+  ['24-C9-redraw', mid('C9', 2, 0.8)],
+  ['25-C10B-suppress', mid('C10B', 0, 0.7)],
+  ['26-C14B-dialog', mid('C14B', 0, 0.85)],
+  ['27-C14B-code', mid('C14B', 1, 0.6)],
+  ['28-D4-dialog', mid('D4', 0, 0.9)],
+  ['29-D6B-dialog', mid('D6B', 0, 0.9)],
+  ['30-D6B-diff', mid('D6B', 1, 0.6)],
+  ['31-D6B-causes', mid('D6B', 2, 0.6)],
+  ['32-D14D-first', at('D14D', 0) + 16],
+  ['33-D14D-loop', mid('D14D', 3, 0.7)],
+  ['34-D17B-synced', mid('D17B', 0, 0.6)],
+  ['35-D20-error', mid('D20', 1, 0.7)],
+  ['36-R1-first', at('R1', 0) + 16],
+  ['37-R1-answers', mid('R1', 6, 0.9)],
+  ['38-Z2-end', mid('Z2', 1, 0.6)],
 ];
 
 /** For audits (no render): every edit with the tab and mode shown while it happens. */

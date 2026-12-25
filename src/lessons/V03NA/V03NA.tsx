@@ -5,8 +5,13 @@
  * screen pieces in ../V02N/extras.tsx (DevTools Network) and ../V03N/extras.tsx (Console with the server badge, DevTools
  * Search, Quick Open, the import-graph diagram).
  *
- * Timing: ./timing.json (the shape build_lesson_audio.py writes). Until the voice exists it is the ESTIMATE from
- * lessons/V03NA/timing.provisional.json; every action is placed on a beat (at / mid / beatEnd).
+ * Rework v3 (2026-12-24, lessons/V03NA/REWORK-PLAN.md): the title card T0, 10 pause points (PAUSES, the label from the
+ * pause beat to the answer scene), the E5 and G7–G8 diagrams and the R1–R2 review card (./Diagrams.tsx), G6/G6B and H6/H6B
+ * split for their pause points. Backup of the voice-A composition: lessons/V03NA/backup-voiceA/V03NA.tsx.
+ *
+ * Timing: ./timing.json is the real voice-A timing (old scene list); it is used only when its scene ids match the script.
+ * Until the voice-C timing exists, ./timing.provisional.json (the estimate written by lessons/V03NA/script_src.py) is used,
+ * the same switch as V01N; every action is placed on a beat (at / mid / beatEnd).
  *
  * Facts: code = the end of Episode 2 (V02NC s22) + the real V03NA step files (files.gen.ts from
  * lessons/V03NA/make_files.py; every doc's edits are checked to end on its step file, and every deliberate mistake on the
@@ -17,7 +22,7 @@
  */
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
-import {Mode, PageMenu, PointerMove, Rect, Span, Squiggle, TermStep, layoutAt, makeClock, shotToWindow, typeSpan} from '../../codealong';
+import {Mode, PageMenu, PointerMove, Rect, Span, Squiggle, TermStep, TitleCard, layoutAt, makeClock, shotToWindow, typeSpan} from '../../codealong';
 import type {Timing} from '../../codealong';
 import {
   BR_FULL,
@@ -62,10 +67,18 @@ import {
 } from '../V02N/engine';
 import {DevToolsNetwork, NetRow} from '../V02N/extras';
 import {ConsoleLineB, DevToolsConsoleB, DevToolsSearch, ImportGraph, QuickOpen, Ring, SearchHit, devTabX} from '../V03N/extras';
-import timingJson from './timing.json';
+import realJson from './timing.json';
+import provJson from './timing.provisional.json';
 import * as F from './files.gen';
+import {BundleDiagram, CrossDiagram, ReviewCard} from './Diagrams';
 
-const timing = timingJson as unknown as Timing;
+type TimingT = Timing & {provisional?: boolean; scenes: {id: string; from: number; dur: number; sents?: number[]}[]};
+const real = realJson as unknown as TimingT;
+const prov = provJson as unknown as TimingT;
+const sameIds = (a: TimingT, b: TimingT) => a.scenes.map((x) => x.id).join(',') === b.scenes.map((x) => x.id).join(',');
+const timing: TimingT = !real.provisional && sameIds(real, prov) ? real : prov;
+export const V03NA_TIMING_SOURCE = timing === real ? 'timing.json (voice)' : 'timing.provisional.json (estimate)';
+export const V03NA_TIMING = timing;
 export const V03NA_TOTAL = timing.total;
 const {at, mid, beatEnd} = makeClock(timing);
 const M = (sc: string, b: number, o: number, h: number, c: number, n0: number, n1: number, e: number, chars: number) => menuAct(mid, sc, b, o, h, c, n0, n1, e, chars);
@@ -111,7 +124,7 @@ const PRICE = 'components/price-tag.tsx';
 // Layout: one mode at a time, changed only on a beat (the comment is the spoken reason; RETAKE-QUEUE where none)
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
-  [0, 'split'], // A1: as Episode 2 ended
+  [0, 'split'], // T0 (under the title card), A1: as Episode 2 ended
   [at('A2', 0), 'editor'], // "Here's where we left off" (RETAKE-QUEUE: the browser leaves unspoken)
   [mid('A2', 1, 0.62), 'editor+term'], // "open the terminal panel with control and backtick"
   [at('A3', 0), 'split'], // "Open the browser next to the editor… I'll hide the terminal panel"
@@ -123,8 +136,8 @@ const MODES: [number, Mode][] = [
   [at('C1', 0), 'split'], // chapter 2 (RETAKE-QUEUE: the source tab closes unspoken)
   [at('C4', 2), 'browser'], // "I'll make the browser full size"
   [at('D1', 0), 'split'], // chapter 3 (the source tab was closed in C7)
-  [at('D2', 0), 'diagram'], // "let's picture what the line does" (D1[2])
-  [at('D3', 3), 'split'], // "Back to the code, to try it"
+  [at('D2', 0), 'diagram'], // "Let's picture it." (D2[0])
+  [mid('D3', 3, 0.6), 'split'], // "Let's try it. Back to the code."
   [mid('D5', 0, 0.5), 'editor+term'], // "Open the terminal panel"
   [at('D6', 0), 'browser'], // "I'll show the browser full size"
   [at('D8', 0), 'editor+term'], // "Let's put it back… stop the production server"
@@ -134,6 +147,8 @@ const MODES: [number, Mode][] = [
   [at('E3', 1), 'editor+term'], // "Stop it with control C"
   [at('E3', 2), 'split'], // "The page looks exactly the same"
   [mid('E4', 0, 0.2), 'browser'], // "I'll show the browser full size"
+  [at('E5', 0), 'diagram'], // "Let's picture it." (E5: the bundler)
+  [mid('E5', 3, 0.7), 'browser'], // "Back to the code." (the browser with the search results)
   [mid('E6', 0, 0.35), 'editor'], // "Close the developer tools, and open lib slash events dot t s"
   [mid('E7', 0, 0.12), 'editor+term'], // retake r2: "press control C to stop the production server"
   [mid('E7B', 1, 0.62), 'editor'], // "I'll hide the terminal panel for this"
@@ -150,10 +165,12 @@ const MODES: [number, Mode][] = [
   [at('G1', 0), 'split'], // chapter 6: the cards in the browser (RETAKE-QUEUE: no spoken reason)
   [mid('G1', 2, 0.25), 'editor'], // "Create format dot t s, in lib" (the tree)
   [at('G6', 0), 'split'], // "In the event card, import PriceTag" (code + result; RETAKE-QUEUE)
+  [at('G7', 0), 'diagram'], // "Let's picture it." (G7–G8: serialization, what can cross)
+  [mid('G8', 3, 0.7), 'split'], // "Back to the code."
   [mid('H2', 0, 0.05), 'editor'], // "An object with only the fields…" (RETAKE-QUEUE: the browser leaves unspoken)
   [at('H5', 0), 'split'], // "In the events page…" (code + result)
   [mid('H6', 0, 0.42), 'editor+term'], // "Then stop the dev server"
-  [at('H6', 1), 'browser'], // "Search the page source for five zeros" (RETAKE-QUEUE: say "In the browser")
+  [at('H6B', 0), 'browser'], // "In the browser, open View Page Source" (the answer to H6's pause point)
   [at('H7', 0), 'editor+term'], // "Delete use client from the card again"
   [at('Z1', 0), 'split'], // the recap (RETAKE-QUEUE: the panel closes unspoken)
 ];
@@ -282,7 +299,7 @@ A(card, 0, UC, mid('D4', 0, 0.42), mid('D4', 0, 0.75));
 const cardSave2 = SV(card, mid('D4', 0, 0.88));
 focusLines(mid('D4', 2, 0.42), at('D5', 0), ln(card, 'export function EventCard'));
 DEL(card, UC, mid('D8', 0, 0.2), mid('D8', 0, 0.3), mid('D8', 0, 0.36));
-const cardSave3 = SV(card, mid('D8', 0, 0.48));
+const cardSave3 = SV(card, mid('D8', 0, 0.5));
 card.check(F.CARD_S2, 's2 event-card (after the D4 test)');
 const d9Evp = mid('D9', 0, 0.2);
 const d9Save = mid('D9', 1, 0.2);
@@ -360,8 +377,8 @@ const f3Env = mid('F3', 0, 0.86);
 // F4: key-status.tsx
 const mKey = M('F4', 0, 0.42, 0.5, 0.56, 0.6, 0.82, 0.88, 14);
 const keyOpen = mKey.enter + 2;
-caret(KEY, keyOpen, mid('F4', 1, 0.4));
-A(key, 0, 'export function KeyStatus() {\n  const key = process.env.TICKETS_KEY;', mid('F4', 1, 0.4), beatEnd('F4', 1) - 6);
+caret(KEY, keyOpen, mid('F4', 1, 0.05));
+A(key, 0, 'export function KeyStatus() {\n  const key = process.env.TICKETS_KEY;', mid('F4', 1, 0.05), beatEnd('F4', 1) - 2); // pre-voice: F4[1] is shorter
 focusWord(mid('F4', 2, 0.1), at('F4', 3), word(key, 'process.env.TICKETS_KEY'));
 A(key, 1e9, '\n  return <p>Tickets: {key ? "connected" : "missing"}</p>;\n}\n', mid('F4', 3, 0.05), beatEnd('F4', 3) - 6);
 const keySave = SV(key, mid('F5', 0, 0.04));
@@ -429,9 +446,9 @@ const g6Card = mid('G6', 0, 0.08);
 const SAVE_IMPORT = 'import { SaveButton } from "@/components/save-button";\n';
 A(card, SAVE_IMPORT, 'import { PriceTag } from "@/components/price-tag";\nimport { formatPrice } from "@/lib/format";\n', mid('G6', 0, 0.18), beatEnd('G6', 0) - 6);
 A(card, '      <SaveButton', '      <PriceTag amount={event.price} format={formatPrice} />\n', mid('G6', 1, 0.08), mid('G6', 1, 0.8), {before: true});
-const cardSave6 = SV(card, mid('G6', 1, 0.9));
+const cardSave6 = SV(card, mid('G6B', 0, 0.1)); // the answer to G6's pause point: the save comes only now
 card.check(F.CARD_G6, 'the G6 card (as captured)');
-focusLines(mid('G6', 3, 0.05), at('G7', 0), ln(card, '<PriceTag amount'));
+focusLines(mid('G6B', 1, 0.05), at('G7', 0), ln(card, '<PriceTag amount'));
 // G9/G10: fix one
 const g9Price = mid('G9', 2, 0.1);
 R(price, '{ amount: number; format: (n: number) => string }', '{ price: string; priceWithTax: string }', mid('G9', 2, 0.3), mid('G9', 2, 0.4), beatEnd('G9', 2) - 6);
@@ -549,7 +566,7 @@ const sceneOf = (f: number) => {
 };
 /** Scenes whose first words are "Save…" for an edit the previous scene typed (B4, E3, E7, F3, F5 "Save it/Save, and…";
  * G11 "Save, and reload"; H4[1] "Save the file"): the save belongs to the new scene, so it is not a spill. */
-const VOICED_SAVES = ['B4', 'E3', 'E7', 'F3', 'F5', 'G11', 'H4'];
+const VOICED_SAVES = ['B4', 'E3', 'E7', 'F3', 'F5', 'G6B', 'G11', 'H4'];
 export const V03NA_SPILL: string[] = [];
 for (const d of Object.values(DOCS)) {
   for (const s of d.list) if (sceneOf(s.selectFrom ?? s.typeFrom) !== sceneOf(s.typeTo)) V03NA_SPILL.push(`${d.name} edit @${s.typeFrom} "${s.ins.slice(0, 24).replace(/\n/g, '⏎')}" ${sceneOf(s.typeFrom)}→${sceneOf(s.typeTo)}`);
@@ -586,21 +603,21 @@ out(DEV_OUT(F.T_DEV), a2Enter + 8);
 const b5Events = mid('B5', 1, 0.3);
 out(lines(F.T_B5), b5Events + 8);
 // D5: ^C, the chain, the build and start
-const d5Stop = mid('D5', 0, 0.82);
+const d5Stop = mid('D5', 0, 0.76); // pre-voice: "press control C to stop the dev server"
 out(['^C'], d5Stop);
 const d5Type = typeSpan(mid('D5', 1, 0.3), CHAIN.length, mid('D5', 1, 0.92));
 const d5Enter = mid('D5', 1, 0.96);
 cmd(CHAIN, d5Stop + 3, d5Type.from, d5Type.to, d5Enter);
 buildRun(d5Enter, F.T_D5, beatEnd('D5', 2));
 // D8: ^C, up, enter
-const d8Stop = mid('D8', 0, 0.86);
+const d8Stop = mid('D8', 0, 0.76); // pre-voice: "Then press control C to stop the production server"
 out(['^C'], d8Stop);
 const d8Up = mid('D8', 1, 0.45);
 const d8Enter = mid('D8', 1, 0.72);
 cmd(CHAIN, d8Stop + 3, d8Up, d8Up, d8Enter);
 buildRun(d8Enter, F.T_D8, beatEnd('D8', 1));
 // E3: ^C, up, enter
-const e3Stop = mid('E3', 1, 0.45);
+const e3Stop = mid('E3', 1, 0.5); // pre-voice: "Press control C to stop it"
 out(['^C'], e3Stop);
 const e3Up = mid('E3', 1, 0.75);
 const e3Enter = mid('E3', 1, 0.82);
@@ -626,7 +643,7 @@ PANEL.pop();
 cmd(CHAIN, Math.min(e7cEnter + 64, mid('E7C', 1, 0.75) - 14), e9Up, e9Up, e9Enter);
 buildRun(e9Enter, F.T_E9, beatEnd('E9', 0));
 // E10: ^C, npm run dev
-const e10Stop = mid('E10', 1, 0.3);
+const e10Stop = mid('E10', 1, 0.14); // pre-voice: "Press control C to stop the server"
 out(['^C'], e10Stop);
 const e10Dev = typeSpan(mid('E10', 1, 0.5), 11, mid('E10', 1, 0.8));
 const e10Enter = mid('E10', 1, 0.84);
@@ -635,14 +652,14 @@ out(DEV_OUT(F.T_DEV), e10Enter + 8);
 // F3: the env file is loaded (the save in F3[0])
 out(['', ...lines(F.T_F3)], envSave + 20);
 // H6: ^C, up twice, enter
-const h6Stop = mid('H6', 0, 0.55);
+const h6Stop = mid('H6', 0, 0.56); // pre-voice: "Then press control C"
 out(['^C'], h6Stop);
 const h6Up = mid('H6', 0, 0.76);
 const h6Enter = mid('H6', 0, 0.9);
 cmd(CHAIN, h6Stop + 3, h6Up, h6Up, h6Enter);
 buildRun(h6Enter, F.T_H6, beatEnd('H6', 0) + 40);
 // H7: ^C, npm run dev
-const h7Stop = mid('H7', 1, 0.3);
+const h7Stop = mid('H7', 1, 0.14); // pre-voice: "Press control C to stop the production server"
 out(['^C'], h7Stop);
 const h7Dev = typeSpan(mid('H7', 1, 0.5), 11, mid('H7', 1, 0.8));
 const h7Enter = mid('H7', 1, 0.84);
@@ -699,10 +716,12 @@ const vsView = (r: Rect | null, split = false): Rect => {
     const x = r && r.x + r.w + 30 > w ? Math.max(0, Math.min(1280 - w, r.x + r.w / 2 - w / 2)) : 0;
     return {x, y: r ? Math.max(0, r.y - 180) : 0, w, h: 584};
   }
-  const w = 1100;
+  // pre-voice review v3: zoomed ~1.45x (was 1100 × 550) so the source text reads larger; same 2:1 shape
+  const w = 760;
+  const h = 380;
   // keep the line starts in view (x 0) whenever the match fits; otherwise centre it
   const x = r && r.x + r.w + 40 > w ? Math.max(0, Math.min(1280 - w, r.x + r.w / 2 - w / 2)) : 0;
-  return {x, y: r ? Math.max(0, Math.min(800 - 550, r.y - 180)) : 0, w, h: 550};
+  return {x, y: r ? Math.max(0, Math.min(800 - h, r.y - 140)) : 0, w, h};
 };
 const vsShot = (k: VSKey, i: number, split = false): {src: string; view: Rect; match: Rect | null} => {
   const s = VS[k].shots[i];
@@ -792,8 +811,10 @@ const C5_U = c5[1].match!;
 const C5_CH = c5[0].match!.w / 12;
 const C5_P1: Rect = {x: C5_U.x + C5_U.w - 5 * C5_CH, y: C5_U.y, w: 5 * C5_CH, h: 15};
 const C5_P2: Rect = {x: C5_U.x, y: C5_U.y + 15, w: 6 * C5_CH, h: 15};
-c5[1] = {...c5[1], match: C5_P1};
-shot(c4Find.to, c5[0].src, c5[0].view, S1280);
+c5[1] = {...c5[1], match: C5_P1, view: {...c5[1].view, x: 1280 - c5[1].view.w}}; // pre-voice zoom: keep the row end ("React", $Lf8, title) in view
+// v3: during C4's pause point the HTML rows (with the button's aria-label, the answer) stay below the crop
+const C4_VIEW: Rect = {...c5[0].view, y: Math.max(0, c5[0].match!.y - 340)};
+shot(c4Find.to, c5[0].src, C4_VIEW, S1280);
 const c5Enters = [mid('C5', 0, 0.2), mid('C5', 0, 0.36), mid('C5', 0, 0.72)];
 shot(c5Enters[0], c5[1].src, c5[1].view, S1280);
 shot(c5Enters[1], c5[2].src, c5[2].view, S1280);
@@ -850,8 +871,8 @@ setUrl(d8Src, VS_URL);
 setUrl(d9Close, U + '/events');
 shot(d9Close, V('c4-events-s2'), VIEW_640, S640); // the s2 page (production looks the same; the dev badge is cropped)
 // E3: production with the shortcut
-const E3_VIEW: Rect = {x: 0, y: 0, w: 700, h: 788};
-shot(at('E3', 2), V('e4-prod-shortcut'), E3_VIEW, S1280);
+// pre-voice review v3: the 2-column capture at the split width (the shortcut looks the same as s2; production, dev badge cropped as in D9)
+shot(at('E3', 2), V('c4-events-s2'), VIEW_640, S640);
 // E4: DevTools Search
 shot(at('E4', 0), V('e4-prod-shortcut'), VIEW_1280, S1280);
 const devSearchOpen = mid('E4', 0, 0.62);
@@ -882,7 +903,9 @@ shot(f9Badge + 6, V('f9-hydration-overlay'), F640, S640);
 // F10: the cards again (no overlay)
 shot(evpSave3 + 15, V('f10-events-s5'));
 // G6: the function prop: the dev dialog opens by itself (a runtime error while rendering)
-shot(cardSave6 + 15, V('g6-function-prop'), F640, S640);
+// pre-voice review v3: zoomed ~1.23x to the message and the format={function formatPrice} line (same 0.89 shape as VIEW_640)
+const G6_VIEW: Rect = {x: 50, y: 160, w: 520, h: 585};
+shot(cardSave6 + 15, V('g6-function-prop'), G6_VIEW, S640);
 // G11: reload, prices, Include tax
 const g11Reload = mid('G11', 0, 0.7);
 shot(g11Reload + 2, null, VIEW_640, S640);
@@ -892,12 +915,12 @@ shot(g11Tax + 4, V('g11-include-tax'));
 // H5: s7 (HMR after the save)
 shot(evpSave4 + 15, V('h5-events-s7'));
 // H6: production, View Page Source: no matches
-const h6Menu = {open: mid('H6', 1, 0.06), hi: mid('H6', 1, 0.14), click: mid('H6', 1, 0.2)};
+const h6Menu = {open: mid('H6B', 0, 0.2), hi: mid('H6B', 0, 0.27), click: mid('H6B', 0, 0.33)}; // the pointer starts 24 frames before: after H6's pause label
 pageMenu(h6Menu.open, h6Menu.hi, h6Menu.click, BR_FULL, 900, 420);
 const h6Src = h6Menu.click + 4;
 const h6a = vsShot('h6-src', 0);
 shot(h6Src, h6a.src, h6a.view, S1280);
-const h6Find = {open: mid('H6', 1, 0.28), ...typeSpan(mid('H6', 1, 0.32), 5, mid('H6', 1, 0.5))};
+const h6Find = {open: mid('H6B', 0, 0.38), ...typeSpan(mid('H6B', 0, 0.42), 5, mid('H6B', 0, 0.6))};
 const h7Close = at('Z1', 0);
 SOURCES.push({from: h6Src, to: h7Close, query: '00000', typeFrom: h6Find.from, typeTo: h6Find.to, findOpen: h6Find.open, steps: [{at: h6Find.to, count: '0/0', match: null}]});
 setUrl(h6Src, VS_URL);
@@ -916,17 +939,17 @@ const findState = (f: number) => {
 /** The find bar outlined when it says there are no matches (D8, H6). */
 const NO_MATCH_FOCUS: Span<boolean>[] = [
   {from: d8Find.to + 10, to: at('D9', 0), v: true},
-  {from: h6Find.to + 10, to: at('H6', 2) + 40, v: true},
+  {from: h6Find.to + 10, to: at('H6B', 1) + 40, v: true},
 ];
 
 const BROWSER_FOCUS: Span<Rect>[] = [
   {from: mid('B4', 0, 0.5), to: at('B4', 1), v: {x: 28, y: 226, w: 240, h: 20}}, // the venue line
   ...[0, 1, 2, 3].map((i) => ({from: mid('C1', 1, 0.2 + i * 0.18), to: mid('C1', 1, 0.36 + i * 0.18), v: SAVE_BOX(SAVES[i])})),
   {from: mid('F5', 1, 0.3), to: at('F5', 2), v: {x: 28, y: 126, w: 210, h: 22}}, // Tickets: connected
-  {from: mid('F8', 0, 0.3), to: at('F8', 1), v: {x: 28, y: 150, w: 210, h: 46}}, // Site / Key
+  {from: mid('F8', 0, 0.3), to: at('F8', 1), v: {x: 28, y: 156, w: 210, h: 44}}, // Site / Key (pre-voice: 6 px lower, clear of "Tickets: connected")
   {from: mid('F9', 0, 0.8), to: at('F9', 1), v: {x: 70, y: 185, w: 500, h: 70}}, // the overlay's title
   {from: mid('F9', 1, 0.3), to: at('F9', 2), v: {x: 76, y: 670, w: 486, h: 26}}, // - sk_test_FAKE
-  {from: mid('G6', 2, 0.35), to: at('G6', 3), v: {x: 70, y: 185, w: 490, h: 110}}, // the message and format={function formatPrice}
+  {from: mid('G6B', 0, 0.55), to: at('G6B', 1), v: {x: 70, y: 185, w: 490, h: 110}}, // the message and format={function formatPrice}
   {from: g11Tax + 10, to: at('G11', 2), v: {x: 44, y: 336, w: 64, h: 28}}, // ₹588.82
 ];
 /** Outline a find match (screenshot coordinates), padded. */
@@ -1030,7 +1053,7 @@ const pageMenuItem = (m: PM) => {
 // =====================================================================================================================
 const PASTE = 'Paste from the description:  ⌘ V  /  Ctrl + V';
 const LABELS: Span<string>[] = [
-  {from: 8, to: at('A1', 1), v: 'Part 1 · What crosses the line'},
+  {from: at('A1', 0) + 4, to: at('A1', 1), v: 'Part 1 · What crosses the line'},
   {from: mid('A2', 1, 0.5), to: beatEnd('A2', 1) - 4, v: 'Ctrl + `'},
   {from: at('B1', 0), to: at('B1', 1), v: 'Chapter 1 · What the browser receives'},
   {from: b3Paste[0] - 10, to: b3Paste[2] + 30, v: PASTE},
@@ -1040,7 +1063,7 @@ const LABELS: Span<string>[] = [
   {from: at('C1', 0), to: at('C1', 1), v: 'Chapter 2 · Passing data to a client component'},
   {from: mid('C1', 2, 0.5), to: beatEnd('C1', 2) - 4, v: '⌘ P   /   Ctrl + P'},
   {from: at('D1', 0), to: at('D1', 1), v: 'Chapter 3 · Where use client draws the line'},
-  {from: mid('D5', 0, 0.72), to: beatEnd('D5', 0) - 4, v: 'Ctrl + C'},
+  {from: mid('D5', 0, 0.68), to: beatEnd('D5', 0) - 4, v: 'Ctrl + C'},
   {from: mid('D8', 1, 0.35), to: beatEnd('D8', 1) - 4, v: '↑   then   Enter'},
   {from: at('E1', 0), to: at('E1', 1), v: 'Chapter 4 · Keeping server code on the server'},
   {from: mid('E3', 1, 0.66), to: beatEnd('E3', 1) - 4, v: '↑   then   Enter'},
@@ -1054,14 +1077,42 @@ const LABELS: Span<string>[] = [
   {from: mid('H6', 0, 0.68), to: mid('H6', 0, 0.98), v: '↑  ↑   then   Enter'},
 ];
 
+// Pause points (owner rule 2026-12-23): the label appears at the START of the "Pause the video" beat, which comes only
+// after the question beat has ended (sents from the timing, never a fraction), and stays until the answer scene starts. It
+// wins over every other label (first in the list). The list is script.json's "pauses" (scene, pause beat, answer scene).
+export const PAUSE_LABEL = '⏸  Pause and think';
+export const PAUSES: {id: string; beat: number; next: string}[] = [
+  {id: 'B5', beat: 3, next: 'B6'},
+  {id: 'B7', beat: 4, next: 'B8'},
+  {id: 'C4', beat: 4, next: 'C5'},
+  {id: 'D5', beat: 4, next: 'D6'},
+  {id: 'E3', beat: 4, next: 'E4'},
+  {id: 'E6', beat: 4, next: 'E7'},
+  {id: 'F4', beat: 5, next: 'F5'},
+  {id: 'F7', beat: 4, next: 'F8'},
+  {id: 'G6', beat: 3, next: 'G6B'},
+  {id: 'H6', beat: 2, next: 'H6B'},
+];
+export const PAUSE_SPANS: Span<string>[] = PAUSES.map((p) => ({from: at(p.id, p.beat), to: at(p.next, 0), v: PAUSE_LABEL}));
+const ALL_LABELS: Span<string>[] = [...PAUSE_SPANS, ...LABELS];
+
 // =====================================================================================================================
-// The one diagram (D2–D3): the import graph
+// The title card (T0), the diagrams (D2–D3 import graph; E5 and G7–G8 in ./Diagrams.tsx) and the review card (R1–R2)
 // =====================================================================================================================
+const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
+const TITLE_OUT = at('A1', 0) - 12;
+const TITLE_POINTS = ['What the server sends to the browser', 'What can cross to a client component', 'Keeping private data on the server'];
+const D_E5 = {show: at('E5', 0), arrow: mid('E5', 1, 0.3), rows: mid('E5', 2, 0.25), phone: mid('E5', 2, 0.75), hide: mid('E5', 3, 0.7)};
+const D_G7 = {show: at('G7', 0), value: mid('G7', 1, 0.12), more: mid('G7', 2, 0.4), fn: mid('G7', 3, 0.15), lists: at('G8', 0), can1: mid('G8', 0, 0.1), can2: mid('G8', 1, 0.05), cant: mid('G8', 2, 0.08), note: mid('G8', 2, 0.6), hide: mid('G8', 3, 0.7)};
+const D_REV = {show: at('R1', 0), q: [at('R1', 1), at('R1', 3), at('R2', 0)], a: [at('R1', 2), at('R1', 4), at('R2', 1)], hide: at('Z1', 0) - 10};
+const passed = (f: number, ts: number[]) => ts.filter((x) => x <= f).length;
+// v3 (publish-review-v2 "diagrams opening on a blank screen"): the three boxes are there from the first frame; the arrows
+// build on "It imports the event card, and the card imports the Save button" (D2[0]); the fourth box on D2[3].
 const GRAPH = {
-  show: at('D2', 0) - 4,
-  hide: at('D3', 3) - 2,
-  boxAt: [mid('D2', 0, 0.12), mid('D2', 0, 0.42), mid('D2', 0, 0.72), mid('D2', 3, 0.35)] as [number, number, number, number],
-  arrowAt: [mid('D2', 0, 0.42) - 8, mid('D2', 0, 0.72) - 8, mid('D2', 3, 0.35) - 8] as [number, number, number],
+  show: at('D2', 0),
+  hide: mid('D3', 3, 0.6),
+  boxAt: [at('D2', 0), at('D2', 0), at('D2', 0), mid('D2', 3, 0.35)] as [number, number, number, number],
+  arrowAt: [mid('D2', 0, 0.5), mid('D2', 0, 0.8), mid('D2', 3, 0.35) - 8] as [number, number, number],
   arrowFocus: {from: mid('D2', 1, 0.05), to: at('D2', 2)},
   saveBlue: mid('D2', 2, 0.35),
   serverFocus: {from: mid('D3', 0, 0.05), to: at('D3', 1)},
@@ -1100,7 +1151,7 @@ const SPEC: LessonSpec = {
   },
   tabTitle,
   pointer: [],
-  labels: LABELS,
+  labels: ALL_LABELS,
   browserOverlay,
   browserExtra: (f) => {
     const s = srcAt(f);
@@ -1115,6 +1166,9 @@ const SPEC: LessonSpec = {
     return (
       <>
         <ImportGraph f={f} s={GRAPH} />
+        <BundleDiagram f={f} t={D_E5} />
+        <CrossDiagram f={f} t={D_G7} />
+        <ReviewCard f={f} t={D_REV} />
         {q ? <QuickOpen x={ed.x + (ed.w - QO_W) / 2} y={ed.y + 54} w={QO_W} typed={typedPart(q.typed, q.type, f)} result={f >= q.type.to ? {name: q.name, dir: q.dir} : null} opacity={Math.min(1, (f - q.open) / 4)} /> : null}
         {f >= mKeyDel.click && f < keyGone ? <ConfirmDialog text="Are you sure you want to delete 'key-status.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= keyHi} opacity={Math.min(1, (f - mKeyDel.click) / 5)} /> : null}
         {f >= mLeakyDel.click && f < leakyGone ? <ConfirmDialog text="Are you sure you want to delete 'leaky-key.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= leakyHi} opacity={Math.min(1, (f - mLeakyDel.click) / 5)} /> : null}
@@ -1132,6 +1186,10 @@ const SPEC: LessonSpec = {
       PMENUS.some((m) => f >= m.open && f < m.click + 2) ? `pm:${f}` : '',
       q ? `qo:${typedPart(q.typed, q.type, f)}` : '',
       (f >= mKeyDel.click && f < keyGone) || (f >= mLeakyDel.click && f < leakyGone) ? 'dialog' : '',
+      f < TITLE_OUT + 12 ? `title:${passed(f, TITLE_AT)}` : '',
+      f >= D_E5.show && f < D_E5.hide + 15 ? `bundle:${passed(f, [D_E5.arrow, D_E5.arrow + 14, D_E5.rows, D_E5.rows + 30, D_E5.phone])}` : '',
+      f >= D_G7.show && f < D_G7.hide + 15 ? `cross:${passed(f, [D_G7.value, D_G7.value + 22, D_G7.value + 44, D_G7.more, D_G7.more + 40, D_G7.fn, D_G7.fn + 30, D_G7.lists, D_G7.can1, D_G7.can2, D_G7.cant, D_G7.note])}` : '',
+      f >= D_REV.show && f < D_REV.hide + 15 ? `review:${passed(f, [...D_REV.q, ...D_REV.a])}` : '',
       f >= GRAPH.show && f < GRAPH.hide + 15 ? `graph:${[...GRAPH.boxAt, ...GRAPH.arrowAt, GRAPH.saveBlue, GRAPH.serverFocus.from, GRAPH.serverFocus.to, GRAPH.arrowFocus.from, GRAPH.arrowFocus.to, GRAPH.tagMove, GRAPH.parcel].filter((t) => t <= f).length}` : '',
     ].join('/');
   },
@@ -1196,10 +1254,10 @@ const urlClick = (f: number, txt: string, rect: Rect = BR_SPLIT) => {
 
 const POINTER: PointerMove[] = [
   // A1: drift over the cards, rest on React Meetup
-  {at: 6, x: 1700, y: 940, dur: 1},
+  {at: at('A1', 0) - 10, x: 1700, y: 940, dur: 1},
   rest(at('A1', 0) + 20, 1560, 640, 160),
-  rest(at('A1', 1) + 4, sp(VIEW_640, SAVES[1]).x, sp(VIEW_640, SAVES[1]).y - 60, 90),
-  rest(at('A1', 2) + 10, sp(VIEW_640, MEETUP).x + 20, sp(VIEW_640, MEETUP).y + 20, 60),
+  rest(mid('A1', 0, 0.6), sp(VIEW_640, SAVES[1]).x, sp(VIEW_640, SAVES[1]).y - 60, 90),
+  rest(at('A1', 1) + 10, sp(VIEW_640, MEETUP).x + 20, sp(VIEW_640, MEETUP).y + 20, 60),
   hide(at('A2', 0) + 6),
   // A2: down the tree
   appear(at('A2', 0) + 14, 200, 200),
@@ -1438,7 +1496,7 @@ const POINTER: PointerMove[] = [
   rest(h6Card + 10, 1040, 880),
   hide(h6Card + 30),
   // H6: right-click → View Page Source
-  appear(at('H6', 1) + 2, 1500, 600),
+  appear(at('H6B', 0) + 4, 1500, 600),
   ...pmMoves(PMENUS[5]),
   rest(h6Menu.click + 8, 1500, 860),
   hide(h6Menu.click + 30),
@@ -1468,16 +1526,14 @@ drift(at('C5', 1) + 4, beatEnd('C5', 2) - 10, 1880, 520, 1885, 760);
 drift(at('C7', 0) + 4, beatEnd('C7', 0) - 6, 1880, 520, 1885, 760);
 drift(at('D6', 2) + 4, beatEnd('D6', 3) - 10, 1880, 520, 1885, 760);
 drift(at('D9', 2) + 4, beatEnd('D9', 3) - 10, 1100, 560, 1500, 820);
-drift(at('E5', 0) + 4, beatEnd('E5', 2) - 10, 1300, 240, 1600, 330);
 drift(at('E7B', 0) + 4, beatEnd('E7B', 0) - 10, 1100, 300, 1500, 420);
 drift(at('E9', 1) + 4, beatEnd('E9', 2) - 10, 1300, 220, 1600, 300);
 drift(at('F6', 1) + 4, beatEnd('F6', 3) - 10, 1100, 560, 1500, 820);
 drift(at('F10', 0) + 4, beatEnd('F10', 0) - 10, 1300, 560, 1600, 820);
-drift(at('G7', 0) + 4, beatEnd('G8', 2) - 10, 1100, 560, 1500, 820);
 drift(at('G9', 0) + 4, beatEnd('G9', 1) - 10, 1100, 560, 1500, 820);
 drift(at('G11', 2) + 4, beatEnd('G11', 2) - 10, 1300, 560, 1600, 820);
 drift(at('H1', 2) + 4, beatEnd('H1', 2) - 10, 1100, 560, 1500, 820);
-drift(at('H6', 2) + 4, beatEnd('H6', 2) - 10, 1880, 520, 1885, 760);
+drift(at('H6B', 1) + 4, beatEnd('H6B', 1) - 10, 1880, 520, 1885, 760);
 drift(at('H7', 2) + 4, beatEnd('H7', 2) - 10, 1300, 220, 1600, 300);
 drift(at('Z2', 1) + 4, beatEnd('Z2', 1) - 10, 1100, 560, 1500, 820);
 drift(at('E10', 0) + 4, beatEnd('E10', 0) - 10, 1300, 220, 1600, 300);
@@ -1506,7 +1562,12 @@ export const v03naScreenKey = (f: number) => screenKey(SPEC, f);
 // =====================================================================================================================
 export const V03NA: React.FC = () => {
   const f = useCurrentFrame();
-  return <LessonFrame spec={SPEC} scroll={SCROLL} f={f} />;
+  return (
+    <>
+      <LessonFrame spec={SPEC} scroll={SCROLL} f={f} />
+      {f < TITLE_OUT + 12 ? <TitleCard episode="Next.js series · Episode 3 · Part 1" title="What Crosses the Line" points={TITLE_POINTS} at={TITLE_AT} out={TITLE_OUT} /> : null}
+    </>
+  );
 };
 
 /** Frames for the G7 still check (one per kind of screen). */
@@ -1541,11 +1602,34 @@ export const V03NA_QA: [string, number][] = [
   ['28-F9-hydration', mid('F9', 1, 0.6)],
   ['29-F10-delete', keyHi + 4],
   ['30-G5-pricetag', mid('G5', 1, 0.95)],
-  ['31-G6-overlay', mid('G6', 2, 0.8)],
+  ['31-G6-overlay', mid('G6B', 0, 0.8)],
   ['32-G11-tax', mid('G11', 1, 0.9)],
   ['33-H3-dto', mid('H3', 2, 0.97)],
-  ['34-H6-none', mid('H6', 1, 0.8)],
+  ['34-H6-none', mid('H6B', 0, 0.8)],
   ['35-Z2-end', mid('Z2', 1, 0.5)],
+];
+
+/** Rework v3 stills (tools/v03n_stills.mjs V03NA <dir> with this list): the title card, every pause label, every diagram's
+ * first frame and a built state, the review card, the changed focus boxes (G6B) and the H6B answer. */
+export const V03NA_V3_STILLS: [string, number][] = [
+  ['v3-01-T0-title', TITLE_OUT - 6],
+  ['v3-02-A1-lead', at('A1', 0) + 30],
+  ...PAUSE_SPANS.map((sp, i): [string, number] => [`v3-p${String(i + 1).padStart(2, '0')}-${PAUSES[i].id}-pause`, sp.from + 30]),
+  ...PAUSES.map((p, i): [string, number] => [`v3-a${String(i + 1).padStart(2, '0')}-${p.next}-answer`, beatEnd(p.next, 0) - 6]),
+  ['v3-d1-D2-first', at('D2', 0) + 16],
+  ['v3-d1-D3-built', mid('D3', 2, 0.95)],
+  ['v3-d2-E5-first', at('E5', 0) + 16],
+  ['v3-d2-E5-built', mid('E5', 3, 0.5)],
+  ['v3-d3-G7-first', at('G7', 0) + 16],
+  ['v3-d3-G7-value', mid('G7', 1, 0.5)],
+  ['v3-d3-G7-fn', mid('G7', 3, 0.9)],
+  ['v3-d3-G8-first', at('G8', 0) + 16],
+  ['v3-d3-G8-built', mid('G8', 3, 0.5)],
+  ['v3-r1-R1-first', at('R1', 0) + 16],
+  ['v3-r2-R2-built', mid('R2', 1, 0.9)],
+  ['v3-f1-G6B-focus', mid('G6B', 0, 0.85)],
+  ['v3-f2-H6B-none', mid('H6B', 0, 0.85)],
+  ['v3-z1-Z1', at('Z1', 0) + 20],
 ];
 
 /** For tools/v03n_check-style audits (no render): every edit with the tab and mode shown while it happens. */

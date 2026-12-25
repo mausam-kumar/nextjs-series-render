@@ -58,11 +58,21 @@ import {
   typedPart,
 } from '../V02N/engine';
 import {QuickOpen} from '../V03N/extras';
-import {Donut, StreamTimeline} from './diagrams';
-import timingJson from './timing.json';
+import {TitleCard} from '../../codealong/TitleCard';
+import {Donut, ProviderTank, Recall, ShellLanes, StreamTimeline} from './diagrams';
+import realJson from './timing.json';
+import provJson from './timing.provisional.json';
 import * as F from './files.gen';
 
-const timing = timingJson as unknown as Timing;
+// Rework 2026-12-24 (lessons/V03NB/REWORK-PLAN.md): the voice-C script has new scene ids. Until its real voice exists, the
+// builder's old timing.json (voice A, old scene list; backed up in lessons/V03NB/backup-voiceA/) does not fit, so the
+// estimate from script_src.py is used. As soon as build_lesson_audio.py writes a timing.json with the same scene ids, it wins.
+const real = realJson as unknown as Timing;
+const provT = provJson as unknown as Timing;
+const sameIds = (a: Timing, b: Timing) => a.scenes.map((x) => x.id).join(',') === b.scenes.map((x) => x.id).join(',');
+const timing: Timing = !real.provisional && sameIds(real, provT) ? real : provT;
+export const V03NB_TIMING_SOURCE = timing === real ? 'timing.json (voice)' : 'timing.provisional.json (estimate)';
+export const V03NB_TIMING = timing;
 export const V03NB_TOTAL = timing.total;
 const {at, mid, beatEnd} = makeClock(timing);
 const M = (sc: string, b: number, o: number, h: number, c: number, n0: number, n1: number, e: number, chars: number) => menuAct(mid, sc, b, o, h, c, n0, n1, e, chars);
@@ -118,7 +128,8 @@ const WLIB = 'lib/waitlist.ts';
 // Layout: one mode at a time, changed only on a beat (the comment is the spoken reason; RETAKE-QUEUE where none)
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
-  [0, 'split'], // A1: React Meetup's page, as Part 1 left the project
+  [0, 'title'], // T0: the title card (owner rule 2026-12-23)
+  [at('A1', 0) - 12, 'split'], // A1: React Meetup's page, as Part 1 left the project (the card fades into it)
   [at('A2', 0), 'editor'], // "Here's where we left off" (RETAKE-QUEUE: "I'll switch to the full editor.")
   [mid('A2', 2, 0.3), 'editor+term'], // "open the terminal panel"
   [at('B1', 0), 'split'], // chapter 1 (RETAKE-QUEUE: "Back to the split view.")
@@ -126,6 +137,7 @@ const MODES: [number, Mode][] = [
   [at('B9', 0), 'split'], // "In the event page…" (RETAKE-QUEUE: "Back to the split view.")
   [at('B13', 0), 'diagram'], // "Let's picture why that works."
   [mid('B13', 3, 0.8), 'split'], // "Back to the code."
+  [at('C2', 0), 'diagram'], // C2: "Let's picture it." (the provider as a water tank)
   [at('C3', 0), 'editor'], // "In components, create…" (the tree; RETAKE-QUEUE: "I'll switch to the full editor.")
   [mid('C8', 2, 0.04), 'split'], // "Back to the split view. The Save buttons reset…" (the page)
   [at('C12', 0), 'editor'], // "create saved dash count" (the tree; RETAKE-QUEUE)
@@ -138,13 +150,15 @@ const MODES: [number, Mode][] = [
   [at('E6', 0), 'split'], // "In the event page…" (RETAKE-QUEUE: "Back to the split view.")
   [mid('E7', 0, 0.42), 'editor+term'], // "Open the terminal panel"
   [at('E8', 0), 'split'], // "Open React Meetup in the browser"
-  [mid('E8', 1, 0.5), 'editor+term'], // "and the terminal prints nothing"
+  [mid('E8B', 0, 0.72), 'editor+term'], // "And the terminal prints nothing"
   [at('E10', 0), 'editor'], // RETAKE-QUEUE: "I'll hide the terminal panel."
   [mid('E11', 0, 0.2), 'editor+term'], // "stop the production server, and run…"
   [at('E13', 0), 'split'], // "In the event page…" (RETAKE-QUEUE: "Back to the split view.")
+  [at('E10D', 0), 'diagram'], // E10D (pre-voice fix M1: after E13): "Let's picture it." (the prepared shell)
+  [mid('E10D', 2, 0.9), 'split'], // "Back to the code." (the split view E13 left)
   [at('E14', 0), 'editor+term'], // "Build and start again."
   [mid('E14', 1, 0.08), 'split'], // "Back in the browser"
-  [at('E14', 2), 'editor+term'], // "And the terminal now prints…"
+  [at('E14B', 1), 'editor+term'], // "And the terminal now prints…"
   [at('E15', 0), 'editor'], // RETAKE-QUEUE: "I'll hide the terminal panel."
   [at('E16', 0), 'editor+term'], // "Stop the server and build again."
   [mid('E17', 0, 0.45), 'split'], // "In the browser, reload the page"
@@ -152,9 +166,10 @@ const MODES: [number, Mode][] = [
   [at('F2', 0), 'editor'], // RETAKE-QUEUE: "I'll hide the terminal panel."
   [at('F4', 0), 'split'], // "In the event page…" (RETAKE-QUEUE: "Back to the split view.")
   [at('F7', 0), 'diagram'], // "Let's picture what the server sends."
-  [mid('F7', 2, 0.86), 'editor'], // "Back to the editor."
+  [mid('F7', 2, 0.86), 'editor'], // "Back to the code."
   [at('F8', 0) + 12, 'editor+term'], // "Open the terminal panel"
-  [at('Z1', 0), 'split'], // the recap (RETAKE-QUEUE: "Back to the split view.")
+  [at('R1', 0), 'diagram'], // R1: the review card ("Before we finish, three quick questions.")
+  [at('Z1', 0), 'split'], // the recap ("Back to the app." ends R1)
 ];
 
 // =====================================================================================================================
@@ -259,7 +274,7 @@ drawer.check(F.DRAWER_B8, 'the B8 drawer (as captured)');
 const b9Slug = mid('B9', 0, 0.08);
 A(slug, 'import { getEvent } from "@/lib/events";\n', 'import { ReserveDrawer } from "@/components/reserve-drawer";\n', mid('B9', 0, 0.14), mid('B9', 0, 0.52));
 A(slug, '      </details>\n', '      <ReserveDrawer slug={slug} />\n', mid('B9', 0, 0.58), mid('B9', 0, 0.86));
-const slugSave2 = SV(slug, mid('B9', 0, 0.93));
+const slugSave2 = SV(slug, mid('B9B', 0, 0.06));
 slug.check(F.PAGE_B9, 'the B9 event page (as captured)');
 // B10: the drawer's import line
 const b10Drawer = mid('B10', 1, 0.42);
@@ -351,7 +366,7 @@ focusLines(mid('C12', 3, 0.05), at('C13', 0), ln(header, '<SavedCount />'));
 const d3Slug = at('D3', 0) + 4;
 A(slug, 'import { TicketSummary } from "@/components/ticket-summary";\n', 'import { QRCodeCanvas } from "qrcode.react";\n', mid('D3', 0, 0.3), beatEnd('D3', 0) - 6);
 A(slug, '      </ReserveDrawer>\n', '      <QRCodeCanvas\n        value={`https://example.com/events/${slug}`}\n        className="mt-6"\n      />\n', mid('D3', 1, 0.2), beatEnd('D3', 1) - 6);
-const slugSave4 = SV(slug, mid('D3', 2, 0.04));
+const slugSave4 = SV(slug, mid('D3B', 0, 0.03));
 slug.check(F.PAGE_D3, 'the D3 event page (as captured)');
 // D5: qr-code.tsx (the wrapper)
 const mQr = M('D5', 0, 0.06, 0.14, 0.2, 0.24, 0.46, 0.5, 10);
@@ -413,9 +428,9 @@ const e6Seats = mid('E6', 1, 0.36);
 R(seats, inner(seats, '"react-meetup": 42', '42'), '41', mid('E6', 1, 0.44), mid('E6', 1, 0.5), mid('E6', 1, 0.58));
 const seatsSave2 = SV(seats, mid('E6', 1, 0.64));
 // E8: 41 → 40 (production)
-const e8Seats = mid('E8', 0, 0.42);
-R(seats, inner(seats, '"react-meetup": 41', '41'), '40', mid('E8', 0, 0.5), mid('E8', 0, 0.56), mid('E8', 0, 0.64));
-const seatsSave3 = SV(seats, mid('E8', 0, 0.7));
+const e8Seats = mid('E8', 0, 0.5);
+R(seats, inner(seats, '"react-meetup": 41', '41'), '40', mid('E8', 0, 0.62), mid('E8', 0, 0.68), mid('E8', 0, 0.76));
+const seatsSave3 = SV(seats, mid('E8', 0, 0.86));
 // E10: await io()
 const e10Ls = mid('E10', 0, 0.2);
 A(ls, 0, 'import { io } from "next/cache";\n', mid('E10', 1, 0.1), mid('E10', 1, 0.46));
@@ -439,11 +454,11 @@ focusLines(e13Ls + 8, e13Slug2 - 2, ln(ls, '<p className="h-6">'));
 const slugSave7 = SV(slug, mid('E13', 1, 0.88));
 slug.check(F.SLUG_PAGE_S11, 's11 event page');
 // E14: 40 → 39 → 38 (production)
-const e14Seats = mid('E14', 1, 0.12);
-R(seats, inner(seats, '"react-meetup": 40', '40'), '39', mid('E14', 1, 0.16), mid('E14', 1, 0.19), mid('E14', 1, 0.24));
-const seatsSave4 = SV(seats, mid('E14', 1, 0.27));
-R(seats, inner(seats, '"react-meetup": 39', '39'), '38', mid('E14', 1, 0.56), mid('E14', 1, 0.6), mid('E14', 1, 0.66));
-const seatsSave5 = SV(seats, mid('E14', 1, 0.7));
+const e14Seats = mid('E14', 1, 0.3);
+R(seats, inner(seats, '"react-meetup": 40', '40'), '39', mid('E14', 1, 0.48), mid('E14', 1, 0.54), mid('E14', 1, 0.64));
+const seatsSave4 = SV(seats, mid('E14', 1, 0.8));
+R(seats, inner(seats, '"react-meetup": 39', '39'), '38', mid('E14B', 0, 0.36), mid('E14B', 0, 0.41), mid('E14B', 0, 0.48));
+const seatsSave5 = SV(seats, mid('E14B', 0, 0.53));
 seats.check(F.SEATS_S11.replace('42', '38'), 's11 seats.json (with the voiced value 38)');
 // E15: the time, above io() (the mistake)
 const e15Ls = mid('E15', 0, 0.14);
@@ -492,7 +507,7 @@ A(slug, 'import { LiveSeats } from "./live-seats";\n', 'import { Waitlist } from
 A(slug, '        <LiveSeats slug={slug} />\n', '        <Waitlist slug={slug} />\n', mid('F4', 0, 0.48), mid('F4', 0, 0.78));
 const slugSave8 = SV(slug, mid('F4', 0, 0.9));
 slug.check(F.PAGE_F4, 'the F4 event page (as captured)');
-focusLines(mid('F4', 2, 0.05), at('F5', 0), ln(slug, '      <Suspense'), ln(slug, '      </Suspense>'));
+focusLines(mid('F4B', 1, 0.05), at('F5', 0), ln(slug, '      <Suspense'), ln(slug, '      </Suspense>'));
 // F5: Waitlist moves into its own Suspense (cut, type, paste, type)
 const WAIT_LINE = '        <Waitlist slug={slug} />\n';
 const f5Cut = mid('F5', 1, 0.12);
@@ -589,7 +604,7 @@ const sceneOf = (f: number) => {
 };
 /** Scenes whose first words save an edit the previous scene typed ("Save. Our error file…", D3[2] is in the same scene;
  * E11 "Save, stop the production server…"). */
-const VOICED_SAVES = ['E11'];
+const VOICED_SAVES = ['E11', 'B9B', 'D3B']; // rework: the save is the first word of a pause point's answer scene
 export const V03NB_SPILL: string[] = [];
 for (const d of Object.values(DOCS)) {
   for (const s of d.list) if (sceneOf(s.selectFrom ?? s.typeFrom) !== sceneOf(s.typeTo)) V03NB_SPILL.push(`${d.name} edit @${s.typeFrom} "${s.ins.slice(0, 24).replace(/\n/g, '⏎')}" ${sceneOf(s.typeFrom)}→${sceneOf(s.typeTo)}`);
@@ -642,7 +657,7 @@ const e7Enter = mid('E7', 0, 0.97);
 cmd(CHAIN, e7Stop + 3, e7Type.from, e7Type.to, e7Enter);
 buildRun(e7Enter, F.T_E7, at('E7', 1) + 40);
 // E11: ^C, up, Enter: ◐
-const e11Stop = mid('E11', 0, 0.42);
+const e11Stop = mid('E11', 0, 0.34);
 out(['^C'], e11Stop);
 const e11Up = mid('E11', 0, 0.66);
 const e11Enter = mid('E11', 0, 0.78);
@@ -661,7 +676,7 @@ const e14Enter = mid('E14', 0, 0.18);
 PANEL.pop(); // the empty prompt after E12 becomes this command
 cmd(CHAIN, Math.min(e12Enter + 64, beatEnd('E12', 1) + 16), e14Up, e14Up, e14Enter);
 buildRun(e14Enter, F.T_E14, mid('E14', 0, 0.6) + 20);
-const e14Reloads = [mid('E14', 1, 0.36), mid('E14', 1, 0.8)];
+const e14Reloads = [mid('E14B', 0, 0.06), mid('E14B', 0, 0.72)];
 out(['reading seats'], e14Reloads[0] + 6);
 out(['reading seats'], e14Reloads[1] + 6);
 // E16: ^C, up, Enter: the time above io() fails the build
@@ -679,15 +694,15 @@ cmd(CHAIN, Math.min(e16Enter + 64, at('E16', 1) - 4), e17Up, e17Up, e17Enter);
 buildRun(e17Enter, F.T_E17, mid('E17', 0, 0.44));
 const e17Reloads = [mid('E17', 0, 0.55), mid('E17', 0, 0.75), mid('E17', 0, 0.95)];
 // F1: ^C, npm run dev; the dev log of the F4/F5 reloads (real, with the URL-data insight)
-const f1Stop = mid('F1', 1, 0.3);
+const f1Stop = mid('F1', 1, 0.16); // pre-voice fix M2: "Press control C" now opens the beat
 out(['^C'], f1Stop);
-const f1Dev = typeSpan(mid('F1', 1, 0.42), 11, mid('F1', 1, 0.72));
-const f1Enter = mid('F1', 1, 0.78);
+const f1Dev = typeSpan(mid('F1', 1, 0.62), 11, mid('F1', 1, 0.84)); // "Then start the dev server again with N P M run dev."
+const f1Enter = mid('F1', 1, 0.88);
 cmd('npm run dev', f1Stop + 3, f1Dev.from, f1Dev.to, f1Enter);
 out(DEV_OUT(F.T_DEV_F1), f1Enter + 8);
 const DEV_F_TAIL = lines(F.T_DEV_F.slice(F.T_DEV_F.indexOf(' GET ')));
-const f4Reload = mid('F4', 1, 0.08);
-const f5Reload = mid('F5', 2, 0.06);
+const f4Reload = mid('F4B', 0, 0.08);
+const f5Reload = mid('F5B', 0, 0.06);
 out(DEV_F_TAIL, f4Reload + 10, f5Reload + 90);
 // terminal 2 (F8): curl -N
 const CURL = 'curl -N http://localhost:3000/events/react-meetup';
@@ -721,7 +736,7 @@ const PANEL_FOCUS: Span<string>[] = [
   {from: mid('E11', 1, 0.08), to: at('E11', 2), v: '=│ ├ ◐ /events/react-meetup'},
   {from: mid('E12', 2, 0.04), to: at('E12', 3), v: 'Next.js encountered uncached or runtime data during prerendering.'},
   {from: mid('E14', 0, 0.66), to: mid('E14', 1, 0.08), v: '=│ ├ ◐ /events/react-meetup'},
-  {from: mid('E14', 2, 0.08), to: at('E15', 0), v: '=reading seats'},
+  {from: mid('E14B', 1, 0.08), to: at('E15', 0), v: '=reading seats'},
   {from: mid('E16', 0, 0.75), to: at('E16', 1), v: 'encountered the unstable value `new Date()`'},
   {from: mid('F8', 2, 0.3), to: at('F9', 0), v: '$RC("B:1","S:1")'},
 ];
@@ -731,7 +746,7 @@ const PANEL_SCROLL: [number, number][] = [
   // E7: the reading-seats lines, then the route row (the start banner follows the build)
   [mid('E7', 1, 0.08), scrollTo(START_OUT, below(F.T_E7, '✓ Generating static pages'))],
   [mid('E7', 2, 0.02), scrollTo(START_OUT, below(F.T_E7, '○ /events/nextjs-workshop'))],
-  [mid('E8', 1, 0.45), 0],
+  [mid('E8B', 0, 0.7), 0],
   [mid('E11', 1, 0.04), scrollTo(START_OUT, below(F.T_E11, '◐ /events/nextjs-workshop'))],
   [mid('E12', 1, 0.3), 0],
   [mid('E12', 2, 0.02), scrollTo([''], below(F.T_E12, 'uncached or runtime data during prerendering'))],
@@ -768,14 +783,18 @@ const SHOTS: Shot[] = [[0, V('a1-meetup'), VIEW_640, S640]];
 const shot = (f: number, src: string | null, view: Rect = VIEW_640, size = S640) => SHOTS.push([f, src, view, size]);
 // B2: the details element (HMR after the save); open, close
 shot(slugSave1 + 15, V('b2-details-closed'));
-const b2Open = mid('B2', 2, 0.25);
-const b2Close = mid('B2', 2, 0.72);
+const b2Open = mid('B2B', 0, 0.12);
+const b2Close = mid('B2B', 0, 0.45);
 shot(b2Open + 3, V('b2-details-open'));
 shot(b2Close + 3, V('b2-details-closed'));
 // B9: the Build Error dialog opens by itself; B9[2] the dialog is scrolled to the client import trace
-shot(slugSave2 + 18, V('b9-overlay'), F640);
-const b9Scroll = mid('B9', 2, 0.1);
-shot(b9Scroll + 8, V('b9-trace'), F640);
+// pre-voice fix: the dev overlay is zoomed (about 1.5x the split-view scale) so its text is >= 18 px on the 1080p frame;
+// the views are measured on the captures (message CSS x 74-555, y 188-280; trace block x 75-560)
+const ZOOM_MSG: Rect = {x: 64, y: 150, w: 500, h: 560};
+const ZOOM_TRACE: Rect = {x: 68, y: 250, w: 500, h: 560}; // from "Import traces:" (CSS x 75) to the trace lines' end (x 560)
+shot(slugSave2 + 18, V('b9-overlay'), ZOOM_MSG);
+const b9Scroll = mid('B9B', 1, 0.1);
+shot(b9Scroll + 8, V('b9-trace'), ZOOM_TRACE);
 // B11: the drawer takes children: the build error clears by itself (real capture)
 shot(drawerSave2 + 18, V('b11-after-drawer-save'), F640);
 // B12: save (no change), reload, Reserve a seat, Add a seat
@@ -806,18 +825,18 @@ shot(headerSave + 18, V('c13-events'));
 const c13Save = [mid('C13', 0, 0.3), mid('C13', 0, 0.62)];
 shot(c13Save[0] + 3, V('c13-saved-1'));
 shot(c13Save[1] + 3, V('c13-saved-2'));
-const c13Meetup = mid('C13', 1, 0.22);
+const c13Meetup = mid('C13B', 0, 0.1);
 setUrl(c13Meetup + 4, MEETUP_URL);
 shot(c13Meetup + 8, V('c13-event-page'));
-const c13Reload = mid('C13', 2, 0.2);
+const c13Reload = mid('C13C', 0, 0.05);
 shot(c13Reload + 2, null);
 shot(c13Reload + 10, V('c13-after-reload'));
 // D2: the dev server restarts (the page looks the same)
 shot(at('D3', 0), V('d2-after-restart'));
 // D3: the error file's box and the red issue badge (no dialog by itself); the badge clicked: the dialog
 shot(slugSave4 + 20, V('d3-error'), F640);
-const d3Badge = mid('D3', 2, 0.55);
-shot(d3Badge + 6, V('d3-badge-open'), F640);
+const d3Badge = mid('D3B', 0, 0.62);
+shot(d3Badge + 6, V('d3-badge-open'), ZOOM_MSG);
 // D6: the wrapper saved (the error box stays until a reload), reload: the QR code
 shot(slugSave5 + 18, V('d6-after-save'), F640);
 const d6Reload = mid('D6', 1, 0.08);
@@ -832,7 +851,7 @@ shot(e6Reload + 10, V('e6-41'));
 const e8Load = mid('E8', 0, 0.2);
 shot(e8Load + 2, null);
 shot(e8Load + 10, V('e8-prod-still-41'));
-const e8Reload = [mid('E8', 0, 0.85), mid('E8', 1, 0.2)];
+const e8Reload = [mid('E8B', 0, 0.06), mid('E8B', 0, 0.4)];
 for (const r of e8Reload) {
   shot(r + 2, null);
   shot(r + 10, V('e8-prod-still-41'));
@@ -863,16 +882,19 @@ shot(z1Open + 3, V('z1-drawer-open'));
 URLS.sort((a, b) => a.at - b.at);
 SHOTS.sort((a, b) => a[0] - b[0]);
 
-const BROWSER_FOCUS: Span<Rect>[] = [
-  {from: mid('B9', 1, 0.08), to: at('B9', 2), v: {x: 66, y: 184, w: 512, h: 100}}, // the dialog's message
-  {from: b9Scroll + 14, to: at('B10', 0), v: {x: 100, y: 464, w: 470, h: 52}}, // lib/events.ts ← ticket-summary ← reserve-drawer
+const BROWSER_FOCUS: Span<Rect & {pad?: number}>[] = [
+  {from: mid('B9B', 0, 0.42), to: at('B9B', 1), v: {x: 70, y: 186, w: 490, h: 98}}, // the dialog's message (inside the zoomed view)
+  {from: b9Scroll + 14, to: at('B10', 0), v: {x: 102, y: 464, w: 460, h: 48}}, // lib/events.ts ← ticket-summary ← reserve-drawer
   {from: b12Open + 12, to: b12Add - 4, v: {x: 40, y: 510, w: 230, h: 54}}, // Ticket / Venue
   {from: c13Save[1] + 12, to: at('C13', 1), v: COUNT_BOX},
-  {from: c13Meetup + 16, to: at('C13', 2), v: COUNT_BOX},
+  {from: c13Meetup + 16, to: at('C13B', 1), v: COUNT_BOX},
   {from: c13Reload + 16, to: at('D1', 0), v: COUNT_BOX},
-  {from: d3Badge + 14, to: at('D4', 0), v: {x: 66, y: 180, w: 506, h: 100}}, // useRef only works in Client Components…
+  {from: d3Badge + 14, to: at('D4', 0), v: {x: 70, y: 182, w: 490, h: 98}}, // useRef only works in Client Components…
   {from: d6Reload + 18, to: at('D6', 2), v: {x: 26, y: 441, w: 140, h: 140}}, // the QR code
-  {from: mid('E6', 2, 0.06), to: at('E7', 0), v: {x: 26, y: 287, w: 150, h: 22}}, // Live: 41 seats left
+  {from: mid('E6', 2, 0.06), to: at('E7', 0), v: {x: 26, y: 293, w: 150, h: 10, pad: 4}}, // Live: 41 seats left
+  // rework: the pause-point answers on the production page (the same line, same capture layout)
+  {from: e8Reload[0] + 16, to: mid('E8B', 0, 0.7), v: {x: 26, y: 293, w: 150, h: 10, pad: 4}}, // still 41 after the file says 40
+  {from: e14Reloads[0] + 16, to: mid('E14B', 0, 0.34), v: {x: 26, y: 293, w: 150, h: 10, pad: 4}}, // 39: fresh per visit
 ];
 BROWSER_FOCUS.sort((a, b) => a.from - b.from);
 const tabTitle = () => 'Event Desk';
@@ -880,8 +902,26 @@ const tabTitle = () => 'Event Desk';
 // =====================================================================================================================
 // The one label
 // =====================================================================================================================
+// Pause points (owner rule 2026-12-23): the label appears at the START of the "Pause the video" beat, which comes only
+// after the question beat has ended (sents from the timing), and stays until the answer scene starts. It wins over every
+// other label (it comes first in LABELS). The list is script.json's "pauses" (scene, pause beat, answer scene).
+export const PAUSE_LABEL = '⏸  Pause and think';
+export const PAUSES: {id: string; beat: number; next: string}[] = [
+  {id: 'B2', beat: 3, next: 'B2B'},
+  {id: 'B9', beat: 2, next: 'B9B'},
+  {id: 'C13', beat: 2, next: 'C13B'},
+  {id: 'C13B', beat: 2, next: 'C13C'},
+  {id: 'D3', beat: 3, next: 'D3B'},
+  {id: 'E8', beat: 2, next: 'E8B'},
+  {id: 'E14', beat: 3, next: 'E14B'},
+  {id: 'E15', beat: 3, next: 'E16'},
+  {id: 'F4', beat: 2, next: 'F4B'},
+  {id: 'F5', beat: 3, next: 'F5B'},
+];
+export const PAUSE_SPANS: Span<string>[] = PAUSES.map((p) => ({from: at(p.id, p.beat), to: at(p.next, 0), v: PAUSE_LABEL}));
 const LABELS: Span<string>[] = [
-  {from: 8, to: at('A1', 1), v: 'Part 2 · Composition, the prepared shell and streaming'},
+  ...PAUSE_SPANS,
+  {from: at('A1', 0), to: at('A1', 1), v: 'Part 2 · Composition, prepared shells and streaming'},
   {from: mid('A2', 2, 0.22), to: mid('A2', 2, 0.48), v: 'Ctrl + `'},
   {from: at('B1', 0), to: at('B1', 1), v: 'Chapter 1 · Server content inside a client part'},
   {from: mid('B12', 1, 0.3), to: beatEnd('B12', 1) - 4, v: '⌘ R   /   Ctrl + R'},
@@ -904,7 +944,7 @@ const LABELS: Span<string>[] = [
 const DONUT = {
   show: at('B13', 0) - 4,
   hide: mid('B13', 3, 0.8) - 2,
-  page: mid('B13', 0, 0.12),
+  page: at('B13', 0), // fix (review v2 M1 pattern): the page box is there from the first frame
   arrow: mid('B13', 1, 0.12),
   slide: mid('B13', 1, 0.55),
   donut: mid('B13', 2, 0.15),
@@ -914,13 +954,20 @@ const DONUT = {
 const STREAM = {
   show: at('F7', 0) - 4,
   hide: mid('F7', 2, 0.86) - 2,
-  shell: mid('F7', 0, 0.3),
+  shell: at('F7', 0), // the time line and the shell from the first frame
   seats: mid('F7', 1, 0.1),
   seatsDrop: mid('F7', 1, 0.45),
   waitlist: mid('F7', 2, 0.12),
   waitlistDrop: mid('F7', 2, 0.3),
   end: mid('F7', 2, 0.55),
 };
+
+const TANK = {show: at('C2', 0), hide: beatEnd('C2', 3) - 6, provider: mid('C2', 0, 0.3), tank: mid('C2', 1, 0.2), count: mid('C2', 2, 0.35), buttons: mid('C2', 2, 0.65), client: mid('C2', 3, 0.3)};
+const SHELL = {show: at('E10D', 0), hide: mid('E10D', 2, 0.9), rows: mid('E10D', 0, 0.45), hole: mid('E10D', 1, 0.12), label: mid('E10D', 1, 0.6), copy: mid('E10D', 2, 0.15), fill: mid('E10D', 2, 0.5)};
+const RECALL = {show: at('R1', 0), hide: beatEnd('R1', 5) - 6, at: [0, 1, 2, 3, 4, 5].map((b) => at('R1', b) + (b === 0 ? 0 : 4))};
+const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
+const TITLE_OUT = at('A1', 0) - 12;
+const TITLE_CARD = {episode: 'Next.js series · Episode 3 · Part 2', title: 'Composition, Prepared Shells and Streaming', points: ['Server content inside client parts', 'Context and package components', 'Prepared shells and streaming']};
 
 // =====================================================================================================================
 // The spec (two: the second terminal exists only from its "+" to its bin)
@@ -959,7 +1006,11 @@ const SPEC: LessonSpec = {
     const two = f >= f8Plus + 2 && f < f9Bin + 2 && L.mode === 'editor+term';
     return (
       <>
+        {f < TITLE_OUT + 12 ? <TitleCard {...TITLE_CARD} at={TITLE_AT} out={TITLE_OUT} /> : null}
         <Donut f={f} s={DONUT} />
+        <ProviderTank f={f} s={TANK} />
+        <ShellLanes f={f} s={SHELL} />
+        <Recall f={f} s={RECALL} />
         <StreamTimeline f={f} s={STREAM} />
         {q ? <QuickOpen x={ed.x + (ed.w - 720) / 2} y={ed.y + 54} w={720} typed={typedPart(q.typed, q.type, f)} result={f >= q.type.to ? {name: q.name, dir: q.dir} : null} opacity={Math.min(1, (f - q.open) / 4)} /> : null}
         {f >= mLoadDel.click && f < loadGone ? <ConfirmDialog text="Are you sure you want to delete 'loading.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= loadHi} opacity={Math.min(1, (f - mLoadDel.click) / 5)} /> : null}
@@ -974,6 +1025,10 @@ const SPEC: LessonSpec = {
       f >= mLoadDel.click && f < loadGone ? 'dialog' : '',
       f >= DONUT.show && f < DONUT.hide + 15 ? `donut:${[DONUT.page, DONUT.arrow, DONUT.slide, DONUT.donut, ...DONUT.blink].filter((t) => t <= f).length}:${Math.floor(f / 8)}` : '',
       f >= STREAM.show && f < STREAM.hide + 15 ? `stream:${Math.floor(f / 8)}` : '',
+      f < TITLE_OUT + 12 ? 'title' + TITLE_AT.filter((x) => f >= x).length : '',
+      f >= TANK.show && f < TANK.hide + 15 ? 'tank' + [TANK.provider, TANK.tank, TANK.count, TANK.buttons, TANK.client].filter((x) => f >= x).length : '',
+      f >= SHELL.show && f < SHELL.hide + 15 ? 'shell' + [SHELL.rows, SHELL.hole, SHELL.label, SHELL.copy, SHELL.fill].filter((x) => f >= x).length : '',
+      f >= RECALL.show && f < RECALL.hide + 15 ? 'recall' + RECALL.at.filter((x) => f >= x).length : '',
     ].join('/');
   },
 };
@@ -1021,7 +1076,7 @@ const PARK = {x: 1890, y: 700}; // the browser's right edge (off the page text)
 
 const POINTER: PointerMove[] = [
   // A1: over the page
-  {at: 6, x: 1700, y: 940, dur: 1},
+  {at: at('A1', 0) + 6, x: 1700, y: 940, dur: 1}, // nothing before: the title card has no pointer
   rest(at('A1', 0) + 20, 1560, 640, 160),
   rest(at('A1', 1) + 4, sp(VIEW_640, {x: 400, y: 300}).x, sp(VIEW_640, {x: 400, y: 300}).y, 110),
   rest(mid('A1', 1, 0.6), sp(VIEW_640, RESERVE).x + 260, sp(VIEW_640, RESERVE).y + 40, 90),
@@ -1038,7 +1093,7 @@ const POINTER: PointerMove[] = [
   rest(mid('B1', 1, 0.3), sp(VIEW_640, {x: 260, y: 236}).x, sp(VIEW_640, {x: 260, y: 236}).y, 40),
   hide(at('B2', 0)),
   // B2: Refund policy: open, close
-  appear(at('B2', 2), PARK.x, PARK.y),
+  appear(at('B2B', 0), PARK.x, PARK.y),
   ...click(b2Open, sp(VIEW_640, SUMMARY_PT), 26),
   rest(b2Open + 8, PARK.x, PARK.y, 20),
   ...click(b2Close, sp(VIEW_640, SUMMARY_PT), 24),
@@ -1174,7 +1229,7 @@ const POINTER: PointerMove[] = [
   rest(e8Reload[0] + 10, PARK.x, PARK.y),
   reloadAt(e8Reload[1], 16),
   rest(e8Reload[1] + 10, PARK.x, PARK.y),
-  hide(mid('E8', 1, 0.48)),
+  hide(mid('E8B', 0, 0.68)),
   // E10: the live-seats.tsx tab
   appear(at('E10', 0) + 2, 700, 500),
   ...tabClick(e10Ls, LS),
@@ -1194,16 +1249,16 @@ const POINTER: PointerMove[] = [
   rest(e13Ls + 14, 1040, 880),
   ...tabClick(e13Slug2, SLUG),
   rest(e13Slug2 + 14, 1040, 880),
-  hide(at('E14', 0)),
+  hide(at('E10D', 0)),
   // E14: the seats.json tab; reload; reload
   appear(mid('E14', 1, 0.08) + 2, 700, 500),
   ...tabClick(e14Seats, SEATS),
   rest(e14Seats + 10, 1040, 880),
   reloadAt(e14Reloads[0], 18),
-  rest(e14Reloads[0] + 10, 1040, 880),
+  rest(e14Reloads[0] + 10, 1040, 880, 10),
   reloadAt(e14Reloads[1], 18),
   rest(e14Reloads[1] + 10, PARK.x, PARK.y),
-  hide(at('E14', 2)),
+  hide(at('E14B', 1)),
   // E15: the live-seats tab
   appear(at('E15', 0) + 2, 700, 500),
   ...tabClick(e15Ls, LS),
@@ -1234,9 +1289,9 @@ const POINTER: PointerMove[] = [
   rest(f4Slug + 14, 1040, 880),
   reloadAt(f4Reload),
   rest(f4Reload + 10, PARK.x, PARK.y),
-  hide(at('F4', 2)),
+  hide(at('F4B', 1)),
   // F5: reload
-  appear(mid('F5', 1, 0.95), PARK.x, PARK.y),
+  appear(at('F5B', 0), PARK.x, PARK.y),
   reloadAt(f5Reload, 18),
   rest(f5Reload + 10, PARK.x, PARK.y),
   hide(at('F6', 0) + 20),
@@ -1248,7 +1303,7 @@ const POINTER: PointerMove[] = [
   appear(mid('F9', 2, 0.05), 1500, 600),
   ...click(f9Bin, {x: BIN.x + 6, y: BIN.y + 6}, 30),
   rest(f9Bin + 12, 1700, 960),
-  hide(at('Z1', 0)),
+  hide(at('R1', 0)),
   // Z1: Reserve a seat; the live line; the waitlist line
   appear(at('Z1', 0) + 6, PARK.x, PARK.y),
   ...click(z1Open, sp(VIEW_640, RESERVE_S12), 30),
@@ -1273,13 +1328,12 @@ drift(at('B3', 0) + 24, beatEnd('B3', 1) - 10, 1880, 520, 1885, 760);
 drift(at('B10', 0) + 4, mid('B10', 1, 0.3), 1880, 520, 1885, 760);
 drift(at('B14', 1) + 4, beatEnd('B14', 1) - 10, 1880, 520, 1885, 760);
 drift(at('B15', 0) + 4, beatEnd('B15', 0) - 10, 1880, 520, 1885, 760);
-drift(at('C2', 0) + 34, beatEnd('C2', 2) - 10, 1880, 520, 1885, 760);
 drift(at('C9', 0) + 4, beatEnd('C9', 1) - 10, 1880, 520, 1885, 760);
 drift(at('D1', 1) + 4, beatEnd('D1', 2) - 10, 1880, 520, 1885, 760);
 drift(at('D4', 0) + 34, beatEnd('D4', 2) - 10, 1880, 520, 1885, 760);
 drift(at('D7', 0) + 4, beatEnd('D7', 1) - 10, 1880, 520, 1885, 760);
 drift(at('E1', 0) + 4, beatEnd('E1', 1) - 10, 1880, 520, 1885, 760);
-drift(at('E8', 2) + 4, beatEnd('E9', 2) - 10, 1550, 220, 1800, 300);
+drift(at('E8B', 1) + 4, beatEnd('E9', 2) - 10, 1550, 220, 1800, 300);
 drift(at('E16', 1) + 4, beatEnd('E16', 1) - 10, 1550, 220, 1800, 300);
 drift(at('E17', 1) + 4, beatEnd('E17', 1) - 10, 1880, 520, 1885, 760);
 drift(at('F1', 2) + 4, beatEnd('F1', 3) - 10, 1550, 220, 1800, 300);
@@ -1307,50 +1361,45 @@ export const V03NB: React.FC = () => {
   return <LessonFrame spec={specAt(f)} scroll={SCROLL} f={f} />;
 };
 
-/** Frames for the G7 still check (one per kind of screen). */
+/** Frames for the still check (rework v3, 2026-12-24): the title card, every pause label (and its answer), every diagram's
+ * first frame and its built state, the review card, the moved answer beats and their focus boxes. */
 export const V03NB_QA: [string, number][] = [
-  ['01-A1-start', 60],
-  ['02-A2-dev', mid('A2', 2, 0.97)],
-  ['03-B2-details', mid('B2', 2, 0.5)],
-  ['03b-B2-between', b2Open + 40],
-  ['04-B6-drawer', mid('B6', 3, 0.5)],
-  ['05-B9-dialog', mid('B9', 1, 0.6)],
-  ['06-B9-trace', mid('B9', 2, 0.7)],
-  ['07-B11-children', mid('B11', 2, 0.97)],
-  ['08-B12-drawer', mid('B12', 2, 0.5)],
-  ['09-B13-donut', mid('B13', 2, 0.8)],
-  ['10-C1-saved', mid('C1', 1, 0.9)],
-  ['11-C5-toggle', mid('C5', 1, 0.7)],
-  ['12-C8-quickopen', mid('C8', 0, 0.9)],
-  ['13-C8-reset', mid('C8', 2, 0.7)],
-  ['14-C12-header', mid('C12', 3, 0.5)],
-  ['15-C13-two', mid('C13', 1, 0.8)],
-  ['16-D2-npm', mid('D2', 0, 0.97)],
-  ['17-D3-badge', mid('D3', 2, 0.9)],
-  ['18-D6-qr', mid('D6', 1, 0.8)],
-  ['19-E2-tree', mid('E2', 2, 0.95)],
-  ['20-E6-41', mid('E6', 2, 0.5)],
-  ['21-E7-reading', mid('E7', 1, 0.7)],
-  ['22-E7-route', mid('E7', 2, 0.6)],
-  ['23-E8-panel', mid('E8', 1, 0.9)],
-  ['24-E11-loading', mid('E11', 2, 0.8)],
-  ['25-E12-delete', loadHi + 4],
-  ['26-E12-error', mid('E12', 2, 0.6)],
-  ['27-E13-suspense', mid('E13', 1, 0.2)],
-  ['28b-E14-route', mid('E14', 0, 0.8)],
-  ['28c-E14-seats', mid('E14', 1, 0.3)],
-  ['28-E14-reading', mid('E14', 2, 0.6)],
-  ['29-E16-error', mid('E16', 0, 0.9)],
-  ['30-E16-move', mid('E16', 2, 0.9)],
-  ['30b-E16-cut', e16Cut - 3],
-  ['30c-E16-paste', e16Paste + 3],
-  ['31-E17-time', mid('E17', 0, 0.98)],
-  ['32-F4-loading', f4Reload + 40],
-  ['33-F5-loading', f5Reload + 40],
-  ['34-F7-stream', mid('F7', 2, 0.7)],
-  ['35-F8-curl', mid('F8', 2, 0.6)],
-  ['36-F9-bin', f9Bin - 6],
-  ['37-Z1-end', mid('Z1', 1, 0.8)],
+  ['01-T0-card-start', at('T0', 0) + 20],
+  ['02-T0-card-3points', at('T0', 3) + 40],
+  ['03-A1-split', at('A1', 0) + 30],
+  ...PAUSE_SPANS.map((p, i): [string, number] => [`p${String(i + 1).padStart(2, '0')}-${PAUSES[i].id}-pause`, p.from + 20]),
+  ['a01-B2B-open', b2Open + 30],
+  ['a02-B9B-dialog', mid('B9B', 0, 0.8)],
+  ['a02b-B9B-trace', mid('B9B', 1, 0.7)],
+  ['a03-C13B-still2', mid('C13B', 0, 0.8)],
+  ['a04-C13C-zero', mid('C13C', 0, 0.6)],
+  ['a05-D3B-badge', mid('D3B', 0, 0.9)],
+  ['a06-E8B-41', mid('E8B', 0, 0.3)],
+  ['a06b-E8B-panel', mid('E8B', 1, 0.5)],
+  ['a07-E14-39save', mid('E14', 1, 0.95)],
+  ['a07b-E14B-39', mid('E14B', 0, 0.3)],
+  ['a07c-E14B-reading', mid('E14B', 1, 0.6)],
+  ['a08-E16-error', mid('E16', 0, 0.9)],
+  ['a09-F4B-loading', f4Reload + 40],
+  ['a09b-F4B-both', f4Reload + 120],
+  ['a10-F5B-loading', f5Reload + 40],
+  ['d01-B13-first', DONUT.show + 16],
+  ['d01b-B13-built', mid('B13', 2, 0.8)],
+  ['d02-C2-first', TANK.show + 16],
+  ['d02b-C2-built', mid('C2', 3, 0.7)],
+  ['d03-E10D-first', SHELL.show + 16],
+  ['d03b-E10D-built', mid('E10D', 2, 0.8)],
+  ['d04-F7-first', STREAM.show + 16],
+  ['d04b-F7-built', mid('F7', 2, 0.7)],
+  ['r01-R1-first', RECALL.show + 16],
+  ['r01b-R1-all', mid('R1', 5, 0.8)],
+  ['z01-Z1', mid('Z1', 0, 0.5)],
+  // pre-voice fixes
+  ['f01-A2-editor', at('A2', 0) + 60],
+  ['f02-E10D-hole', mid('E10D', 1, 0.8)],
+  ['f03-F1-ctrlc', mid('F1', 1, 0.45)],
+  ['f04-F1-dev', mid('F1', 1, 0.97)],
+  ['f05-E6-box', mid('E6', 2, 0.5)],
 ];
 
 /** For tools/v03n_check-style audits (no render): every edit with the tab and mode shown while it happens. */

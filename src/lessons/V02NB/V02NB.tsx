@@ -4,9 +4,11 @@
  * on the shared episode-2 engine (../V02N/engine.tsx) plus the episode-2 screen pieces in ../V02N/extras.tsx
  * (DevTools Network panel from real recorded rows, Chrome's link menu, the private window, the history plates).
  *
- * Timing: ./timing.json (the shape build_lesson_audio.py writes). Until the voice exists it is the ESTIMATE from
- * lessons/V02NB/timing.provisional.json; every action is placed on a beat (at / mid / beatEnd), so the real timing moves
- * everything. Audio: add <Audio src={staticFile('lessons/V02NB/voice.wav')} /> once the voice exists.
+ * REWORK 2026-12-24 (voice C, the V01N v3 standard; lessons/V02NB/REWORK-PLAN.md): title card T0, 10 pause points
+ * (PAUSES), three new diagrams (./Diagrams.tsx: A7D, B4D, D3D) besides D20, the review card R1, the E14B build proof.
+ * Timing: ./timing.provisional.json (the voice-C estimate from lessons/V02NB/script_src.py) until a real timing.json with
+ * the same scene ids exists; the voice-A timing.json (old scene list) stays untouched (backup in lessons/V02NB/backup-voiceA/).
+ * Every action is placed on a beat (at / mid / beatEnd), so the real timing moves everything.
  *
  * Facts: code = the end of V02NA + the real V02NB step files (files.gen.ts from lessons/V02NB/make_files.py; every doc's
  * edits are checked to end on its step file); terminal text = real 16.5.2 output (lessons/V02NB/captures/*.txt);
@@ -16,7 +18,7 @@
  */
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
-import {Mode, PointerMove, Rect, Span, Squiggle, TermStep, layoutAt, makeClock} from '../../codealong';
+import {Mode, PointerMove, Rect, Span, Squiggle, TermStep, TitleCard, layoutAt, makeClock} from '../../codealong';
 import type {Timing} from '../../codealong';
 import {
   BR_FULL,
@@ -58,10 +60,19 @@ import {
   urlEnd,
 } from '../V02N/engine';
 import {ChromeLinkMenu, DevToolsNetwork, IncognitoWindow, NetRow, PlatesDiagram, PlateEvent, devClearBtn} from '../V02N/extras';
-import timingJson from './timing.json';
+import realJson from './timing.json';
+import provJson from './timing.provisional.json';
 import * as F from './files.gen';
+import {LinkVsAnchorDiagram, PartialPrefetchDiagram, ReviewCard, SearchParamsDiagram} from './Diagrams';
 
-const timing = timingJson as unknown as Timing;
+// Rework 2026-12-24: the voice-C script has new scene ids. Until its real voice exists, the builder's voice-A timing.json
+// (old scene list) does not fit, so the estimate from script_src.py is used. A timing.json with the same scene ids wins.
+const real = realJson as unknown as Timing;
+const prov = provJson as unknown as Timing;
+const sameIds = (a: Timing, b: Timing) => a.scenes.map((x) => x.id).join(',') === b.scenes.map((x) => x.id).join(',');
+const timing: Timing = !real.provisional && sameIds(real, prov) ? real : prov;
+export const V02NB_TIMING_SOURCE = timing === real ? 'timing.json (voice)' : 'timing.provisional.json (estimate)';
+export const V02NB_TIMING = timing;
 export const V02NB_TOTAL = timing.total;
 const {at, mid, beatEnd} = makeClock(timing);
 const M = (sc: string, b: number, o: number, h: number, c: number, n0: number, n1: number, e: number, chars: number) => menuAct(mid, sc, b, o, h, c, n0, n1, e, chars);
@@ -121,23 +132,28 @@ const TRAIL = 'components/help-trail.tsx';
 // Layout: one mode at a time, changed only on a beat (the comment is the spoken reason)
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
-  [0, 'split'], // A1: exactly as part 1 ended
+  [0, 'title'], // T0: the title card (owner rule 2026-12-23)
+  [at('A1', 0), 'split'], // A1: exactly as part 1 ended
   [mid('A4', 0, 0.6), 'browser'], // "I'll show the browser full screen to make room"
   [at('A6', 0), 'split'], // "Back in the split view"
+  [at('A7D', 0), 'diagram'], // "Let's picture it" (normal link vs Link)
+  [at('A7', 0), 'split'], // "Back to the code"
   [at('B1', 1), 'editor+term'], // "So in the first terminal…"
   [at('B2', 0), 'browser'], // "In the browser, with the network tab open…"
-  [at('B4', 0) + 10, 'editor'], // "I'll switch to the editor, to the card's Link"
+  [at('B4D', 0), 'diagram'], // "Let's picture it" (partial prefetching)
+  [at('B4', 0), 'editor'], // "I'll switch to the editor, to the card's Link"
   [at('B7', 0), 'editor+term'], // "In the terminal, stop the production server"
   [at('C1', 0), 'split'], // chapter 3 starts beside the browser (the panel closes: "close the developer tools now" ends B7)
   [mid('C1', 2, 0.25), 'editor'], // "I'll switch to the full editor"
   [at('C5', 0), 'split'], // "Now the site header, beside the browser"
-  [mid('D3', 2, 0.6), 'editor'], // "I'll switch to the full editor"
+  [at('D3D', 0), 'diagram'], // "Let's picture it" (the address and its search params)
+  [at('D3', 0), 'editor'], // "Back to the code": a new file, so the full editor with the tree
   [at('D7', 0), 'split'], // "In the events page…" (the result shows in the browser)
   [at('D8', 0) + 30, 'editor+term'], // "Open the terminal panel"
   [at('D9', 0), 'split'], // "We'll stream again" (edit + save beside the browser)
   [at('D9', 1), 'editor+term'], // "Build again in the second terminal"
   [mid('D9', 2, 0.15), 'split'], // the panel closes once the build is read
-  [at('D14', 2), 'editor+term'], // "Build once more"
+  [at('D14B', 2), 'editor+term'], // "Build once more"
   [at('D15', 0), 'split'], // "A word on search engines" (the address bar)
   [mid('D16', 0, 0.12), 'editor'], // a new file: the tree is needed
   [at('D19', 0), 'split'], // "In the browser…"
@@ -150,7 +166,9 @@ const MODES: [number, Mode][] = [
   [at('E11', 0), 'split'], // "In the split view…"
   [mid('E12', 0, 0.06), 'editor'], // a new file: the tree is needed
   [at('E14', 0), 'split'], // the result shows in the browser
-  [at('E15', 0) + 10, 'editor'], // "I'll switch to the full editor, to see the tree"
+  [at('E14B', 0), 'editor+term'], // "Open the terminal panel, and build again"
+  [mid('E14B', 2, 0.8), 'editor'], // "I'll hide the terminal panel" (E15 points at the tree)
+  [at('R1', 0), 'diagram'], // the review card
   [at('Z1', 0), 'split'], // the recap clicks
 ];
 
@@ -233,7 +251,7 @@ focusLines(mid('A2', 0, 0.4), at('A2', 1), ln(tabsDoc, '        <Link'));
   R(tabsDoc, [p2, 4], 'a', mid('A2', 1, 0.74), mid('A2', 1, 0.8), mid('A2', 1, 0.86));
 }
 const a2Save = SV(tabsDoc, mid('A2', 2, 0.12));
-// A6: back to Link
+// A6: back to Link (A6B: the answer to the second pause point)
 {
   const p1 = tabsDoc.find('        <a\n') + 9;
   R(tabsDoc, [p1, 1], 'Link', mid('A6', 0, 0.42), mid('A6', 0, 0.48), mid('A6', 0, 0.56));
@@ -244,9 +262,9 @@ const a6Save = SV(tabsDoc, mid('A6', 0, 0.86));
 tabsDoc.check(F.TABS, 's14 event-tabs (after the anchor test)');
 
 // ---------- Chapter 2: prefetch / scroll options on the card's Link (test edits, undone)
-const b4Card = mid('B4', 0, 0.12);
+const b4Card = mid('B4', 0, 0.3);
 const LINK_LINE = '<Link href={`/events/${event.slug}`}>';
-focusLines(mid('B4', 0, 0.2), at('B5', 0), ln(card, LINK_LINE));
+focusLines(mid('B4', 0, 0.55), at('B5', 0), ln(card, LINK_LINE));
 A(card, '<Link href={`/events/${event.slug}`}', ' prefetch={false}', mid('B5', 0, 0.55), mid('B5', 0, 0.95));
 R(card, 'prefetch={false}', 'scroll={false}', mid('B6', 0, 0.55), mid('B6', 0, 0.62), mid('B6', 0, 0.9));
 const b6Undo = mid('B6', 1, 0.72);
@@ -301,16 +319,14 @@ focusLines(at('C8', 0), at('C8', 1), ln(hdr, '      <Suspense'));
 // C9: delete "use client", save, put it back
 const c9Nav = mid('C9', 0, 0.3);
 DEL(nav, '"use client";\n\n', mid('C9', 0, 0.5), mid('C9', 0, 0.66), mid('C9', 0, 0.72));
-const navSaveBroken = SV(nav, mid('C9', 0, 0.86));
-A(nav, 0, '"use client";\n\n', mid('C9', 1, 0.55), mid('C9', 1, 0.8));
-const navSaveFixed = SV(nav, mid('C9', 1, 0.88));
+const navSaveBroken = SV(nav, mid('C9B', 0, 0.04));
+A(nav, 0, '"use client";\n\n', mid('C9B', 1, 0.5), mid('C9B', 1, 0.78));
+const navSaveFixed = SV(nav, mid('C9B', 1, 0.88));
 nav.check(F.NAV_LINK_S15, 's15 nav-link (after C9)');
 
 // ---------- Chapter 4: filters in the address
 const d2Evp = mid('D2', 2, 0.2);
-focusLines(mid('D2', 2, 0.3), at('D3', 1), ln(evp, 'export default function EventsPage()'));
-const d3Nav = mid('D3', 1, 0.1);
-focusLines(mid('D3', 1, 0.2), at('D3', 2), ln(nav, 'usePathname();'));
+focusLines(mid('D2', 2, 0.3), at('D3D', 0), ln(evp, 'export default function EventsPage()'));
 // D4–D6: city-filter.tsx
 const mCity = M('D4', 0, 0.03, 0.1, 0.15, 0.18, 0.34, 0.38, 15);
 const cityOpen = mCity.enter + 2;
@@ -538,9 +554,9 @@ const MENUS: TreeMenuSpec[] = [
 ];
 const TREE_FOCUS: Span<string>[] = [
   {from: mParts.enter + 4, to: at('E2', 2), v: PA},
-  {from: mid('E15', 0, 0.42), to: mid('E15', 0, 0.62), v: 'app/events/past'},
-  {from: mid('E15', 0, 0.62), to: mid('E15', 0, 0.8), v: SL},
-  {from: mid('E15', 0, 0.8), to: at('E15', 2), v: PB},
+  {from: mid('E15', 0, 0.5), to: mid('E15', 0, 0.68), v: 'app/events/past'},
+  {from: mid('E15', 0, 0.68), to: mid('E15', 0, 0.84), v: SL},
+  {from: mid('E15', 0, 0.84), to: at('E15', 2), v: PB},
 ];
 
 // =====================================================================================================================
@@ -553,7 +569,7 @@ const OPENED: [string, number][] = [
 ];
 const CLOSED: [string, number][] = [[HPA, renamed]];
 const ACTIVE: [number, string | null][] = [
-  [0, SLUG], [a2Tabs, TABS], [b4Card, CARD], [c1Hdr, HDR], [navOpen, NAV], [c5Hdr, HDR], [c9Nav, NAV], [d2Evp, EVP], [d3Nav, NAV], [cityOpen, CITY],
+  [0, SLUG], [a2Tabs, TABS], [b4Card, CARD], [c1Hdr, HDR], [navOpen, NAV], [c5Hdr, HDR], [c9Nav, NAV], [d2Evp, EVP], [cityOpen, CITY],
   [d7Evp, EVP], [sboxOpen, SBOX], [d18Evp, EVP], [d21Sbox, SBOX], [d25City, CITY], [d25Sbox, SBOX], [d26Evp, EVP], [d26City, CITY],
   [helpOpen, HPA], [renamed, HPB], [libOpen, HLIB], [e8Help, HPB], [hloadOpen, HLOAD], [trailOpen, TRAIL], [e14Help, HPB], [e14Hdr, HDR],
 ];
@@ -576,7 +592,7 @@ for (const d of Object.values(DOCS)) {
   for (const s of d.list) if (sceneOf(s.selectFrom ?? s.typeFrom) !== sceneOf(s.typeTo)) V02NB_SPILL.push(`${d.name} edit @${s.typeFrom} "${s.ins.slice(0, 24).replace(/\n/g, '⏎')}" ${sceneOf(s.typeFrom)}→${sceneOf(s.typeTo)}`);
   for (const sv of d.saves) {
     const prev = d.list.filter((s) => s.typeTo <= sv).pop();
-    if (prev && sv !== hdrSave15 && sceneOf(prev.selectFrom ?? prev.typeFrom) !== sceneOf(sv) && sceneOf(sv) !== sceneOf(prev.typeTo)) V02NB_SPILL.push(`${d.name} save @${sv} in ${sceneOf(sv)}, edit in ${sceneOf(prev.typeFrom)}`);
+    if (prev && sv !== hdrSave15 && sv !== navSaveBroken /* C9 → C9B: the save is the pause point's answer */ && sceneOf(prev.selectFrom ?? prev.typeFrom) !== sceneOf(sv) && sceneOf(sv) !== sceneOf(prev.typeTo)) V02NB_SPILL.push(`${d.name} save @${sv} in ${sceneOf(sv)}, edit in ${sceneOf(prev.typeFrom)}`);
   }
 }
 
@@ -610,11 +626,13 @@ const PANEL_DEV: TermStep[] = [
   {kind: 'out', lines: DEV_OUT, from: b7DevEnter + 8},
 ];
 const d8Build = typeSpanOf(mid('D8', 0, 0.5), 13, mid('D8', 0, 0.72));
-const d8Enter = mid('D8', 0, 0.76);
+const d8Enter = at('D8B', 0) + 8; // "Press enter" (after the pause point)
 const d9Up = mid('D9', 1, 0.18);
 const d9Enter = mid('D9', 1, 0.3);
-const d14Up = mid('D14', 2, 0.08);
-const d14Enter = mid('D14', 2, 0.16);
+const d14Up = mid('D14B', 2, 0.08);
+const d14Enter = mid('D14B', 2, 0.16);
+const e14bUp = mid('E14B', 0, 0.5);
+const e14bEnter = mid('E14B', 0, 0.58);
 const PANEL_BUILD: TermStep[] = [
   {kind: 'cmd', prompt: P1, text: 'npm run build', show: -3, typeFrom: d8Build.from, typeTo: d8Build.to, enter: d8Enter},
   {kind: 'out', lines: ['', ...lines(F.T_D8)], from: d8Enter + 6, to: d8Enter + 50},
@@ -622,7 +640,9 @@ const PANEL_BUILD: TermStep[] = [
   {kind: 'out', lines: ['', ...lines(F.T_D9)], from: d9Enter + 6, to: d9Enter + 40},
   {kind: 'cmd', prompt: P1, text: 'npm run build', show: d9Enter + 46, typeFrom: d14Up, typeTo: d14Up, enter: d14Enter},
   {kind: 'out', lines: ['', ...lines(F.T_D14)], from: d14Enter + 6, to: d14Enter + 40},
-  {kind: 'cmd', prompt: P1, text: '', show: d14Enter + 46, typeFrom: 1e9, typeTo: 1e9, enter: 1e9},
+  {kind: 'cmd', prompt: P1, text: 'npm run build', show: d14Enter + 46, typeFrom: e14bUp, typeTo: e14bUp, enter: e14bEnter},
+  {kind: 'out', lines: ['', ...lines(F.T_S17)], from: e14bEnter + 6, to: e14bEnter + 44},
+  {kind: 'cmd', prompt: P1, text: '', show: e14bEnter + 50, typeFrom: 1e9, typeTo: 1e9, enter: 1e9},
 ];
 const b1Node = mid('B1', 1, 0.22);
 const d8Zsh = mid('D8', 0, 0.3);
@@ -639,20 +659,26 @@ const PANEL_VIS = 14;
 const scrollFor = (text: string, needle: string, exact = false) => Math.max(0, rowsBelow(text, needle, exact) - (PANEL_VIS - 1 - PANEL_TOP_ROW));
 const PANEL_FOCUS: Span<string>[] = [
   {from: at('B7', 1) + 6, to: mid('B7', 1, 0.7), v: '- Local:'},
-  {from: at('D8', 1), to: at('D8', 2), v: 'Error: Route "/events"'},
-  {from: at('D8', 2), to: mid('D8', 2, 0.5), v: '[stream]'},
-  {from: mid('D8', 2, 0.5), to: beatEnd('D8', 2), v: '[block]'},
+  {from: mid('D8B', 0, 0.45), to: at('D8B', 2), v: 'Error: Route "/events"'},
+  {from: at('D8B', 2), to: mid('D8B', 2, 0.5), v: '[stream]'},
+  {from: mid('D8B', 2, 0.5), to: beatEnd('D8B', 2), v: '[block]'},
   {from: mid('D9', 1, 0.55), to: mid('D9', 2, 0.15), v: '=├ ○ /events'},
-  {from: mid('D14', 2, 0.35), to: at('D15', 0), v: '=├ ◐ /events'},
+  {from: mid('D14B', 2, 0.35), to: at('D15', 0), v: '=├ ◐ /events'},
+  {from: at('E14B', 1), to: mid('E14B', 1, 0.5), v: '├ ○ /help'}, // both /help and /help/tickets (contains-match)
+  {from: mid('E14B', 1, 0.5), to: at('E14B', 2), v: '[+3 more paths]'}, // + the other three = five
+  {from: at('E14B', 2), to: mid('E14B', 2, 0.75), v: '◐ /help/[[...parts]]'},
 ];
 const PANEL_SCROLL: [number, number][] = [
   [0, 0],
   [d8Enter + 52, scrollFor(F.T_D8, 'Error: Route "/events"')],
   [at('D9', 1), 0],
   [d9Enter + 44, scrollFor(F.T_D9, '├ ○ /events', true)],
-  [at('D14', 2), 0],
+  [at('D14B', 2), 0],
   [d14Enter + 44, scrollFor(F.T_D14, '├ ◐ /events', true)],
   [at('D15', 0) + 20, 0],
+  [at('E14B', 0), 0],
+  [e14bEnter + 42, scrollFor(F.T_S17, '◐ /help/[[...parts]]')],
+  [at('E15', 0) + 20, 0],
 ];
 
 // =====================================================================================================================
@@ -665,12 +691,19 @@ const VIEW_1280: Rect = {x: 0, y: 0, w: 1280, h: 800};
 const F640 = VIEW_640_FULL; // the whole 640×800 capture, where the dev badge or the dev overlay matters
 const HP = {home: {x: 37, y: 28}, events: {x: 100, y: 28}, about: {x: 162, y: 28}, help: {x: 217, y: 28}};
 const TAB_PT = {overview: {x: 67, y: 157}, schedule: {x: 152, y: 157}, speakers: {x: 236, y: 157}};
+const TAB_REST = {x: 360, y: 152}; // empty space right of the tabs (the pointer waits there during a pause point)
 const CARD_PT = {meetup: {x: 101, y: 170}};
 const CARD_PT16 = {meetup: {x: 120, y: 270}}; // with the chips and the search box (s16, s17)
 const CHIP = {pune: {x: 170, y: 158}};
 const CHIP16 = {pune: {x: 170, y: 208}}; // under the search box
 const BOX = {x: 128, y: 158};
 const sp = (view: Rect, p: {x: number; y: number}) => inSplit(view, p.x, p.y);
+/** C9B: the overlay's message and code frame (640 coordinates of the 2x capture c9-overlay.png). */
+const VIEW_TRAIL: Rect = {x: 0, y: 0, w: 320, h: 360}; // the help trail + topic, 2x (E14, Z1)
+const VIEW_CARD: Rect = {x: 0, y: 0, w: 400, h: 450}; // the private window's chips + card, 1.6x (D14B)
+const VIEW_404: Rect = {x: 100, y: 330, w: 440, h: 140}; // the 404 line of a 640 capture (E4B, E11B)
+const C9_VIEW: Rect = {x: 50, y: 140, w: 540, h: 560};
+const C9_MSG: Rect = {x: 68, y: 180, w: 496, h: 104}; // the red message, measured from the capture pixels (2x: 148–1110 × 372–560)
 const fb = (p: {x: number; y: number}) => inBrowser(BR_FULL, VIEW_1280, p.x, p.y);
 
 const URLS: UrlStep[] = [{at: 0, text: U + '/events/react-meetup'}];
@@ -697,8 +730,8 @@ setUrl(a1Sched + 4, U + '/events/react-meetup/schedule');
 const a1Ov = mid('A1', 1, 0.75);
 setUrl(a1Ov + 4, U + '/events/react-meetup');
 // A3: the note, then Schedule (anchor tabs: a full page load)
-const a3Note = {from: mid('A3', 0, 0.12), to: mid('A3', 0, 0.55)};
-const a3Sched = mid('A3', 0, 0.8);
+const a3Note = {from: mid('A3', 0, 0.2), to: mid('A3', 0, 0.85)};
+const a3Sched = mid('A3B', 0, 0.14); // after the pause point
 setUrl(a3Sched + 4, U + '/events/react-meetup/schedule');
 // A4: DevTools
 const devOpen = mid('A4', 1, 0.5);
@@ -712,12 +745,13 @@ setUrl(a6Ov + 4, U + '/events/react-meetup');
 const a6Reload = mid('A6', 1, 0.3);
 const a6Clear = mid('A6', 1, 0.5);
 const a6Note = {from: mid('A6', 1, 0.62), to: mid('A6', 1, 0.9)};
-const a6Sched = mid('A6', 2, 0.15);
+const a6Sched = mid('A6B', 0, 0.14); // after the pause point
 setUrl(a6Sched + 4, U + '/events/react-meetup/schedule');
 // A8: right-click Speakers
 const a8Menu = mid('A8', 0, 0.35);
 // B2/B3 (production)
-const b2Enter = editUrl(mid('B2', 0, 0.28), U, mid('B2', 0, 0.36), '/events', mid('B2', 0, 0.66));
+const b2Clear = mid('B2', 0, 0.3); // "clear the list"
+const b2Enter = editUrl(mid('B2', 0, 0.55), U, mid('B2', 0, 0.62), '/events', at('B2B', 0) + 8); // Enter after the pause point
 const b3Clear = mid('B3', 0, 0.3);
 const b3Click = mid('B3', 0, 0.85);
 setUrl(b3Click + 4, U + '/events/react-meetup');
@@ -739,8 +773,8 @@ const d7Pune = mid('D7', 1, 0.55);
 setUrl(d7Pune + 4, U + '/events?city=Pune');
 const d13Pune = mid('D13', 2, 0.4);
 // D14: the private window
-const d14Open = mid('D14', 0, 0.5);
-const d14Close = mid('D14', 1, 0.85);
+const d14Open = mid('D14B', 0, 0.12);
+const d14Close = mid('D14B', 1, 0.85);
 // D19: Home, Events, type Delhi (push: one address per letter), Back
 const d19Home = mid('D19', 0, 0.1);
 setUrl(d19Home + 4, U);
@@ -749,7 +783,7 @@ setUrl(d19Events + 4, U + '/events');
 const d19Box = mid('D19', 0, 0.6);
 const d19Type = {from: mid('D19', 0, 0.68), to: mid('D19', 0, 0.94)};
 'Delhi'.split('').forEach((_, i) => setUrl(Math.round(d19Type.from + ((i + 1) / 5) * (d19Type.to - d19Type.from)), U + '/events?city=' + 'Delhi'.slice(0, i + 1)));
-const d19Back = mid('D19', 1, 0.6);
+const d19Back = mid('D19B', 0, 0.14); // after the pause point
 setUrl(d19Back + 4, U + '/events?city=Delh');
 // D24: Home, Events, type Delhi (replace after 300 ms), Back
 const d24Home = mid('D24', 0, 0.1);
@@ -759,17 +793,17 @@ setUrl(d24Events + 4, U + '/events');
 const d24Box = mid('D24', 0, 0.42);
 const d24Type = {from: mid('D24', 0, 0.48), to: mid('D24', 0, 0.72)};
 setUrl(d24Type.to + 9, U + '/events?city=Delhi');
-const d24Back = mid('D24', 0, 0.94);
+const d24Back = mid('D24B', 0, 0.14); // after the pause point
 setUrl(d24Back + 4, U);
 // E4: three addresses
 const e4Enter1 = editUrl(mid('E4', 0, 0.06), U, mid('E4', 0, 0.1), '/help/tickets/refunds', mid('E4', 0, 0.36));
 const e4Enter2 = editUrl(mid('E4', 1, 0.05), U + '/help/tickets', mid('E4', 1, 0.2), '', mid('E4', 1, 0.24));
-const e4Enter3 = editUrl(mid('E4', 2, 0.05), U + '/help', mid('E4', 2, 0.2), '', mid('E4', 2, 0.24));
+const e4Enter3 = editUrl(mid('E4', 2, 0.1), U + '/help', mid('E4', 2, 0.3), '', at('E4B', 0) + 8); // Enter after the pause point
 // E11: /help (Enter), Refunds, /help/tickets/nothing
 const e11Enter1 = editUrl(mid('E11', 0, 0.08), U + '/help', mid('E11', 0, 0.12), '', mid('E11', 0, 0.2));
 const e11Ref = mid('E11', 0, 0.78);
 setUrl(e11Ref + 4, U + '/help/tickets/refunds');
-const e11Enter2 = editUrl(mid('E11', 1, 0.06), U + '/help/tickets/', mid('E11', 1, 0.14), 'nothing', mid('E11', 1, 0.42));
+const e11Enter2 = editUrl(mid('E11', 1, 0.5), U + '/help/tickets/', mid('E11', 1, 0.58), 'nothing', at('E11B', 0) + 8); // Enter after the pause point
 // E14: /help/tickets/refunds
 const e14Enter = editUrl(mid('E14', 0, 0.64), U + '/help/tickets/', mid('E14', 0, 0.68), 'refunds', mid('E14', 0, 0.88));
 // Z1
@@ -816,7 +850,7 @@ const SHOTS: Shot[] = [
   [c7Events + 6, V('c7-events-bold'), VIEW_640, S640],
   [c7Meetup + 6, V('c7-event-events-bold'), VIEW_640, S640],
   [c7About + 6, V('c7-about-bold'), VIEW_640, S640],
-  [navSaveBroken + 15, V('c9-overlay'), F640, S640],
+  [navSaveBroken + 15, V('c9-overlay'), C9_VIEW, S640], // zoomed to the message: readable at 1080p
   [navSaveFixed + 15, V('c9-fixed'), VIEW_640, S640],
   [d2Events + 6, V('c7-events-bold'), VIEW_640, S640],
   [evpSave1 + 15, V('d7-chips'), F640, S640],
@@ -833,12 +867,12 @@ const SHOTS: Shot[] = [
   [d24Back + 6, V('d24-back'), VIEW_640, S640],
   [e4Enter1 + 8, V('e4-refunds'), F640, S640],
   [e4Enter2 + 8, V('e4-tickets'), F640, S640],
-  [e4Enter3 + 8, V('e4-help-404'), F640, S640],
+  [e4Enter3 + 8, V('e4-help-404'), VIEW_404, S640], // zoomed: "404 | This page could not be found." readable
   [e11Enter1 + 8, V('e11-help-home'), VIEW_640, S640],
   [e11Ref + 6, V('e11-refunds'), VIEW_640, S640],
-  [e11Enter2 + 8, V('e11-nothing'), VIEW_640, S640],
-  [e14Enter + 8, V('e14-trail-nohelp'), VIEW_640, S640],
-  [hdrSave17 + 15, V('e14-trail'), VIEW_640, S640],
+  [e11Enter2 + 8, V('e11-nothing'), VIEW_404, S640],
+  [e14Enter + 8, V('e14-trail-nohelp'), VIEW_TRAIL, S640], // zoomed: the trail is the proof
+  [hdrSave17 + 15, V('e14-trail'), VIEW_TRAIL, S640], // zoomed: the trail is the proof
   [z1Events + 6, V('z1-events'), VIEW_640, S640],
   [z1Card + 6, V('z1-event'), VIEW_640, S640],
   [z1Sched + 6, V('z1-schedule'), VIEW_640, S640],
@@ -846,12 +880,14 @@ const SHOTS: Shot[] = [
   [z1Pune + 6, V('z1-pune'), VIEW_640, S640],
   [z1Type.to + 10, V('z1-search'), VIEW_640, S640],
   [z1Help + 6, V('z1-help'), VIEW_640, S640],
-  [z1Topic + 6, V('z1-topic'), VIEW_640, S640],
+  [z1Topic + 6, V('z1-topic'), VIEW_TRAIL, S640],
 ];
 const NOTES_BOX = {x: 32, y: 286, w: 576, h: 228}; // the notes box on the schedule tab (640 wide)
 const BROWSER_FOCUS: Span<Rect>[] = [
-  {from: mid('A3', 1, 0.3), to: at('A3', 2), v: NOTES_BOX},
-  {from: at('A7', 1), to: at('A7', 2), v: NOTES_BOX},
+  {from: mid('A3B', 0, 0.55), to: at('A3B', 2), v: NOTES_BOX},
+  {from: mid('A6B', 0, 0.45), to: at('A6B', 1), v: NOTES_BOX},
+  {from: at('A7', 0) + 10, to: at('A7', 1), v: NOTES_BOX},
+  {from: navSaveBroken + 24, to: at('C9B', 1), v: C9_MSG},
   {from: at('A8', 1), to: at('A8', 2), v: {x: 202, y: 141, w: 68, h: 32}}, // the Speakers link
   {from: at('C1', 1), to: at('C1', 2), v: {x: 10, y: 10, w: 180, h: 36}}, // the header links
   {from: c7Events + 14, to: at('C7', 1), v: {x: 72, y: 12, w: 58, h: 32}}, // Events, bold
@@ -861,8 +897,8 @@ const BROWSER_FOCUS: Span<Rect>[] = [
   {from: at('D7', 2), to: at('D8', 0), v: {x: 32, y: 191, w: 576, h: 320}}, // the four cards
   {from: d13Pune + 14, to: at('D14', 0), v: {x: 32, y: 191, w: 280, h: 152}}, // one card
   {from: e14Enter + 14, to: at('E14', 1), v: {x: 28, y: 84, w: 230, h: 30}}, // the trail
-  {from: hdrSave17 + 20, to: at('E15', 0), v: {x: 196, y: 12, w: 44, h: 32}}, // Help, bold
-  {from: d24Back + 14, to: at('D24', 2), v: {x: 28, y: 84, w: 262, h: 56}}, // the home page
+  {from: hdrSave17 + 20, to: at('E14B', 0), v: {x: 196, y: 12, w: 44, h: 32}}, // Help, bold
+  {from: d24Back + 14, to: at('D24B', 1), v: {x: 28, y: 84, w: 262, h: 56}}, // the home page
 ];
 const URL_FOCUS: Span<boolean>[] = [
   {from: mid('D2', 0, 0.35), to: at('D2', 2), v: true},
@@ -890,12 +926,13 @@ const devState = (f: number): {rows: NetRow[]; from: number; network: boolean; f
   if (f < a5Spk) return {rows: [], from: 0, network: true, outline: f >= at('A4', 2)};
   if (f < a6Reload) return {rows: NET.A5, from: a5Spk + 6, network: true, focus: f >= at('A5', 1) && f < mid('A5', 1, 0.5) ? [0, 0] : undefined, outline: f >= mid('A5', 1, 0.5) && f < at('A5', 2)};
   if (f < a6Sched) return {rows: [], from: 0, network: true}; // Chrome empties the list on a reload; then the clear button (A6 reload rows were not recorded)
-  if (f < b2Enter) return {rows: NET.A6, from: a6Sched + 6, network: true, focus: f >= mid('A6', 2, 0.6) && f < at('A7', 1) ? [0, 0] : undefined};
-  if (f < b3Clear) return {rows: NET.B2, from: b2Enter + 4, network: true, focus: f >= mid('B2', 1, 0.05) && f < at('B2', 2) ? [11, 18] : undefined, scroll: f >= at('B2', 1) ? 11 : 0};
+  if (f < b2Clear) return {rows: NET.A6, from: a6Sched + 6, network: true, focus: (f >= at('A6B', 1) && f < at('A7D', 0)) || (f >= at('A7', 1) && f < at('A8', 0)) ? [0, 0] : undefined};
+  if (f < b2Enter) return {rows: [], from: 0, network: true}; // cleared in B2
+  if (f < b3Clear) return {rows: NET.B2, from: b2Enter + 4, network: true, focus: f >= mid('B2B', 0, 0.5) && f < at('B2B', 1) ? [11, 18] : undefined, scroll: f >= mid('B2B', 0, 0.45) ? 11 : 0};
   if (f < b3Click) return {rows: [], from: 0, network: true};
   return {rows: NET.B3, from: b3Click + 6, network: true, focus: f >= mid('B3', 1, 0.3) && f < at('B3', 2) ? [0, 0] : f >= at('B3', 2) ? [1, 4] : undefined};
 };
-const devShown = (f: number) => f >= devOpen && f < at('B4', 0) + 10;
+const devShown = (f: number) => f >= devOpen && f < at('B4D', 0) + 10;
 const devPt = (f: number, p: {x: number; y: number}) => {
   const L = layoutAt(MODES, f);
   const r = L.browser?.rect ?? BR_FULL;
@@ -930,7 +967,7 @@ const browserOverlay = (f: number, w: number, h: number) => {
 // =====================================================================================================================
 const PASTE = 'Paste from the description:  ⌘ V  /  Ctrl + V';
 const LABELS: Span<string>[] = [
-  {from: 8, to: at('A1', 1), v: 'Episode 2 · Routing · Part 2'},
+  {from: at('A1', 0) + 4, to: at('A1', 1), v: 'Chapter 1 · What a click does'},
   {from: at('A4', 1), to: mid('A4', 1, 0.7), v: '⌥ ⌘ I   /   F12'},
   {from: mid('A6', 1, 0.24), to: mid('A6', 1, 0.46), v: '⌘ R   /   Ctrl + R'},
   {from: at('B1', 0), to: at('B1', 1), v: 'Chapter 2 · Links in production'},
@@ -942,25 +979,57 @@ const LABELS: Span<string>[] = [
   {from: at('D9', 1) + 6, to: mid('D9', 1, 0.45), v: '↑   then   Enter'},
   {from: mid('D12', 1, 0.1), to: mid('D12', 1, 0.44), v: '⌘ X   /   Ctrl + X'},
   {from: mid('D12', 1, 0.56), to: mid('D12', 1, 0.8), v: '⌘ V   /   Ctrl + V'},
-  {from: mid('D14', 0, 0.2), to: mid('D14', 0, 0.75), v: '⌘ ⇧ N   /   Ctrl + Shift + N'},
-  {from: at('D14', 2), to: mid('D14', 2, 0.3), v: '↑   then   Enter'},
+  {from: mid('D14', 0, 0.25), to: at('D14', 1), v: '⌘ ⇧ N   /   Ctrl + Shift + N'},
+  {from: at('D14B', 2), to: mid('D14B', 2, 0.3), v: '↑   then   Enter'},
   {from: at('E1', 0), to: at('E1', 1), v: 'Chapter 5 · A help center of any depth'},
   {from: mid('E6', 2, 0.3), to: beatEnd('E6', 2) - 4, v: PASTE},
+  {from: mid('E14B', 0, 0.42), to: mid('E14B', 0, 0.75), v: '↑   then   Enter'},
 ];
+// Pause points (owner rule 2026-12-23, as V01N): the label appears at the START of the "Pause the video" beat, which comes
+// only after the question beat has ended (sents from the timing), and stays until the answer scene starts. It wins over
+// every other label (labelOf takes the first match). The list is script.json's "pauses" (scene, pause beat, answer scene).
+export const PAUSE_LABEL = '⏸  Pause and think';
+export const PAUSES: {id: string; beat: number; next: string}[] = [
+  {id: 'A3', beat: 2, next: 'A3B'},
+  {id: 'A6', beat: 3, next: 'A6B'},
+  {id: 'B2', beat: 2, next: 'B2B'},
+  {id: 'C9', beat: 2, next: 'C9B'},
+  {id: 'D8', beat: 2, next: 'D8B'},
+  {id: 'D14', beat: 2, next: 'D14B'},
+  {id: 'D19', beat: 2, next: 'D19B'},
+  {id: 'D24', beat: 2, next: 'D24B'},
+  {id: 'E4', beat: 3, next: 'E4B'},
+  {id: 'E11', beat: 2, next: 'E11B'},
+];
+export const PAUSE_SPANS: Span<string>[] = PAUSES.map((p) => ({from: at(p.id, p.beat), to: at(p.next, 0), v: PAUSE_LABEL}));
 
 // =====================================================================================================================
-// The one diagram (D20): the browser history as a stack of plates
+// The diagrams: A7D, B4D, D3D (./Diagrams.tsx), D20 (the history plates), the review card R1 and the title card T0
 // =====================================================================================================================
 const d20Show = at('D20', 0);
 const d20Hide = at('D21', 0) - 8;
 const PLATES: PlateEvent[] = [
-  {at: d20Show, reset: ['/', '/events']},
-  ...['D', 'De', 'Del', 'Delh', 'Delhi'].map((q, i) => ({at: mid('D20', 1, 0.08 + i * 0.1), push: `/events?city=${q}`})),
-  {at: mid('D20', 1, 0.72), pop: true},
+  {at: d20Show, reset: ['/', '/events']}, // the two plates are there from the first frame (no blank screen)
+  ...['D', 'De', 'Del', 'Delh', 'Delhi'].map((q, i) => ({at: mid('D20', 1, 0.36 + i * 0.08), push: `/events?city=${q}`})), // "Push puts a new plate on top. Five letters…"
+  {at: mid('D20', 1, 0.84), pop: true}, // "So back lands on Delh"
   {at: mid('D20', 2, 0.1), reset: ['/', '/events']},
   {at: mid('D20', 2, 0.42), replace: '/events?city=Delhi'},
 ];
-const PLATE_FOCUS = [{from: mid('D20', 1, 0.82), to: at('D20', 2)}];
+const PLATE_FOCUS = [{from: mid('D20', 1, 0.9), to: at('D20', 2)}];
+const D_A7 = {show: at('A7D', 0), top: mid('A7D', 1, 0.1), bottom: mid('A7D', 2, 0.1), stay: mid('A7D', 3, 0.05), hide: at('A7', 0) - 8};
+const D_B4 = {show: at('B4D', 0), shared: mid('B4D', 1, 0.15), click: mid('B4D', 2, 0.1), title: mid('B4D', 3, 0.05), hide: at('B4', 0) - 8};
+const D_D3 = {show: at('D3D', 0), split: mid('D3D', 1, 0.1), server: mid('D3D', 2, 0.1), browser: mid('D3D', 3, 0.05), hide: at('D3', 0) - 8};
+const REVIEW = {show: at('R1', 0), q: [at('R1', 1), at('R1', 3), at('R1', 5)], a: [at('R1', 2), at('R1', 4), at('R1', 6)], hide: at('Z1', 0) - 8};
+const REVIEW_ITEMS = [
+  {q: "Change tabs and keep what's typed on the page: a normal link, or Link?", a: 'Link: it swaps in only the part that changed'},
+  {q: 'Where should a city filter live, so a shared link shows the same list?', a: 'In the address, as search params:  ?city=Pune'},
+  {q: 'Which folder matches /help, and any depth below it?', a: 'app/help/[[...parts]]   (an optional catch-all)'},
+];
+const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
+const TITLE_OUT = at('A1', 0) - 12;
+const DIAGS = [D_A7, D_B4, D_D3, {show: d20Show, hide: d20Hide}, REVIEW];
+/** A full-screen diagram (or the title card) covers the windows: the pointer stays hidden there. */
+const covered = (f: number) => f < TITLE_OUT + 12 || DIAGS.some((d) => f >= d.show + 15 && f < d.hide);
 
 // =====================================================================================================================
 // The spec
@@ -993,20 +1062,34 @@ const SPEC: LessonSpec = {
   urlFit: true,
   tabTitle,
   pointer: [],
-  labels: LABELS,
+  labels: [...PAUSE_SPANS, ...LABELS], // a pause label wins over every other label
   browserOverlay,
   overlay: (f) => (
     <>
       {f >= d14Open - 10 && f < d14Close + 12 ? (
-        <IncognitoWindow rect={{x: 520, y: 60, w: 880, h: 900}} shot={V('d14-private-pune')} view={VIEW_640} size={S640} url={U + '/events?city=Pune'} opacity={Math.min(Math.min(1, (f - d14Open + 10) / 10), Math.min(1, (d14Close + 12 - f) / 10))} />
+        <IncognitoWindow rect={{x: 520, y: 60, w: 880, h: 900}} shot={V('d14-private-pune')} view={VIEW_CARD} size={S640} url={U + '/events?city=Pune'} opacity={Math.min(Math.min(1, (f - d14Open + 10) / 10), Math.min(1, (d14Close + 12 - f) / 10))} />
       ) : null}
       <PlatesDiagram f={f} show={d20Show} hide={d20Hide} events={PLATES} focus={PLATE_FOCUS} />
+      <LinkVsAnchorDiagram f={f} t={D_A7} />
+      <PartialPrefetchDiagram f={f} t={D_B4} />
+      <SearchParamsDiagram f={f} t={D_D3} />
+      <ReviewCard f={f} t={REVIEW} items={REVIEW_ITEMS} />
+      {f < TITLE_OUT + 12 ? (
+        <TitleCard episode="Next.js series · Episode 2 · Part 2" title="Links, Filters and Catch-all Routes" points={['What a click on a link really does', 'Filters that live in the address', 'One folder for pages of any depth']} at={TITLE_AT} out={TITLE_OUT} />
+      ) : null}
     </>
   ),
   screenExtra: (f) => {
     const s = devShown(f) ? devState(f) : null;
     const plates = f >= d20Show && f < d20Hide + 15 ? PLATES.filter((e) => e.at <= f).length : 0;
-    return [s ? `${s.network}:${Math.min(s.rows.length, Math.floor((f - s.from) / 2) + 1)}:${JSON.stringify(s.focus ?? null)}:${s.outline ? 1 : 0}:${s.scroll ?? 0}` : '', f >= a8Menu && f < at('A8', 1) ? 'menu' : '', f >= d14Open - 10 && f < d14Close + 12 ? 'private' : '', plates].join('/');
+    const dg = [
+      f < TITLE_OUT + 12 ? 'title' + TITLE_AT.filter((x) => f >= x).length : '',
+      f >= D_A7.show && f < D_A7.hide ? 'a7' + [D_A7.top, D_A7.bottom, D_A7.stay].filter((x) => f >= x).length : '',
+      f >= D_B4.show && f < D_B4.hide ? 'b4' + [D_B4.shared, D_B4.click, D_B4.title].filter((x) => f >= x).length : '',
+      f >= D_D3.show && f < D_D3.hide ? 'd3' + [D_D3.split, D_D3.server, D_D3.browser].filter((x) => f >= x).length : '',
+      f >= REVIEW.show && f < REVIEW.hide ? 'r1' + [...REVIEW.q, ...REVIEW.a].filter((x) => f >= x).length : '',
+    ].join('');
+    return [dg, s ? `${s.network}:${Math.min(s.rows.length, Math.floor((f - s.from) / 2) + 1)}:${JSON.stringify(s.focus ?? null)}:${s.outline ? 1 : 0}:${s.scroll ?? 0}` : '', f >= a8Menu && f < at('A8', 1) ? 'menu' : '', f >= d14Open - 10 && f < d14Close + 12 ? 'private' : '', plates].join('/');
   },
 };
 const SCROLL = buildScroll(SPEC);
@@ -1036,7 +1119,7 @@ const panelTab = (i: number) => ({x: ED_FULL.x + ED_FULL.w - 26 - 34 - 28 - (i =
 
 const POINTER: PointerMove[] = [
   // A1: Schedule, Overview
-  {at: 6, x: 1700, y: 940, dur: 1},
+  appear(at('A1', 0) + 2, 1700, 940), // nothing before: the title card has no pointer
   rest(at('A1', 0) + 20, 1560, 760, 120),
   ...click(a1Sched, sp(VIEW_640, TAB_PT.schedule), 40),
   ...click(a1Ov, sp(VIEW_640, TAB_PT.overview), 34),
@@ -1046,7 +1129,8 @@ const POINTER: PointerMove[] = [
   rest(a2Tabs + 14, 1040, 860),
   // A3: the note, then Schedule
   ...click(a3Note.from - 2, sp(VIEW_640, {x: 320, y: 450}), 30),
-  ...click(a3Sched, sp(VIEW_640, TAB_PT.schedule), 26),
+  rest(mid('A3', 1, 0.15), sp(VIEW_640, TAB_REST).x, sp(VIEW_640, TAB_REST).y, 30), // right of the tabs, no click (the question)
+  ...click(a3Sched, sp(VIEW_640, TAB_PT.schedule), 14),
   rest(a3Sched + 14, 1750, 900),
   // A4: Network tab
   rest(devOpen + 4, 1000, 700, 40),
@@ -1060,8 +1144,11 @@ const POINTER: PointerMove[] = [
   {at: a6Reload - 24, x: reloadBtn().x + 4, y: reloadBtn().y + 6, dur: 24, click: true},
   {at: a6Clear - 22, x: clearPt(a6Clear).x + 4, y: clearPt(a6Clear).y + 6, dur: 22, click: true},
   ...click(a6Note.from - 2, sp(VIEW_640, {x: 320, y: 450}), 24),
-  ...click(a6Sched, sp(VIEW_640, TAB_PT.schedule), 26),
+  rest(mid('A6', 2, 0.15), sp(VIEW_640, TAB_REST).x, sp(VIEW_640, TAB_REST).y, 30), // right of the tabs, no click (the question)
+  ...click(a6Sched, sp(VIEW_640, TAB_PT.schedule), 14),
   rest(a6Sched + 14, 1750, 560),
+  hide(at('A7D', 0)), // the diagram
+  appear(at('A7', 0) + 4, 1750, 560),
   // A8: right-click Speakers, the first menu item
   {at: a8Menu - 26, x: speakersSplit.x + 4, y: speakersSplit.y + 6, dur: 26, click: true, right: true},
   {at: mid('A8', 0, 0.62) - 12, x: speakersSplit.x + 150, y: speakersSplit.y + 46, dur: 12},
@@ -1074,12 +1161,13 @@ const POINTER: PointerMove[] = [
   hide(at('B2', 0)),
   // B2: the address bar; B3: clear, React Meetup
   appear(at('B2', 0) + 2, 1600, 700),
-  ...click(mid('B2', 0, 0.28), urlEnd(curUrlAt(mid('B2', 0, 0.2)), BR_FULL), 26),
+  {at: b2Clear - 22, x: clearPt(b2Clear).x + 4, y: clearPt(b2Clear).y + 6, dur: 22, click: true},
+  ...click(mid('B2', 0, 0.55), urlEnd(curUrlAt(mid('B2', 0, 0.4)), BR_FULL), 24),
   rest(b2Enter + 8, 1700, 940),
   {at: b3Clear - 22, x: clearPt(b3Clear).x + 4, y: clearPt(b3Clear).y + 6, dur: 22, click: true},
   ...click(b3Click, fb({x: 95, y: 160}), 30),
   rest(b3Click + 14, 1600, 940),
-  hide(at('B4', 0) + 4),
+  hide(at('B4D', 0)), // the diagram
   // B4: the card tab
   appear(at('B4', 0) + 12, 1200, 600),
   ...tabClick(b4Card, CARD),
@@ -1119,9 +1207,7 @@ const POINTER: PointerMove[] = [
   rest(mid('D2', 1, 0.5), 1700, 880),
   ...tabClick(d2Evp, EVP),
   rest(d2Evp + 14, 1040, 880),
-  ...tabClick(d3Nav, NAV),
-  rest(d3Nav + 14, 1040, 880),
-  hide(mid('D3', 2, 0.55)),
+  hide(at('D3D', 0)), // the diagram
   // D4: city-filter.tsx
   appear(at('D4', 0), 1100, 600),
   ...menusFor(mCity),
@@ -1137,8 +1223,7 @@ const POINTER: PointerMove[] = [
   // D8: the second terminal's tab
   appear(at('D8', 0) + 34, 1500, 560),
   ...click(d8Zsh, panelTab(1), 20),
-  rest(d8Zsh + 12, 1300, 300),
-  hide(at('D9', 0)),
+  hide(d8Zsh + 16), // off the code line above the panel
   // D13: Pune again
   appear(at('D13', 2), 1700, 880),
   ...click(d13Pune, sp(F640, CHIP.pune), 30),
@@ -1160,7 +1245,8 @@ const POINTER: PointerMove[] = [
   ...click(d19Events, sp(VIEW_640, HP.events), 24),
   ...click(d19Box, sp(VIEW_640, BOX), 24),
   rest(d19Box + 10, sp(VIEW_640, BOX).x + 120, sp(VIEW_640, BOX).y + 120),
-  {at: d19Back - 30, x: backBtn().x + 4, y: backBtn().y + 6, dur: 30, click: true},
+  rest(mid('D19', 1, 0.45), backBtn().x + 44, backBtn().y + 6, 40), // just right of Back (the arrow stays visible), no click yet (the question)
+  {at: d19Back - 12, x: backBtn().x + 4, y: backBtn().y + 6, dur: 12, click: true},
   rest(d19Back + 14, 1700, 880),
   hide(at('D20', 0)),
   // D21: the search-box tab
@@ -1173,7 +1259,8 @@ const POINTER: PointerMove[] = [
   ...click(d24Home, sp(VIEW_640, HP.home), 24),
   ...click(d24Events, sp(VIEW_640, HP.events), 22),
   ...click(d24Box, sp(VIEW_640, BOX), 22),
-  {at: d24Back - 24, x: backBtn().x + 4, y: backBtn().y + 6, dur: 24, click: true},
+  rest(mid('D24', 1, 0.1), backBtn().x + 44, backBtn().y + 6, 40), // just right of Back (the arrow stays visible), no click yet (the question)
+  {at: d24Back - 12, x: backBtn().x + 4, y: backBtn().y + 6, dur: 12, click: true},
   rest(d24Back + 14, 1700, 880),
   // D25/D26: tabs
   ...tabClick(d25City, CITY),
@@ -1199,7 +1286,7 @@ const POINTER: PointerMove[] = [
   rest(e4Enter1 + 6, 1700, 880),
   ...urlClick(mid('E4', 1, 0.05), U + '/help/tickets/refunds'),
   rest(e4Enter2 + 6, 1700, 880),
-  ...urlClick(mid('E4', 2, 0.05), U + '/help/tickets'),
+  ...urlClick(mid('E4', 2, 0.1), U + '/help/tickets'),
   rest(e4Enter3 + 6, 1700, 880),
   hide(mid('E5', 0, 0.55)),
   // E5: rename
@@ -1229,7 +1316,7 @@ const POINTER: PointerMove[] = [
   rest(e11Enter1 + 6, 1700, 880),
   ...click(e11Ref, sp(VIEW_640, {x: 61, y: 220}), 30),
   rest(e11Ref + 12, 1700, 880),
-  ...urlClick(mid('E11', 1, 0.06), U + '/help/tickets/refunds'),
+  ...urlClick(mid('E11', 1, 0.5), U + '/help/tickets/refunds'),
   rest(e11Enter2 + 6, 1700, 880),
   hide(mid('E12', 0, 0.05)),
   // E12: help-trail.tsx
@@ -1245,8 +1332,8 @@ const POINTER: PointerMove[] = [
   rest(e14Enter + 6, 1700, 880),
   ...tabClick(e14Hdr, HDR),
   rest(e14Hdr + 14, 1040, 880),
-  hide(at('E15', 0)),
-  // E15: the tree rows are highlighted; the pointer stays away
+  hide(at('E14B', 0)),
+  // E14B: the build (the second terminal is already chosen); E15: the tree rows are highlighted; the pointer stays away
   // Z1: the recap clicks
   appear(at('Z1', 0) + 4, 1750, 900),
   ...click(z1Events, sp(VIEW_640, HP.events), 34),
@@ -1269,13 +1356,12 @@ const drift = (from: number, to: number, x0 = 1450, y0 = 620, x1 = 1680, y1 = 82
   const m = Math.round((from + to) / 2);
   POINTER.push(appear(from, x1, y1), rest(from + 4, x0, y0, Math.min(150, m - from - 6)), rest(m, x1, y1, Math.min(150, to - m - 6)), hide(to));
 };
-drift(mid('B4', 0, 0.45), mid('B4', 0, 0.95), 1100, 560, 1500, 820);
-drift(at('B4', 1) + 10, beatEnd('B4', 2) - 10, 1100, 560, 1500, 820);
-drift(at('B5', 1) + 4, beatEnd('B5', 2) - 10, 1100, 560, 1500, 820);
+drift(at('B4', 1) + 10, beatEnd('B4', 1) - 10, 1450, 700, 1750, 900); // right of the short lines, off the code
+drift(at('B5', 1) + 4, beatEnd('B5', 2) - 10, 1450, 700, 1750, 900);
 drift(at('D3', 0) + 4, beatEnd('D3', 0) - 6, 1450, 620, 1680, 820);
 drift(at('E12', 0) + 30, beatEnd('E12', 1) - 6, 1100, 560, 1500, 820);
 drift(at('E15', 1) + 4, beatEnd('E15', 2) - 10, 1100, 560, 1500, 820);
-drift(at('A3', 2) + 4, beatEnd('A4', 0) - 30, 1450, 620, 1680, 820);
+drift(at('A3B', 2) + 4, beatEnd('A4', 0) - 30, 1450, 620, 1680, 820);
 POINTER.sort((a, b) => a.at - b.at);
 SPEC.pointer = POINTER;
 
@@ -1288,36 +1374,44 @@ export const V02NB: React.FC = () => {
   return <LessonFrame spec={SPEC} scroll={SCROLL} f={f} />;
 };
 
-/** Frames for the G7 still check (one per kind of screen). */
+/** Frames for the still check (one per kind of screen; the rework's new or changed screens first). */
+const PZ = PAUSES.flatMap((p, i): [string, number][] => [
+  [`p${String(i + 1).padStart(2, '0')}-${p.id}-question`, mid(p.id, p.beat - 1, 0.92)],
+  [`p${String(i + 1).padStart(2, '0')}-${p.id}-label`, mid(p.id, p.beat, 0.6)],
+  [`p${String(i + 1).padStart(2, '0')}-${p.next}-answer`, mid(p.next, 0, 0.75)],
+]);
 export const V02NB_QA: [string, number][] = [
-  ['01-A1-continuity', 60],
-  ['02-A2-anchor-edit', mid('A2', 1, 0.9)],
-  ['03-A3-note-lost', mid('A3', 1, 0.6)],
-  ['04-A5-full-load-rows', mid('A5', 1, 0.3)],
-  ['05-A6-link-rows', mid('A6', 2, 0.8)],
-  ['06-A8-link-menu', mid('A8', 0, 0.8)],
-  ['07-B1-build-start', mid('B1', 2, 0.95)],
-  ['08-B2-prefetch-rows', mid('B2', 1, 0.6)],
-  ['08b-B2-before-enter', mid('B2', 0, 0.3)],
-  ['09-B3-click-rows', mid('B3', 1, 0.6)],
-  ['10-B5-prefetch-false', mid('B5', 1, 0.5)],
-  ['11-C3-active-line', mid('C3', 2, 0.5)],
-  ['12-C6-fragment', mid('C6', 2, 0.9)],
-  ['13-C7-events-bold', mid('C7', 0, 0.85)],
-  ['14-C9-overlay', mid('C9', 1, 0.3)],
-  ['15-D7-pune', mid('D7', 1, 0.7)],
-  ['16-D8-build-error', mid('D8', 1, 0.5)],
-  ['17-D9-build-pass', mid('D9', 1, 0.8)],
-  ['18-D12-paste', mid('D12', 1, 0.75)],
-  ['19-D14-private', mid('D14', 1, 0.3)],
-  ['20-D19-delh', mid('D19', 2, 0.5)],
-  ['21-D20-plates', mid('D20', 1, 0.9)],
-  ['22-D23-encode', mid('D23', 1, 0.5)],
-  ['23-E4-404', mid('E4', 2, 0.7)],
-  ['24-E5-squiggle', mid('E5', 2, 0.3)],
-  ['25-E6-paste', mid('E6', 2, 0.7)],
-  ['26-E9-list', mid('E9', 2, 0.97)],
-  ['27-E14-trail', mid('E14', 1, 0.95)],
-  ['28-E15-tree', mid('E15', 0, 0.9)],
-  ['29-Z1-end', mid('Z1', 3, 0.5)],
+  ['00-T0-title-first', at('T0', 0) + 20],
+  ['00-T0-title-full', mid('T0', 3, 0.8)],
+  ['00-A1-continuity', mid('A1', 0, 0.5)],
+  ...PZ,
+  ['d1-A7D-first', at('A7D', 0) + 16],
+  ['d1-A7D-full', mid('A7D', 3, 0.9)],
+  ['d2-B4D-first', at('B4D', 0) + 16],
+  ['d2-B4D-full', mid('B4D', 3, 0.9)],
+  ['d3-D3D-first', at('D3D', 0) + 16],
+  ['d3-D3D-full', mid('D3D', 3, 0.9)],
+  ['d4-D20-first', at('D20', 0) + 16],
+  ['d4-D20-delh', mid('D20', 1, 0.95)],
+  ['r1-R1-first', at('R1', 0) + 16],
+  ['r1-R1-full', mid('R1', 6, 0.9)],
+  ['f-A3B-notes-box', mid('A3B', 1, 0.5)],
+  ['f-A6B-notes-box', mid('A6B', 0, 0.8)],
+  ['f-A6B-rsc-row', mid('A6B', 1, 0.6)],
+  ['f-A7-notes-box', mid('A7', 0, 0.6)],
+  ['f-B2B-prefetch-rows', mid('B2B', 0, 0.85)],
+  ['f-C9B-overlay-msg', mid('C9B', 0, 0.8)],
+  ['f-D8B-error', mid('D8B', 1, 0.5)],
+  ['f-D14B-private', mid('D14B', 0, 0.8)],
+  ['f-D19B-delh', mid('D19B', 0, 0.8)],
+  ['f-D24B-home', mid('D24B', 0, 0.85)],
+  ['f-E4B-404', mid('E4B', 0, 0.8)],
+  ['f-E11B-404', mid('E11B', 0, 0.6)],
+  ['f-E14B-help-open', mid('E14B', 1, 0.4)],
+  ['f-E14B-more-paths', mid('E14B', 1, 0.8)],
+  ['f-E14B-half', mid('E14B', 2, 0.5)],
+  ['f-B4-link-line', mid('B4', 1, 0.5)],
+  ['f-D3-editor', mid('D3', 0, 0.5)],
+  ['f-E15-tree', mid('E15', 0, 0.9)],
+  ['z-Z1-end', mid('Z1', 3, 0.5)],
 ];

@@ -1,562 +1,130 @@
 {
  "fps": 30,
- "total": 37229,
+ "total": 42348,
  "scenes": [
   {
-   "id": "A1",
+   "id": "T0",
    "from": 0,
-   "dur": 394,
+   "dur": 616,
    "cues": {},
    "sents": [
     18,
-    228
+    163,
+    304,
+    449
+   ],
+   "problems": []
+  },
+  {
+   "id": "A1",
+   "from": 616,
+   "dur": 403,
+   "cues": {},
+   "sents": [
+    18,
+    176
    ],
    "problems": []
   },
   {
    "id": "A2",
-   "from": 394,
-   "dur": 761,
+   "from": 1019,
+   "dur": 614,
    "cues": {},
    "sents": [
     18,
-    427,
-    567
+    311,
+    450
    ],
    "problems": []
   },
   {
    "id": "B1",
-   "from": 1155,
-   "dur": 911,
+   "from": 1633,
+   "dur": 692,
    "cues": {
-    "service": 440
+    "service": 397
    },
    "sents": [
     18,
-    433,
-    734
+    391
    ],
-   "problems": [
-    "words not heard: seats, i've, forty, seats"
-   ]
+   "problems": []
   },
   {
-   "id": "B2",
-   "from": 2066,
-   "dur": 545,
+   "id": "B1B",
+   "from": 2325,
+   "dur": 522,
    "cues": {},
    "sents": [
     18,
-    256,
-    402
+    207,
+    406
+   ],
+   "problems": []
+  },
+  {
+   "id": "B2",
+   "from": 2847,
+   "dur": 830,
+   "cues": {},
+   "sents": [
+    18,
+    311,
+    545,
+    692
    ],
    "problems": []
   },
   {
    "id": "B3",
-   "from": 2611,
-   "dur": 833,
+   "from": 3677,
+   "dur": 842,
    "cues": {
-    "boundary": 230
+    "boundary": 330
    },
    "sents": [
     18,
-    262,
-    607
+    200,
+    511,
+    698
    ],
    "problems": []
   },
   {
    "id": "B4",
-   "from": 3444,
-   "dur": 741,
+   "from": 4519,
+   "dur": 679,
    "cues": {
-    "catch": 155
+    "catch": 140
    },
    "sents": [
     18,
-    350,
-    615
+    338,
+    581
    ],
-   "problems": [
-    "words not heard: i'll"
-   ]
+   "problems": []
   },
   {
    "id": "B5",
-   "from": 4185,
-   "dur": 727,
+   "from": 5198,
+   "dur": 718,
    "cues": {
-    "retry": 254
+    "retry": 281
    },
    "sents": [
     18,
-    298,
-    542
+    339,
+    572
    ],
    "problems": [
-    "words not heard: role, role, calls"
+    "words not heard: role, role"
    ]
   },
   {
    "id": "B6",
-   "from": 4912,
-   "dur": 492,
-   "cues": {},
-   "sents": [
-    18,
-    264
-   ],
-   "problems": []
-  },
-  {
-   "id": "B7",
-   "from": 5404,
-   "dur": 826,
-   "cues": {},
-   "sents": [
-    18,
-    348,
-    548
-   ],
-   "problems": []
-  },
-  {
-   "id": "B8",
-   "from": 6230,
-   "dur": 621,
-   "cues": {},
-   "sents": [
-    18,
-    277
-   ],
-   "problems": []
-  },
-  {
-   "id": "B9",
-   "from": 6851,
-   "dur": 516,
-   "cues": {},
-   "sents": [
-    18,
-    166,
-    359
-   ],
-   "problems": []
-  },
-  {
-   "id": "B10",
-   "from": 7367,
-   "dur": 766,
-   "cues": {
-    "unstable": 590
-   },
-   "sents": [
-    18,
-    269,
-    548
-   ],
-   "problems": []
-  },
-  {
-   "id": "B11",
-   "from": 8133,
-   "dur": 571,
-   "cues": {},
-   "sents": [
-    18,
-    311
-   ],
-   "problems": []
-  },
-  {
-   "id": "C1",
-   "from": 8704,
-   "dur": 582,
-   "cues": {},
-   "sents": [
-    18,
-    269
-   ],
-   "problems": []
-  },
-  {
-   "id": "C2",
-   "from": 9286,
-   "dur": 803,
-   "cues": {
-    "offset": 501
-   },
-   "sents": [
-    18,
-    242,
-    463,
-    683
-   ],
-   "problems": [
-    "words not heard: fourteenth"
-   ]
-  },
-  {
-   "id": "C3",
-   "from": 10089,
-   "dur": 591,
-   "cues": {},
-   "sents": [
-    18,
-    210,
-    438
-   ],
-   "problems": []
-  },
-  {
-   "id": "C4",
-   "from": 10680,
-   "dur": 747,
-   "cues": {},
-   "sents": [
-    18,
-    234,
-    491
-   ],
-   "problems": []
-  },
-  {
-   "id": "C4B",
-   "from": 11427,
-   "dur": 381,
-   "cues": {},
-   "sents": [
-    18
-   ],
-   "problems": []
-  },
-  {
-   "id": "C5",
-   "from": 11808,
-   "dur": 908,
-   "cues": {
-    "zone": 679
-   },
-   "sents": [
-    18,
-    346,
-    697
-   ],
-   "problems": [
-    "words not heard: fourteenth",
-    "repeat 'a time zone'"
-   ]
-  },
-  {
-   "id": "C6",
-   "from": 12716,
-   "dur": 801,
-   "cues": {},
-   "sents": [
-    18,
-    299,
-    607
-   ],
-   "problems": [
-    "words not heard: control"
-   ]
-  },
-  {
-   "id": "C7",
-   "from": 13517,
-   "dur": 921,
-   "cues": {
-    "sensors": 475
-   },
-   "sents": [
-    18,
-    506,
-    767
-   ],
-   "problems": []
-  },
-  {
-   "id": "C8",
-   "from": 14438,
-   "dur": 687,
-   "cues": {
-    "hydration": 121
-   },
-   "sents": [
-    18,
-    256,
-    476
-   ],
-   "problems": []
-  },
-  {
-   "id": "C9",
-   "from": 15125,
-   "dur": 656,
-   "cues": {},
-   "sents": [
-    18,
-    240,
-    410
-   ],
-   "problems": []
-  },
-  {
-   "id": "C10",
-   "from": 15781,
-   "dur": 837,
-   "cues": {
-    "suppress": 131
-   },
-   "sents": [
-    18,
-    221,
-    415,
-    662
-   ],
-   "problems": []
-  },
-  {
-   "id": "C11",
-   "from": 16618,
-   "dur": 625,
-   "cues": {
-    "kolkata": 400
-   },
-   "sents": [
-    18,
-    284,
-    481
-   ],
-   "problems": []
-  },
-  {
-   "id": "C12",
-   "from": 17243,
-   "dur": 541,
-   "cues": {},
-   "sents": [
-    18,
-    259
-   ],
-   "problems": []
-  },
-  {
-   "id": "C13",
-   "from": 17784,
-   "dur": 630,
-   "cues": {},
-   "sents": [
-    18,
-    356
-   ],
-   "problems": []
-  },
-  {
-   "id": "C14",
-   "from": 18414,
-   "dur": 759,
-   "cues": {
-    "anchor": 609
-   },
-   "sents": [
-    18,
-    376,
-    537
-   ],
-   "problems": []
-  },
-  {
-   "id": "C15",
-   "from": 19173,
-   "dur": 843,
-   "cues": {},
-   "sents": [
-    18,
-    413,
-    543
-   ],
-   "problems": []
-  },
-  {
-   "id": "D1",
-   "from": 20016,
-   "dur": 875,
-   "cues": {
-    "storage": 590
-   },
-   "sents": [
-    18,
-    275,
-    506
-   ],
-   "problems": []
-  },
-  {
-   "id": "D2",
-   "from": 20891,
-   "dur": 974,
-   "cues": {},
-   "sents": [
-    18,
-    251,
-    677
-   ],
-   "problems": []
-  },
-  {
-   "id": "D3",
-   "from": 21865,
-   "dur": 571,
-   "cues": {
-    "stringify": 303
-   },
-   "sents": [
-    18,
-    352
-   ],
-   "problems": []
-  },
-  {
-   "id": "D4",
-   "from": 22436,
-   "dur": 788,
-   "cues": {},
-   "sents": [
-    18,
-    244,
-    487
-   ],
-   "problems": []
-  },
-  {
-   "id": "D5",
-   "from": 23224,
-   "dur": 581,
-   "cues": {
-    "window": 152
-   },
-   "sents": [
-    18,
-    262
-   ],
-   "problems": [
-    "words not heard: whether"
-   ]
-  },
-  {
-   "id": "D6",
-   "from": 23805,
-   "dur": 822,
-   "cues": {},
-   "sents": [
-    18,
-    230,
-    623
-   ],
-   "problems": []
-  },
-  {
-   "id": "D7",
-   "from": 24627,
-   "dur": 876,
-   "cues": {
-    "effect": 214
-   },
-   "sents": [
-    18,
-    358,
-    647
-   ],
-   "problems": [
-    "repeat 'an effect'"
-   ]
-  },
-  {
-   "id": "D8",
-   "from": 25503,
-   "dur": 774,
-   "cues": {
-    "linter": 258
-   },
-   "sents": [
-    18,
-    238,
-    464
-   ],
-   "problems": []
-  },
-  {
-   "id": "D9",
-   "from": 26277,
-   "dur": 677,
-   "cues": {
-    "external": 619
-   },
-   "sents": [
-    18,
-    296,
-    431
-   ],
-   "problems": []
-  },
-  {
-   "id": "D10",
-   "from": 26954,
-   "dur": 920,
-   "cues": {},
-   "sents": [
-    18,
-    235,
-    654
-   ],
-   "problems": []
-  },
-  {
-   "id": "D11",
-   "from": 27874,
-   "dur": 720,
-   "cues": {
-    "subscribe": 102
-   },
-   "sents": [
-    18,
-    347,
-    569
-   ],
-   "problems": []
-  },
-  {
-   "id": "D12",
-   "from": 28594,
-   "dur": 707,
-   "cues": {
-    "snapshot": 55
-   },
-   "sents": [
-    18,
-    247,
-    491
-   ],
-   "problems": []
-  },
-  {
-   "id": "D13",
-   "from": 29301,
-   "dur": 612,
-   "cues": {},
-   "sents": [
-    18,
-    316
-   ],
-   "problems": []
-  },
-  {
-   "id": "D14",
-   "from": 29913,
-   "dur": 500,
+   "from": 5916,
+   "dur": 485,
    "cues": {},
    "sents": [
     18,
@@ -565,125 +133,678 @@
    "problems": []
   },
   {
-   "id": "D15",
-   "from": 30413,
-   "dur": 770,
+   "id": "B7",
+   "from": 6401,
+   "dur": 657,
    "cues": {},
    "sents": [
     18,
-    277,
-    515
+    358,
+    542
+   ],
+   "problems": []
+  },
+  {
+   "id": "B7B",
+   "from": 7058,
+   "dur": 560,
+   "cues": {},
+   "sents": [
+    18,
+    289
+   ],
+   "problems": []
+  },
+  {
+   "id": "B8",
+   "from": 7618,
+   "dur": 609,
+   "cues": {},
+   "sents": [
+    18,
+    276
+   ],
+   "problems": []
+  },
+  {
+   "id": "B9",
+   "from": 8227,
+   "dur": 700,
+   "cues": {},
+   "sents": [
+    18,
+    146,
+    356,
+    593
+   ],
+   "problems": []
+  },
+  {
+   "id": "B9B",
+   "from": 8927,
+   "dur": 171,
+   "cues": {},
+   "sents": [
+    18
+   ],
+   "problems": []
+  },
+  {
+   "id": "B10",
+   "from": 9098,
+   "dur": 745,
+   "cues": {
+    "unstable": 557
+   },
+   "sents": [
+    18,
+    236,
+    519
+   ],
+   "problems": []
+  },
+  {
+   "id": "B11",
+   "from": 9843,
+   "dur": 300,
+   "cues": {},
+   "sents": [
+    18
+   ],
+   "problems": []
+  },
+  {
+   "id": "C1",
+   "from": 10143,
+   "dur": 599,
+   "cues": {},
+   "sents": [
+    18,
+    296
+   ],
+   "problems": []
+  },
+  {
+   "id": "C2",
+   "from": 10742,
+   "dur": 768,
+   "cues": {
+    "offset": 466
+   },
+   "sents": [
+    18,
+    226,
+    433,
+    638
+   ],
+   "problems": [
+    "words not heard: fourteenth, world's"
+   ]
+  },
+  {
+   "id": "C3",
+   "from": 11510,
+   "dur": 592,
+   "cues": {},
+   "sents": [
+    18,
+    230,
+    476
+   ],
+   "problems": []
+  },
+  {
+   "id": "C4",
+   "from": 12102,
+   "dur": 679,
+   "cues": {},
+   "sents": [
+    18,
+    233,
+    501
+   ],
+   "problems": []
+  },
+  {
+   "id": "C4B",
+   "from": 12781,
+   "dur": 358,
+   "cues": {},
+   "sents": [
+    18
+   ],
+   "problems": []
+  },
+  {
+   "id": "C5",
+   "from": 13139,
+   "dur": 907,
+   "cues": {
+    "zone": 680
+   },
+   "sents": [
+    18,
+    383,
+    720
+   ],
+   "problems": [
+    "words not heard: fourteenth",
+    "repeat 'a time zone'"
+   ]
+  },
+  {
+   "id": "C6",
+   "from": 14046,
+   "dur": 823,
+   "cues": {},
+   "sents": [
+    18,
+    321,
+    638
+   ],
+   "problems": [
+    "words not heard: control"
+   ]
+  },
+  {
+   "id": "C7",
+   "from": 14869,
+   "dur": 1015,
+   "cues": {
+    "sensors": 401
+   },
+   "sents": [
+    18,
+    449,
+    664,
+    907
+   ],
+   "problems": []
+  },
+  {
+   "id": "C8",
+   "from": 15884,
+   "dur": 722,
+   "cues": {
+    "hydration": 151
+   },
+   "sents": [
+    18,
+    259,
+    522
+   ],
+   "problems": []
+  },
+  {
+   "id": "C9",
+   "from": 16606,
+   "dur": 873,
+   "cues": {},
+   "sents": [
+    18,
+    251,
+    464,
+    689
+   ],
+   "problems": []
+  },
+  {
+   "id": "C10",
+   "from": 17479,
+   "dur": 758,
+   "cues": {
+    "suppress": 114
+   },
+   "sents": [
+    18,
+    242,
+    425,
+    640
+   ],
+   "problems": []
+  },
+  {
+   "id": "C10B",
+   "from": 18237,
+   "dur": 532,
+   "cues": {},
+   "sents": [
+    18,
+    347
+   ],
+   "problems": []
+  },
+  {
+   "id": "C11",
+   "from": 18769,
+   "dur": 649,
+   "cues": {
+    "kolkata": 379
+   },
+   "sents": [
+    18,
+    278,
+    499
+   ],
+   "problems": []
+  },
+  {
+   "id": "C12",
+   "from": 19418,
+   "dur": 609,
+   "cues": {},
+   "sents": [
+    18,
+    304
+   ],
+   "problems": []
+  },
+  {
+   "id": "C13",
+   "from": 20027,
+   "dur": 695,
+   "cues": {},
+   "sents": [
+    18,
+    416
+   ],
+   "problems": []
+  },
+  {
+   "id": "C14",
+   "from": 20722,
+   "dur": 813,
+   "cues": {},
+   "sents": [
+    18,
+    359,
+    530,
+    704
+   ],
+   "problems": []
+  },
+  {
+   "id": "C14B",
+   "from": 21535,
+   "dur": 428,
+   "cues": {
+    "anchor": 163
+   },
+   "sents": [
+    18,
+    263
+   ],
+   "problems": []
+  },
+  {
+   "id": "C15",
+   "from": 21963,
+   "dur": 804,
+   "cues": {},
+   "sents": [
+    18,
+    371,
+    496
+   ],
+   "problems": []
+  },
+  {
+   "id": "D1",
+   "from": 22767,
+   "dur": 705,
+   "cues": {
+    "storage": 461
+   },
+   "sents": [
+    18,
+    210,
+    397
+   ],
+   "problems": []
+  },
+  {
+   "id": "D2",
+   "from": 23472,
+   "dur": 712,
+   "cues": {},
+   "sents": [
+    18,
+    267,
+    458
+   ],
+   "problems": []
+  },
+  {
+   "id": "D3",
+   "from": 24184,
+   "dur": 729,
+   "cues": {
+    "stringify": 247
+   },
+   "sents": [
+    18,
+    195,
+    392,
+    616
+   ],
+   "problems": []
+  },
+  {
+   "id": "D4",
+   "from": 24913,
+   "dur": 843,
+   "cues": {},
+   "sents": [
+    18,
+    352,
+    655
+   ],
+   "problems": []
+  },
+  {
+   "id": "D5",
+   "from": 25756,
+   "dur": 608,
+   "cues": {
+    "window": 137
+   },
+   "sents": [
+    18,
+    267
+   ],
+   "problems": []
+  },
+  {
+   "id": "D6",
+   "from": 26364,
+   "dur": 487,
+   "cues": {},
+   "sents": [
+    18,
+    172,
+    382
+   ],
+   "problems": []
+  },
+  {
+   "id": "D6B",
+   "from": 26851,
+   "dur": 618,
+   "cues": {},
+   "sents": [
+    18,
+    197,
+    454
+   ],
+   "problems": []
+  },
+  {
+   "id": "D7",
+   "from": 27469,
+   "dur": 901,
+   "cues": {
+    "effect": 196
+   },
+   "sents": [
+    18,
+    364,
+    674
+   ],
+   "problems": [
+    "repeat 'an effect'"
+   ]
+  },
+  {
+   "id": "D8",
+   "from": 28370,
+   "dur": 792,
+   "cues": {
+    "linter": 280
+   },
+   "sents": [
+    18,
+    260,
+    505
+   ],
+   "problems": []
+  },
+  {
+   "id": "D9",
+   "from": 29162,
+   "dur": 636,
+   "cues": {
+    "external": 586
+   },
+   "sents": [
+    18,
+    281,
+    404
+   ],
+   "problems": []
+  },
+  {
+   "id": "D10",
+   "from": 29798,
+   "dur": 888,
+   "cues": {},
+   "sents": [
+    18,
+    243,
+    653
+   ],
+   "problems": []
+  },
+  {
+   "id": "D11",
+   "from": 30686,
+   "dur": 753,
+   "cues": {
+    "subscribe": 106
+   },
+   "sents": [
+    18,
+    362,
+    597
+   ],
+   "problems": []
+  },
+  {
+   "id": "D12",
+   "from": 31439,
+   "dur": 697,
+   "cues": {
+    "snapshot": 49
+   },
+   "sents": [
+    18,
+    252,
+    497
+   ],
+   "problems": []
+  },
+  {
+   "id": "D13",
+   "from": 32136,
+   "dur": 435,
+   "cues": {},
+   "sents": [
+    18,
+    293
+   ],
+   "problems": []
+  },
+  {
+   "id": "D14",
+   "from": 32571,
+   "dur": 523,
+   "cues": {},
+   "sents": [
+    18,
+    226
+   ],
+   "problems": []
+  },
+  {
+   "id": "D14D",
+   "from": 33094,
+   "dur": 847,
+   "cues": {},
+   "sents": [
+    18,
+    302,
+    510,
+    670
+   ],
+   "problems": []
+  },
+  {
+   "id": "D15",
+   "from": 33941,
+   "dur": 674,
+   "cues": {},
+   "sents": [
+    18,
+    239,
+    437
    ],
    "problems": []
   },
   {
    "id": "D16",
-   "from": 31183,
-   "dur": 621,
+   "from": 34615,
+   "dur": 613,
    "cues": {},
    "sents": [
     18,
-    229,
-    455
+    214,
+    435
    ],
    "problems": []
   },
   {
    "id": "D17",
-   "from": 31804,
-   "dur": 539,
+   "from": 35228,
+   "dur": 770,
    "cues": {},
    "sents": [
     18,
-    270
+    293,
+    450,
+    661
+   ],
+   "problems": []
+  },
+  {
+   "id": "D17B",
+   "from": 35998,
+   "dur": 280,
+   "cues": {},
+   "sents": [
+    18
    ],
    "problems": []
   },
   {
    "id": "D18",
-   "from": 32343,
-   "dur": 534,
+   "from": 36278,
+   "dur": 546,
    "cues": {},
    "sents": [
     18,
-    225
+    212
    ],
    "problems": []
   },
   {
    "id": "D19",
-   "from": 32877,
-   "dur": 846,
+   "from": 36824,
+   "dur": 1083,
    "cues": {
-    "browser": 182
+    "browser": 172
    },
    "sents": [
     18,
-    242,
-    442
+    251,
+    473,
+    791,
+    977
    ],
    "problems": []
   },
   {
    "id": "D20",
-   "from": 33723,
-   "dur": 622,
+   "from": 37907,
+   "dur": 562,
    "cues": {},
    "sents": [
     18,
-    268,
-    469
+    221,
+    413
    ],
    "problems": []
   },
   {
    "id": "D21",
-   "from": 34345,
-   "dur": 791,
+   "from": 38469,
+   "dur": 846,
    "cues": {},
    "sents": [
     18,
-    386,
-    569
+    401,
+    580
    ],
-   "problems": [
-    "words not heard: savedcount"
-   ]
+   "problems": []
   },
   {
    "id": "D22",
-   "from": 35136,
-   "dur": 831,
+   "from": 39315,
+   "dur": 783,
    "cues": {},
    "sents": [
     18,
     263,
-    583
+    554
    ],
    "problems": [
-    "words not heard: control, close"
+    "words not heard: rendering, control"
    ]
   },
   {
    "id": "Z1",
-   "from": 35967,
-   "dur": 670,
+   "from": 40098,
+   "dur": 654,
    "cues": {},
    "sents": [
     18,
-    249,
-    474
+    238,
+    478
+   ],
+   "problems": []
+  },
+  {
+   "id": "R1",
+   "from": 40752,
+   "dur": 1053,
+   "cues": {},
+   "sents": [
+    18,
+    203,
+    325,
+    491,
+    583,
+    807,
+    911
    ],
    "problems": []
   },
   {
    "id": "Z2",
-   "from": 36637,
-   "dur": 592,
+   "from": 41805,
+   "dur": 543,
    "cues": {},
    "sents": [
     18,
-    332
+    317
    ],
    "problems": []
   }
