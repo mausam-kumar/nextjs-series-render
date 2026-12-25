@@ -59,7 +59,7 @@ import {BrowserTabs, DevToolsSensors, browserTabCenter, sensorsPoints} from './e
 import realJson from './timing.json';
 import provJson from './timing.provisional.json';
 import * as F from './files.gen';
-import {ErrorTreeDiagram, HydrationDiagram, ReviewCard, SnapshotDiagram} from './Diagrams';
+import {ErrorTreeDiagram, HydrationDiagram, NoteCard, NoteCode, NoteT, ReviewCard, SnapshotDiagram} from './Diagrams';
 
 // Rework v3 (2026-12-24): the voice-C script has new scene ids. Until its real voice exists, the voice-A timing.json (old
 // scene list; backed up in lessons/V03NC/backup-voiceA/) does not fit, so the estimate from script_src.py is used. As soon
@@ -264,8 +264,11 @@ const b9Seats = mid('B9', 1, 0.2);
 A(seats, bracePos, '}', mid('B9', 1, 0.42), mid('B9', 1, 0.5));
 const seatsSave2 = SV(seats, mid('B9', 1, 0.66));
 seats.check(F.SEATS, 's11 seats.json');
-// B11: the fallback function
-const b11Sb = mid('B11', 0, 0.04);
+// B10–B11: the seats-boundary tab. Fix round v3-r1 (publish review v3 S2): it opens on B10 b0 (was B11), so retry is
+// in view while the voice explains it; b0 marks { retry }, b2 marks catchError (the import)
+const b11Sb = mid('B10', 0, 0.12);
+focusWord(mid('B10', 0, 0.22), at('B10', 1), word(sb, '{ retry }'));
+focusWord(mid('B10', 2, 0.45), at('B11', 0), word(sb, 'catchError'));
 focusLines(mid('B11', 0, 0.14), at('C1', 0), ln(sb, 'function SeatsError'), ln(sb, '  );\n}') + 1);
 
 // ---------- Chapter 2: hydration errors
@@ -813,6 +816,25 @@ const D_D14 = {show: at('D14D', 0), server: mid('D14D', 0, 0.3), hydrate: mid('D
 // R1: each question on its beat; its answer after the question sentence (the beat's second sentence)
 // pre-voice fixes (review S6): each row is a question beat, then an answer beat; the answer appears at its beat's start
 const rq = (n: number) => ({q: at('R1', 2 * n - 1), a: at('R1', 2 * n)});
+// Fix round v3-r1 (publish review v3 S1–S2): note cards for two long stills where only the voice carried the idea
+const N_B10: NoteT = {
+  show: at('B10', 1), hide: at('B11', 0), x: 1150, y: 170, w: 730, title: 'retry or reset?',
+  rows: [
+    {at: at('B10', 1) + 6, text: <><NoteCode>reset()</NoteCode>: clears the error on screen, asks the server for nothing</>}, // "There's also reset…"
+    {at: mid('B10', 1, 0.62), text: <>Problem on the server? <NoteCode>retry()</NoteCode> is the one that helps</>, tone: 'yes'}, // "When the problem is on the server, retry…"
+    {at: at('B10', 2) + 6, text: <>Older posts: <NoteCode>unstable_catchError</NoteCode></>, tone: 'no'}, // "Older blog posts call it unstable catch error."
+    {at: mid('B10', 2, 0.6), text: <>Use <NoteCode>catchError</NoteCode></>, tone: 'yes'}, // "Use catch error."
+  ],
+};
+const N_C13: NoteT = {
+  show: at('C13', 0), hide: at('C14', 0), x: 100, y: 150, w: 960, title: 'Fixing a hydration mismatch',
+  rows: [
+    {at: at('C13', 0) + 6, text: 'Work the value out once, on the server (what we just did)', tone: 'yes'}, // C12 b1's "best fix"
+    {at: mid('C13', 0, 0.16), text: "Each viewer's own time: render that part only in the browser (next chapter)"}, // "For an online event…"
+    {at: at('C13', 1) + 6, text: 'Right before the first paint, like a colour theme: a tiny inline script (rare)'}, // "And for a value that must be right…"
+  ],
+};
+const NOTES: NoteT[] = [N_B10, N_C13];
 const D_R1 = {show: at('R1', 0), rows: [rq(1), rq(2), rq(3)], hide: beatEnd('R1', 6) + 4};
 const REVIEW = [
   {q: 'Why did the whole overview vanish when the seats failed?', a: 'The nearest boundary was error.tsx, so all of it was replaced.'},
@@ -867,6 +889,7 @@ const SPEC: LessonSpec = {
         <HydrationDiagram f={f} t={D_C9} />
         <SnapshotDiagram f={f} t={D_D14} />
         <ReviewCard f={f} t={D_R1} rows={REVIEW} />
+        {NOTES.map((n, i) => <NoteCard key={`note${i}`} f={f} t={n} />)}
         {f < TITLE_OUT + 12 ? <TitleCard {...TITLE_CARD} at={TITLE_AT} out={TITLE_OUT} /> : null}
         {two ? <BinIcon x={BIN.x} y={BIN.y} hi={f >= d22Bin - 14} /> : null}
         {tabs2 ? <BrowserTabs x={BR_SPLIT.x} y={BR_SPLIT.y} w={BR_SPLIT.w} titles={['Event Desk', f < d17Enter + 8 ? 'New Tab' : 'Event Desk']} active={tab2Active(f) ? 1 : 0} second={Math.min(1, (f - d17NewTab) / 4)} /> : null}
@@ -879,6 +902,7 @@ const SPEC: LessonSpec = {
       devShown(f) ? `dev:${s.sensors ? 1 : 0}:${s.location}:${s.selectHi ? 1 : 0}:${s.tzFocus ? 1 : 0}:${s.dotsHi ? 1 : 0}` : '',
       f >= d17NewTab ? `tabs2:${tab2Active(f) ? 1 : 0}` : '',
       diagramKey(f),
+      ...NOTES.map((n, i) => (f >= n.show && f < n.hide + 12 ? `note${i}:` + [n.show, ...n.rows.map((r) => r.at), n.hide].filter((x) => f >= x).length : '')),
     ].join('/');
   },
 };
@@ -982,12 +1006,8 @@ const POINTER: PointerMove[] = [
   rest(b9Seats + 14, 1040, 880),
   ...click(b9Try, sp(F640, TRY_AGAIN), 30),
   rest(b9Try + 10, PARK.x, PARK.y),
-  hide(at('B10', 0)),
-  // B11: the seats-boundary tab
-  appear(at('B11', 0), 700, 500),
+  // B10 (fix round v3-r1): the seats-boundary tab (was B11), then the right margin (drift below)
   ...tabClick(b11Sb, SB),
-  rest(b11Sb + 14, 1040, 880),
-  hide(at('C1', 0)),
   // C1: the events.ts tab
   appear(at('C1', 0) + 4, 900, 500),
   ...tabClick(c1Data, DATA),
@@ -1162,7 +1182,7 @@ const drift = (from: number, to: number, x0 = 1450, y0 = 620, x1 = 1680, y1 = 82
 // the browser's right margin (not over text) in split; the editor's empty right side otherwise
 const RM = [1880, 520, 1885, 760] as const;
 drift(at('B1B', 0) + 4, beatEnd('B1B', 1) - 10, ...RM, true);
-drift(at('B10', 0) + 4, beatEnd('B10', 2) - 10, ...RM);
+drift(b11Sb + 30, beatEnd('B10', 2) - 10, ...RM, true); // fix round v3-r1: after the tab click
 drift(mid('C5', 1, 0.3), beatEnd('C5', 2) - 10, ...RM);
 const ED_R = [1300, 560, 1600, 820] as const; // the full editor's empty right side (no code there)
 drift(at('C2', 2) + 4, beatEnd('C2', 2) - 10, ...ED_R);

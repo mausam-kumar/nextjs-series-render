@@ -61,6 +61,31 @@ const Prompt: React.FC<{p: string}> = ({p}) => {
   );
 };
 
+/**
+ * Opt-in (TerminalView `glyphs`, fix round v3-r1 of V02NA/B/C): the build legend's half circle "◐" is drawn as an SVG one
+ * character cell wide, because the render machine's fallback font drew it as a tiny clipped "◖". Without the prop the text
+ * renders exactly as before.
+ */
+const HALF = '\u25D0';
+const withGlyphs = (text: string, on: boolean | undefined, fontSize: number): React.ReactNode => {
+  if (!on || !text.includes(HALF)) return text;
+  const cell = fontSize * CH;
+  const d = fontSize * 0.62;
+  return text.split(HALF).map((t, i) => (
+    <React.Fragment key={i}>
+      {i > 0 ? (
+        <span style={{display: 'inline-block', width: cell, height: fontSize, verticalAlign: 'middle', marginTop: -3, position: 'relative'}}>
+          <svg width={d} height={d} viewBox="0 0 20 20" style={{position: 'absolute', left: (cell - d) / 2, top: (fontSize - d) / 2, overflow: 'visible'}}>
+            <circle cx={10} cy={10} r={8.6} fill="none" stroke="currentColor" strokeWidth={2.2} />
+            <path d="M10 1.4 A8.6 8.6 0 0 0 10 18.6 Z" fill="currentColor" />
+          </svg>
+        </span>
+      ) : null}
+      {t}
+    </React.Fragment>
+  ));
+};
+
 export const TerminalView: React.FC<{
   steps: TermStep[];
   f: number;
@@ -71,7 +96,8 @@ export const TerminalView: React.FC<{
   focus?: string; // highlight every visible line that contains this text; '=text' = only the line that is exactly text (trimmed)
   pad?: number;
   scrollUp?: number; // rows scrolled back from the newest (like scrolling up in a real terminal)
-}> = ({steps, f, width, height, fontSize = SIZE.term, lineHeight = SIZE.termLine, focus, pad = 26, scrollUp = 0}) => {
+  glyphs?: boolean; // opt-in: draw "◐" as an SVG half circle (see withGlyphs)
+}> = ({steps, f, width, height, fontSize = SIZE.term, lineHeight = SIZE.termLine, focus, pad = 26, scrollUp = 0, glyphs}) => {
   const cols = Math.max(20, Math.floor((width - pad * 2) / (fontSize * CH)));
   const maxRows = Math.max(1, Math.floor((height - pad * 2) / lineHeight));
   // wrap each row into screen rows
@@ -101,11 +127,11 @@ export const TerminalView: React.FC<{
           content = (
             <>
               <Prompt p={pPart} />
-              <span style={{color: '#FFFFFF'}}>{s.part.slice(promptLen)}</span>
+              <span style={{color: '#FFFFFF'}}>{withGlyphs(s.part.slice(promptLen), glyphs, fontSize)}</span>
             </>
           );
         } else {
-          content = <span style={{color: r.prompt !== undefined ? '#FFFFFF' : r.c ?? K.text, opacity: r.dim ? 0.6 : 1}}>{s.part}</span>;
+          content = <span style={{color: r.prompt !== undefined ? '#FFFFFF' : r.c ?? K.text, opacity: r.dim ? 0.6 : 1}}>{withGlyphs(s.part, glyphs, fontSize)}</span>;
         }
         return (
           <div

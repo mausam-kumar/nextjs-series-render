@@ -144,6 +144,7 @@ const MODES: [number, Mode][] = [
   [at('B6', 0), 'split'], // "Back in the split view"
   [mid('B6', 1, 0.6), 'editor'], // "so I'll switch to the full editor"
   [at('B11', 0), 'split'], // "In the split view…"
+  [at('B18', 0), 'editor'], // fix round v3-r1 (review S4): "The events folder now has a fixed folder, past, and the slug folder" (the tree shows both)
   [at('B18D', 0), 'diagram'], // "Let's picture it" (which folder answers an address)
   [at('C1', 0), 'editor+term'], // "Back to the code": chapter 3 starts in the terminal panel
   [mid('C3', 0, 0.3), 'editor'], // "I'll hide the terminal, and open next.config.ts"
@@ -537,6 +538,11 @@ nf.replace('</main>', '</section>', mid('D15', 2, 0.76), mid('D15', 2, 0.79), mi
 const nfSave14 = mid('D15', 2, 0.93);
 nf.save(nfSave14);
 nf.check(F.NOT_FOUND_S14, 's14 not-found');
+// fix round v3-r1 (review S1, the 18 s D17 still): the event layout is opened while the voice says a layout isn't drawn
+// again when its page changes; {children} (the page slot) is lit, then the header the tabs will go into.
+const d17Slay = mid('D17', 0, 0.15);
+CODE_FOCUS.push({from: mid('D17', 0, 0.5), to: at('D17', 1), v: [ln(slay, '{children}'), ln(slay, '{children}')]});
+CODE_FOCUS.push({from: at('D17', 1), to: mid('D17', 1, 0.6), v: [ln(slay, '<EventHeader params={params} />'), ln(slay, '<EventHeader params={params} />')]});
 // D17–D20b: components/event-tabs.tsx
 const mTabs = M('D17', 2, 0.1, 0.2, 0.26, 0.3, 0.58, 0.62, 14);
 const tabsOpen = mTabs.enter + 2;
@@ -707,6 +713,13 @@ const TREE_FOCUS: Span<string>[] = [
   {from: at('D7', 2), to: at('D8', 0), v: 'components'},
   {from: at('D14', 2), to: mid('D14', 2, 0.5), v: LOAD},
   {from: mid('D14', 2, 0.5), to: at('D14', 3), v: SLAY},
+  // fix round v3-r1 (review S4): B18 names the two folders, then asks which answers /events/past; the folder stays lit
+  // through the pause point (no change inside the pause window)
+  {from: mid('B18', 0, 0.45), to: mid('B18', 0, 0.75), v: 'app/events/past'},
+  {from: mid('B18', 0, 0.75), to: at('B18', 1), v: SL},
+  {from: at('B18', 1), to: at('B18D', 0), v: 'app/events'},
+  // fix round v3-r1 (review S1): D17 "a layout isn't drawn again when its page changes" (the event layout is opened)
+  {from: d17Slay, to: mid('D17', 0, 0.5), v: SLAY},
 ];
 
 // =====================================================================================================================
@@ -725,7 +738,7 @@ const ACTIVE: [number, string | null][] = [
   [0, PKG], [aboutOpen, ABOUT], [pastOpen, PAST], [helpersOpen, HELP], [clayOpen, CLAY], [a7Past, PAST], [contactGone, PAST], [a11Lay, LAY],
   [hdrOpen, HDR], [a14Lay, LAY], [a14Hdr, HDR], [a15Lay, LAY], [a16Hdr, HDR], [b2Data, DATA], [slugOpen, SLUG], [b16Card, CARD], [c3Cfg, CFG],
   [c5Slug, SLUG], [loadOpen, LOAD], [c8Slug, SLUG], [nfOpen, NF], [c14Slug, SLUG], [d1Data, DATA], [schedOpen, SCHED], [spkOpen, SPK],
-  [notesOpen, NOTES], [slayOpen, SLAY], [d15Slug, SLUG], [d15Load, LOAD], [d15Nf, NF], [tabsOpen, TABS], [d21Slay, SLAY], [d23Slug, SLUG],
+  [notesOpen, NOTES], [slayOpen, SLAY], [d15Slug, SLUG], [d15Load, LOAD], [d15Nf, NF], [d17Slay, SLAY], [tabsOpen, TABS], [d21Slay, SLAY], [d23Slug, SLUG],
   [d23Slay, SLAY], [d23SlugBack, SLUG],
 ];
 const DOCS: Record<string, Doc> = {
@@ -1002,6 +1015,10 @@ const LABELS: Span<string>[] = [
   {from: mid('D23', 1, 0.05), to: mid('D23', 1, 0.5), v: '⌘ X   /   Ctrl + X'},
   {from: mid('D23', 2, 0.2), to: mid('D23', 2, 0.42), v: '⌘ V   /   Ctrl + V'},
   {from: at('D24', 0) + 4, to: at('D24', 1), v: '↑   then   Enter'},
+  // fix round v3-r1 (review M1): the voice says "the notes box is on the right", but this real capture is the narrow
+  // (640 px) window, where md:grid-cols-3 does not apply and the box sits below. No wide capture of this app state (s14,
+  // before the tabs) exists, so the label says what the screen shows.
+  {from: mid('D16', 1, 0.6), to: at('D17', 0), v: 'Narrow window: the notes box drops below  ·  wide screens: on the right'},
 ];
 
 // Pause points (owner rule 2026-12-23, as V01N): the label appears at the START of the "Pause the video" beat, which comes
@@ -1084,6 +1101,8 @@ const SPEC: LessonSpec = {
   panelActive: PANEL_ACTIVE,
   panelFocus: PANEL_FOCUS,
   panelScroll: PANEL_SCROLL,
+  panelGlyphs: true, // fix round v3-r1 (publish-review-v3 S3): the build legend's half circle drawn as an SVG
+  urlFit: true, // fix round v3-r1 (publish-review-v3 S2): long addresses (…/speakers) stay on one line
   shots: SHOTS,
   browserFocus: BROWSER_FOCUS,
   urls: URLS,

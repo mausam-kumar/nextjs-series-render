@@ -59,7 +59,7 @@ import {
 } from '../V02N/engine';
 import {QuickOpen} from '../V03N/extras';
 import {TitleCard} from '../../codealong/TitleCard';
-import {Donut, ProviderTank, Recall, ShellLanes, StreamTimeline} from './diagrams';
+import {Code, Donut, DrawerSketch, DrawerSketchT, NoteCard, NoteT, ProviderTank, Recall, ShellLanes, StreamTimeline} from './diagrams';
 import realJson from './timing.json';
 import provJson from './timing.provisional.json';
 import * as F from './files.gen';
@@ -964,6 +964,44 @@ const STREAM = {
 
 const TANK = {show: at('C2', 0), hide: beatEnd('C2', 3) - 6, provider: mid('C2', 0, 0.3), tank: mid('C2', 1, 0.2), count: mid('C2', 2, 0.35), buttons: mid('C2', 2, 0.65), client: mid('C2', 3, 0.3)};
 const SHELL = {show: at('E10D', 0), hide: mid('E10D', 2, 0.9), rows: mid('E10D', 0, 0.45), hole: mid('E10D', 1, 0.12), label: mid('E10D', 1, 0.6), copy: mid('E10D', 2, 0.15), fill: mid('E10D', 2, 0.5)};
+// Fix round v3-r1 (publish review v3 S1–S3): cards for the three long stills where only the voice carried the idea.
+// S1, B3: a sketch of the drawer the voice describes (it doesn't exist yet), built on the words that name each part.
+const SKETCH: DrawerSketchT = {
+  show: at('B3', 0), hide: at('B4', 0) + 6,
+  panel: mid('B3', 0, 0.17), // "It opens a panel where you choose how many seats you want"
+  clicks: [mid('B3', 0, 0.58), mid('B3', 0, 0.66)], // "and that number changes with every click"
+  state: mid('B3', 0, 0.76), // "That's state, so the drawer must be a client component."
+  summary: mid('B3', 1, 0.08), // "Inside the panel, we also want a ticket summary, with the price and the venue."
+  server: mid('B3', 1, 0.6), // "That comes from our events data, which lives on the server."
+};
+// S3, D7: b0 packages, b1 the price of each pattern
+const N_D7A: NoteT = {
+  show: at('D7', 0), hide: at('D7', 1), x: 110, y: 150, w: 960, title: 'Package components',
+  rows: [
+    {at: at('D7', 0) + 8, text: <>Many packages already put <Code>use client</Code> in their files: check before you write a wrapper</>},
+    {at: mid('D7', 0, 0.56), text: 'No hooks or browser features, like a date library? It works on the server', tone: 'yes'},
+  ],
+};
+const N_D7B: NoteT = {
+  show: at('D7', 1), hide: at('E1', 0), x: 110, y: 150, w: 960, title: 'Each pattern has a price',
+  rows: [
+    {at: mid('D7', 1, 0.2), text: <><Code>children</Code>: no JavaScript for what's inside them</>}, // "Children add no JavaScript…"
+    {at: mid('D7', 1, 0.47), text: 'A provider: one small client file'}, // "A provider is one small client file."
+    {at: mid('D7', 1, 0.66), text: 'A package: its size, only on the pages that use it'}, // "A package costs its size…"
+  ],
+};
+// S2, E8B b1–E9: why the build baked 41 in, over the still terminal and seats.json
+const N_E9: NoteT = {
+  show: at('E8B', 1), hide: at('E10', 0), x: 1000, y: 60, w: 870, title: 'A prepared page',
+  rows: [
+    {at: at('E8B', 1) + 8, text: 'The build ran LiveSeats, read 41, and baked it into the page'}, // "The build ran our component, read forty one…"
+    {at: mid('E9', 0, 0.42), text: <><Code>cookies()</Code>, search params: only inside a request, so Next.js knows they need a visit</>, tone: 'yes'},
+    {at: mid('E9', 1, 0.08), text: <><Code>readFileSync</Code>: looks like any function call, so Next.js can't tell</>, tone: 'no'},
+    {at: mid('E9', 2, 0.08), text: 'A prepared page is fast and cheap: keep it'}, // "And a prepared page is usually what you want"
+    {at: mid('E9', 2, 0.68), text: 'Mark only the spot that must be fresh: the seat count', tone: 'yes'}, // "A seat count must be fresh, so we mark that one spot."
+  ],
+};
+const NOTES: NoteT[] = [N_D7A, N_D7B, N_E9];
 const RECALL = {show: at('R1', 0), hide: beatEnd('R1', 5) - 6, at: [0, 1, 2, 3, 4, 5].map((b) => at('R1', b) + (b === 0 ? 0 : 4))};
 const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
 const TITLE_OUT = at('A1', 0) - 12;
@@ -1012,6 +1050,8 @@ const SPEC: LessonSpec = {
         <ShellLanes f={f} s={SHELL} />
         <Recall f={f} s={RECALL} />
         <StreamTimeline f={f} s={STREAM} />
+        <DrawerSketch f={f} t={SKETCH} x={100} y={120} />
+        {NOTES.map((n, i) => <NoteCard key={`note${i}`} f={f} t={n} />)}
         {q ? <QuickOpen x={ed.x + (ed.w - 720) / 2} y={ed.y + 54} w={720} typed={typedPart(q.typed, q.type, f)} result={f >= q.type.to ? {name: q.name, dir: q.dir} : null} opacity={Math.min(1, (f - q.open) / 4)} /> : null}
         {f >= mLoadDel.click && f < loadGone ? <ConfirmDialog text="Are you sure you want to delete 'loading.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= loadHi} opacity={Math.min(1, (f - mLoadDel.click) / 5)} /> : null}
         {two ? <BinIcon x={BIN.x} y={BIN.y} hi={f >= f9Bin - 14} /> : null}
@@ -1028,6 +1068,8 @@ const SPEC: LessonSpec = {
       f < TITLE_OUT + 12 ? 'title' + TITLE_AT.filter((x) => f >= x).length : '',
       f >= TANK.show && f < TANK.hide + 15 ? 'tank' + [TANK.provider, TANK.tank, TANK.count, TANK.buttons, TANK.client].filter((x) => f >= x).length : '',
       f >= SHELL.show && f < SHELL.hide + 15 ? 'shell' + [SHELL.rows, SHELL.hole, SHELL.label, SHELL.copy, SHELL.fill].filter((x) => f >= x).length : '',
+      f >= SKETCH.show && f < SKETCH.hide + 12 ? 'sketch' + [SKETCH.show, SKETCH.panel, ...SKETCH.clicks, SKETCH.state, SKETCH.summary, SKETCH.server, SKETCH.hide].filter((x) => f >= x).length : '',
+      ...NOTES.map((n, i) => (f >= n.show && f < n.hide + 12 ? `note${i}:` + [n.show, ...n.rows.map((r) => r.at), n.hide].filter((x) => f >= x).length : '')),
       f >= RECALL.show && f < RECALL.hide + 15 ? 'recall' + RECALL.at.filter((x) => f >= x).length : '',
     ].join('/');
   },
@@ -1333,7 +1375,7 @@ drift(at('D1', 1) + 4, beatEnd('D1', 2) - 10, 1880, 520, 1885, 760);
 drift(at('D4', 0) + 34, beatEnd('D4', 2) - 10, 1880, 520, 1885, 760);
 drift(at('D7', 0) + 4, beatEnd('D7', 1) - 10, 1880, 520, 1885, 760);
 drift(at('E1', 0) + 4, beatEnd('E1', 1) - 10, 1880, 520, 1885, 760);
-drift(at('E8B', 1) + 4, beatEnd('E9', 2) - 10, 1550, 220, 1800, 300);
+drift(at('E8B', 1) + 4, beatEnd('E9', 2) - 10, 640, 200, 860, 250); // fix round v3-r1: clear of the E9 note card
 drift(at('E16', 1) + 4, beatEnd('E16', 1) - 10, 1550, 220, 1800, 300);
 drift(at('E17', 1) + 4, beatEnd('E17', 1) - 10, 1880, 520, 1885, 760);
 drift(at('F1', 2) + 4, beatEnd('F1', 3) - 10, 1550, 220, 1800, 300);

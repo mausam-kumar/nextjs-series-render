@@ -70,7 +70,7 @@ import {ConsoleLineB, DevToolsConsoleB, DevToolsSearch, ImportGraph, QuickOpen, 
 import realJson from './timing.json';
 import provJson from './timing.provisional.json';
 import * as F from './files.gen';
-import {BundleDiagram, CrossDiagram, ReviewCard} from './Diagrams';
+import {BundleDiagram, CrossDiagram, NoteCard, NoteT, ReviewCard} from './Diagrams';
 
 type TimingT = Timing & {provisional?: boolean; scenes: {id: string; from: number; dur: number; sents?: number[]}[]};
 const real = realJson as unknown as TimingT;
@@ -125,7 +125,9 @@ const PRICE = 'components/price-tag.tsx';
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
   [0, 'split'], // T0 (under the title card), A1: as Episode 2 ended
-  [at('A2', 0), 'editor'], // "Here's where we left off" (RETAKE-QUEUE: the browser leaves unspoken)
+  // fix round v3-r1 (publish review v3 S1): the browser stays in view for the Episode 2 recap (/events with the city
+  // chips, then React Meetup's tabs and notes box); the full editor comes on "Open the project in your editor"
+  [at('A2', 1), 'editor'], // "Open the project in your editor" (b0's "I'll switch to the full editor" is said early)
   [mid('A2', 1, 0.62), 'editor+term'], // "open the terminal panel with control and backtick"
   [at('A3', 0), 'split'], // "Open the browser next to the editor… I'll hide the terminal panel"
   [at('B1', 1), 'editor'], // "Open lib, then events dot t s" (the tree; RETAKE-QUEUE)
@@ -745,6 +747,11 @@ const shot = (f: number, src: string | null, view: Rect = VIEW_640, size = S640)
 type VSState = {from: number; to: number; split?: boolean; query: string; typeFrom: number; typeTo: number; findOpen: number; steps: {at: number; count: string; match: Rect | null}[]};
 const SOURCES: VSState[] = [];
 
+// A2 b0 (fix round v3-r1, review S1): the recap on Episode 2's end state: the city chips, then React Meetup's page
+// (tabs, notes box). a3-meetup is the real capture of the same page at the start of this part.
+const a2Meetup = mid('A2', 0, 0.6); // "Each event got its own page"
+setUrl(a2Meetup + 4, U + '/events/react-meetup');
+shot(a2Meetup + 8, V('a3-meetup'));
 // A3: a fresh browser, /events typed; React Meetup
 shot(at('A3', 0), null);
 URLS.push({at: at('A3', 0), text: ''});
@@ -809,7 +816,9 @@ const c5 = [0, 1, 2, 3].map((i) => vsShot('c5-src', i));
 /** Match 2 wraps: "React" ends row 1, "Meetup" starts row 2 (the capture's rect is the union of both rows). */
 const C5_U = c5[1].match!;
 const C5_CH = c5[0].match!.w / 12;
-const C5_P1: Rect = {x: C5_U.x + C5_U.w - 5 * C5_CH, y: C5_U.y, w: 5 * C5_CH, h: 15};
+// fix round v3-r1: row 1 ends with "React " (the wrapped space is the last cell), so "React" ends one cell before the
+// rect's right edge (ink 870.5–907.5 on c5-src-2; before, the highlight showed "eact ")
+const C5_P1: Rect = {x: C5_U.x + C5_U.w - 6 * C5_CH, y: C5_U.y, w: 5 * C5_CH, h: 15};
 const C5_P2: Rect = {x: C5_U.x, y: C5_U.y + 15, w: 6 * C5_CH, h: 15};
 c5[1] = {...c5[1], match: C5_P1, view: {...c5[1].view, x: 1280 - c5[1].view.w}}; // pre-voice zoom: keep the row end ("React", $Lf8, title) in view
 // v3: during C4's pause point the HTML rows (with the button's aria-label, the answer) stay below the crop
@@ -874,7 +883,9 @@ shot(d9Close, V('c4-events-s2'), VIEW_640, S640); // the s2 page (production loo
 // pre-voice review v3: the 2-column capture at the split width (the shortcut looks the same as s2; production, dev badge cropped as in D9)
 shot(at('E3', 2), V('c4-events-s2'), VIEW_640, S640);
 // E4: DevTools Search
-shot(at('E4', 0), V('e4-prod-shortcut'), VIEW_1280, S1280);
+// fix round v3-r1 (publish review v3 S2): the panel grows first (15 frames, the 640 capture scales with it), then the
+// full-width capture cross-fades in; before, the 1280 capture was drawn shrunk inside the half-width panel for ~2 s
+shot(mid('E4', 0, 0.2) + 16, V('e4-prod-shortcut'), VIEW_1280, S1280);
 const devSearchOpen = mid('E4', 0, 0.62);
 const e4Type = typeSpan(mid('E4', 1, 0.15), 5, mid('E4', 1, 0.6));
 const e4Enter = mid('E4', 1, 0.72);
@@ -943,6 +954,11 @@ const NO_MATCH_FOCUS: Span<boolean>[] = [
 ];
 
 const BROWSER_FOCUS: Span<Rect>[] = [
+  // A2 b0 recap (fix round v3-r1): measured on z1-back.png (chips: borders y 191–224.5, x 32–385) and a3-meetup.png
+  // (tabs text y 146.5–158, x 32.5–269; notes card border y 334.5–561, x 32–608)
+  {from: mid('A2', 0, 0.42), to: mid('A2', 0, 0.58), v: {x: 32, y: 191, w: 353, h: 34, pad: 4} as Rect}, // "filter by city"
+  {from: mid('A2', 0, 0.66), to: mid('A2', 0, 0.71), v: {x: 32, y: 146, w: 238, h: 13, pad: 4} as Rect}, // "with tabs"
+  {from: mid('A2', 0, 0.71), to: mid('A2', 0, 0.86), v: {x: 32, y: 334, w: 576, h: 228, pad: 3} as Rect}, // "a box for notes"
   {from: mid('B4', 0, 0.5), to: at('B4', 1), v: {x: 28, y: 226, w: 240, h: 20}}, // the venue line
   ...[0, 1, 2, 3].map((i) => ({from: mid('C1', 1, 0.2 + i * 0.18), to: mid('C1', 1, 0.36 + i * 0.18), v: SAVE_BOX(SAVES[i])})),
   {from: mid('F5', 1, 0.3), to: at('F5', 2), v: {x: 28, y: 126, w: 210, h: 22}}, // Tickets: connected
@@ -952,29 +968,47 @@ const BROWSER_FOCUS: Span<Rect>[] = [
   {from: mid('G6B', 0, 0.55), to: at('G6B', 1), v: {x: 70, y: 185, w: 490, h: 110}}, // the message and format={function formatPrice}
   {from: g11Tax + 10, to: at('G11', 2), v: {x: 44, y: 336, w: 64, h: 28}}, // ₹588.82
 ];
-/** Outline a find match (screenshot coordinates), padded. */
-const pad = (r: Rect | null, dx = 6, dy = 5): Rect | null => (r ? {x: r.x - dx, y: r.y - dy, w: r.w + 2 * dx, h: r.h + 2 * dy} : null);
-// the B7–C6 outlines on the view-source text
-const HEAD_ROW = (r: Rect): Rect => ({x: 30, y: r.y - 6, w: 1060, h: r.h + 12});
+// the B7–F8 outlines on the view-source text. Fix round v3-r1 (publish review v3 M1–M5): every box is one line tall,
+// measured on the capture's real pixels (2x PNGs scanned with PIL; lines are 15 px apart, the glyphs of a line whose
+// box starts at y sit at y+2 … y+14, the neighbours' ink ends at y-1 and starts at y+16). Each box uses the kit's
+// opt-in tight `pad` (border 4 px outside the rect), so it fits between the lines and never crosses one.
 const c5m = c5.map((x) => x.match!);
-/** C6[1]: the `$Lf8` reference and the title prop in the payload row (match 2 wraps: "React" ends row 1). */
-const CHAR = c5m[0].w / 12;
-const ROW_H = 15;
-const C6_ROW_END = C5_U.x + C5_U.w; // where "React" ends on the first row
-const C6_REF_TEXT = '$Lf8\\",null,{\\"title\\":\\"';
-const C6_REF: Rect = {x: C6_ROW_END - 5 * CHAR - C6_REF_TEXT.length * CHAR - 2, y: c5m[1].y, w: 4 * CHAR + 4, h: ROW_H};
-const C6_PROP: Rect = {x: C6_ROW_END - 5 * CHAR - '{\\"title\\":\\"'.length * CHAR - 2, y: c5m[1].y, w: ('{\\"title\\":\\"'.length + 5) * CHAR + 4, h: ROW_H};
+const CHAR = c5m[0].w / 12; // 7.83 px: the monospace cell
+/** One text line of a view-source capture: from cell x0 to cell x1, the glyph band starting at inkTop (measured). */
+const VS_LINE = (x0: number, x1: number, inkTop: number): Rect & {pad: number} => ({x: x0 - 0.5, y: inkTop - 0.5, w: x1 - x0 + 1, h: 12.5, pad: 0.5});
+/** A match widened by n cells to the left and m cells to the right, on its own line. */
+const VS_AROUND = (r: Rect, inkTop: number, n = 0, m = 0) => VS_LINE(r.x - n * CHAR, r.x + r.w + m * CHAR, inkTop);
+// B7 b2–b4: the heading match "React Meetup" (b7-src-2: glyphs 574.5–587, ink x 815.5–908)
+const B7_HEAD = VS_AROUND(b7b.match!, 574.5);
+// B8 b0–b1: the payload match with its key, \"children\":\"React Meetup\" (b7-src-1: 15 cells before, 2 after; glyphs 302–314)
+const B8_CHILD = VS_AROUND(b7a.match!, 302, 15, 2);
+// B8 b2: the same line, widened sideways only (the visible part of the row: ink x 522–1171.5; the crop starts at 520)
+const B8_ROW = VS_LINE(523, 1172, 302);
+/** C6: the payload row of match 2 (c5-src-2: row 1 ends with "React " (the wrapped space is the last cell, x 916.4);
+ * "React" ink 870.5–907.5, so its cells end one cell before the row end; glyphs 302–313.5). */
+const C6_ROW_END = C5_U.x + C5_U.w - CHAR;
+const C6_REACT = C6_ROW_END - 5 * CHAR;
+const C6_PROP_X = C6_REACT - '{\\"title\\":\\"'.length * CHAR; // {\"title\":\"  (13 cells)
+const C6_REF_X = C6_PROP_X - '$Lf8\\",null,'.length * CHAR; // $Lf8\",null,  (12 cells)
+const C6_ENTRY_X = C6_REF_X - '[\\"$\\",\\"'.length * CHAR; // [\"$\",\"  (9 cells)
+const C6_ENTRY = VS_LINE(C6_ENTRY_X, C6_ROW_END, 302); // b0: the entry [\"$\",\"$Lf8\",null,{\"title\":\"React
+const C6_REF = VS_LINE(C6_REF_X, C6_REF_X + 4 * CHAR, 302); // b1: $Lf8
+const C6_PROP = VS_LINE(C6_PROP_X, C6_ROW_END, 302); // b1: {\"title\":\"React
+// D6 b1: the whole phone value \"organizerPhone\":\"+91 00000 00001\" (d6-src-1: 25 cells before 00000, 8 after; glyphs 302–314)
+const D6_PHONE = VS_AROUND(d6a.match!, 302, 25, 8);
+// F8 b3: Key: <!-- -->sk_test_FAKE (f8-src-1: 16 cells before test_FAKE; glyphs 302–314)
+const F8_KEY = VS_AROUND(f8a.match!, 302, 16, 0);
 BROWSER_FOCUS.push(
-  {from: b7Enter1 + 8, to: at('B8', 0), v: pad(b7b.match)!},
-  {from: b8Enter + 8, to: at('B8', 2), v: pad(b7a.match)!},
-  {from: mid('B8', 2, 0.15), to: at('B9', 0), v: HEAD_ROW(b7a.match!)},
-  {from: c5Enters[1] + 8, to: c5Enters[2], v: pad(c5m[2])!},
-  {from: c5Enters[2] + 8, to: at('C6', 0), v: pad(c5m[3])!},
-  {from: c6Enters[1] + 8, to: at('C6', 1), v: {x: C5_U.x - 4, y: C5_U.y - 4, w: C5_U.w + 8, h: C5_U.h + 8}},
-  {from: mid('C6', 1, 0.1), to: mid('C6', 1, 0.55), v: pad(C6_REF)!},
-  {from: mid('C6', 1, 0.55), to: at('C6', 2), v: pad(C6_PROP)!},
-  {from: d6Find.to + 8, to: at('D6', 2), v: pad(d6a.match)!},
-  {from: f8Find.to + 8, to: at('F9', 0), v: pad(f8a.match)!},
+  {from: b7Enter1 + 8, to: at('B8', 0), v: B7_HEAD},
+  {from: b8Enter + 8, to: at('B8', 2), v: B8_CHILD},
+  {from: mid('B8', 2, 0.15), to: at('B9', 0), v: B8_ROW},
+  {from: c5Enters[1] + 8, to: c5Enters[2], v: VS_AROUND(c5m[2], 544.5)}, // c5-src-3: glyphs 544.5–557
+  {from: c5Enters[2] + 8, to: at('C6', 0), v: VS_AROUND(c5m[3], 559.5)}, // c5-src-4: glyphs 559.5–571.5
+  {from: c6Enters[1] + 8, to: at('C6', 1), v: C6_ENTRY},
+  {from: mid('C6', 1, 0.1), to: mid('C6', 1, 0.55), v: C6_REF},
+  {from: mid('C6', 1, 0.55), to: at('C6', 2), v: C6_PROP},
+  {from: d6Find.to + 8, to: at('D6', 2), v: D6_PHONE},
+  {from: f8Find.to + 8, to: at('F9', 0), v: F8_KEY},
 );
 BROWSER_FOCUS.sort((a, b) => a.from - b.from);
 const URL_FOCUS: Span<boolean>[] = [{from: a3Enter + 10, to: at('A3', 1), v: true}];
@@ -1104,6 +1138,16 @@ const TITLE_OUT = at('A1', 0) - 12;
 const TITLE_POINTS = ['What the server sends to the browser', 'What can cross to a client component', 'Keeping private data on the server'];
 const D_E5 = {show: at('E5', 0), arrow: mid('E5', 1, 0.3), rows: mid('E5', 2, 0.25), phone: mid('E5', 2, 0.75), hide: mid('E5', 3, 0.7)};
 const D_G7 = {show: at('G7', 0), value: mid('G7', 1, 0.12), more: mid('G7', 2, 0.4), fn: mid('G7', 3, 0.15), lists: at('G8', 0), can1: mid('G8', 0, 0.1), can2: mid('G8', 1, 0.05), cant: mid('G8', 2, 0.08), note: mid('G8', 2, 0.6), hide: mid('G8', 3, 0.7)};
+// fix round v3-r1 (publish review v3 S3): F1 b1–b2 explained secret keys over a still events.ts; a note card follows the voice
+const N_F1: NoteT = {
+  show: at('F1', 1), hide: at('F2', 0), x: 1000, y: 170, w: 840, title: 'Secret keys',
+  rows: [
+    {at: at('F1', 1) + 6, text: 'A secret key lets your server use a service, like selling tickets'}, // "Real apps use secret keys…"
+    {at: mid('F1', 1, 0.6), text: 'Never write it inside your code files', tone: 'no'}, // "A key must never be written inside your code files."
+    {at: at('F1', 2) + 6, text: 'Code gets shared and copied, and the key would go with it'}, // "Code gets shared and copied…"
+    {at: mid('F1', 2, 0.42), text: 'Keys live in environment variables: the server reads them when it starts, outside the code', tone: 'yes'}, // "So keys live in environment variables…"
+  ],
+};
 const D_REV = {show: at('R1', 0), q: [at('R1', 1), at('R1', 3), at('R2', 0)], a: [at('R1', 2), at('R1', 4), at('R2', 1)], hide: at('Z1', 0) - 10};
 const passed = (f: number, ts: number[]) => ts.filter((x) => x <= f).length;
 // v3 (publish-review-v2 "diagrams opening on a blank screen"): the three boxes are there from the first frame; the arrows
@@ -1169,6 +1213,7 @@ const SPEC: LessonSpec = {
         <BundleDiagram f={f} t={D_E5} />
         <CrossDiagram f={f} t={D_G7} />
         <ReviewCard f={f} t={D_REV} />
+        <NoteCard f={f} t={N_F1} />
         {q ? <QuickOpen x={ed.x + (ed.w - QO_W) / 2} y={ed.y + 54} w={QO_W} typed={typedPart(q.typed, q.type, f)} result={f >= q.type.to ? {name: q.name, dir: q.dir} : null} opacity={Math.min(1, (f - q.open) / 4)} /> : null}
         {f >= mKeyDel.click && f < keyGone ? <ConfirmDialog text="Are you sure you want to delete 'key-status.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= keyHi} opacity={Math.min(1, (f - mKeyDel.click) / 5)} /> : null}
         {f >= mLeakyDel.click && f < leakyGone ? <ConfirmDialog text="Are you sure you want to delete 'leaky-key.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= leakyHi} opacity={Math.min(1, (f - mLeakyDel.click) / 5)} /> : null}
@@ -1189,6 +1234,7 @@ const SPEC: LessonSpec = {
       f < TITLE_OUT + 12 ? `title:${passed(f, TITLE_AT)}` : '',
       f >= D_E5.show && f < D_E5.hide + 15 ? `bundle:${passed(f, [D_E5.arrow, D_E5.arrow + 14, D_E5.rows, D_E5.rows + 30, D_E5.phone])}` : '',
       f >= D_G7.show && f < D_G7.hide + 15 ? `cross:${passed(f, [D_G7.value, D_G7.value + 22, D_G7.value + 44, D_G7.more, D_G7.more + 40, D_G7.fn, D_G7.fn + 30, D_G7.lists, D_G7.can1, D_G7.can2, D_G7.cant, D_G7.note])}` : '',
+      f >= N_F1.show && f < N_F1.hide + 12 ? `noteF1:${passed(f, [N_F1.show, ...N_F1.rows.map((r) => r.at), N_F1.hide])}` : '',
       f >= D_REV.show && f < D_REV.hide + 15 ? `review:${passed(f, [...D_REV.q, ...D_REV.a])}` : '',
       f >= GRAPH.show && f < GRAPH.hide + 15 ? `graph:${[...GRAPH.boxAt, ...GRAPH.arrowAt, GRAPH.saveBlue, GRAPH.serverFocus.from, GRAPH.serverFocus.to, GRAPH.arrowFocus.from, GRAPH.arrowFocus.to, GRAPH.tagMove, GRAPH.parcel].filter((t) => t <= f).length}` : '',
     ].join('/');
@@ -1258,11 +1304,10 @@ const POINTER: PointerMove[] = [
   rest(at('A1', 0) + 20, 1560, 640, 160),
   rest(mid('A1', 0, 0.6), sp(VIEW_640, SAVES[1]).x, sp(VIEW_640, SAVES[1]).y - 60, 90),
   rest(at('A1', 1) + 10, sp(VIEW_640, MEETUP).x + 20, sp(VIEW_640, MEETUP).y + 20, 60),
-  hide(at('A2', 0) + 6),
-  // A2: down the tree
-  appear(at('A2', 0) + 14, 200, 200),
-  rest(at('A2', 0) + 30, 220, 330, 120),
-  rest(mid('A2', 0, 0.6), 240, 700, 150),
+  // A2 b0 (fix round v3-r1): the recap in the browser: over the city chips, then click React Meetup
+  rest(mid('A2', 0, 0.4), sp(VIEW_640, {x: 300, y: 250}).x, sp(VIEW_640, {x: 300, y: 250}).y, 50),
+  ...click(a2Meetup, sp(VIEW_640, MEETUP), 30),
+  rest(a2Meetup + 14, 1750, 900),
   hide(at('A2', 1)),
   // A3: the address bar, React Meetup
   appear(at('A3', 0) + 4, 1700, 880),
@@ -1390,7 +1435,7 @@ const POINTER: PointerMove[] = [
   // F1: drift over the tree
   appear(at('F1', 1), 300, 300),
   rest(at('F1', 1) + 6, 260, 560, 150),
-  rest(mid('F1', 2, 0.2), 1100, 600, 120),
+  rest(mid('F1', 2, 0.2), 620, 820, 120), // fix round v3-r1: clear of the F1 note card
   // F2: .env.local
   ...menusFor(mEnv),
   rest(mEnv.enter + 8, 1500, 880),

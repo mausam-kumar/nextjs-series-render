@@ -297,6 +297,8 @@ export type LessonSpec = {
   panelActive?: [number, number][];
   panelFocus?: Span<string>[];
   panelScroll?: [number, number][];
+  /** Opt-in (fix round v3-r1): the terminal panel draws the build legend's "◐" as an SVG half circle. */
+  panelGlyphs?: boolean;
   shots: Shot[];
   browserFocus?: Span<Rect>[];
   urls: UrlStep[];
@@ -557,6 +559,7 @@ export const LessonFrame: React.FC<{spec: LessonSpec; scroll: Record<string, [nu
             panelTabs={spec.panels.length > 1 ? spec.panels.map((p) => p.name) : undefined}
             panelActive={pi}
             panelPlus
+            panelGlyphs={spec.panelGlyphs}
             breadcrumb={actv ? crumbOf(actv) : undefined}
             breadcrumbFocus={!!active(spec.crumbFocus ?? [], f)}
             wrap

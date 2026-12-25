@@ -23,6 +23,7 @@ import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import {Mode, PointerMove, Rect, Span, Squiggle, TermStep, TitleCard, fade, layoutAt, makeClock} from '../../codealong';
 import type {Timing} from '../../codealong';
+import {StatusCodesCard, TryCatchCard} from './Cards';
 import {
   BR_FULL,
   BR_SPLIT,
@@ -436,6 +437,7 @@ const c10Slug = mid('C10', 0, 0.06);
 A(slug, '  if (!event) notFound();', '\n  if (event.cancelled) redirect("/events");', mid('C10', 0, 0.14), mid('C10', 0, 0.5));
 A(slug, 'import { notFound', ', redirect', mid('C10', 0, 0.62), mid('C10', 0, 0.78));
 const slugSave = SV(slug, mid('C10', 0, 0.88));
+focusLines(at('C10', 2), mid('C10', 2, 0.3), ln(slug, 'if (event.cancelled) redirect("/events");')); // fix round v3-r1 (S2): "redirect works by throwing a special signal"
 slug.check(F.SLUG_PAGE_S21, 's21 event page');
 // C11: rewrites
 const c11Cfg = mid('C11', 1, 0.5);
@@ -586,7 +588,11 @@ const lines = (t: string) => t.replace(/\n+$/, '').split('\n');
 function typeSpanOf(from: number, chars: number, latest: number) {
   return {from, to: Math.min(from + Math.ceil((chars / 14) * 30), Math.max(from + chars, latest))};
 }
-const DEV_OUT = ['', '> event-desk@0.1.0 dev', '> next dev', '', ...lines(F.T_DEV)];
+// Fix round v3-r1 (publish-review-v3 M1, N2): only the real dev banner (T_DEV up to its first blank line). The rest of
+// T_DEV is part 1's old request/error log; it sat above the C6 restart lines and came back after E8's `npm run dev`.
+const DEV_BANNER = lines(F.T_DEV).slice(0, lines(F.T_DEV).indexOf(''));
+const DEV_HEAD = ['', '> event-desk@0.1.0 dev', '> next dev', ''];
+const DEV_OUT = [...DEV_HEAD, ...DEV_BANNER];
 const c6Restart = cfgSave1 + 20;
 const c11Restart = cfgSave2 + 20;
 const e2Stop = mid('E2', 0, 0.5);
@@ -609,7 +615,8 @@ const PANEL_DEV: TermStep[] = [
   {kind: 'out', lines: ['', '> event-desk@0.1.0 start', '> next start', '', ...lines(F.T_START)], from: e3Enter + 8},
   {kind: 'out', lines: ['^C'], from: e8Stop},
   {kind: 'cmd', prompt: P1, text: 'npm run dev', show: e8Stop + 3, typeFrom: e8Dev.from, typeTo: e8Dev.to, enter: e8Enter},
-  {kind: 'out', lines: DEV_OUT, from: e8Enter + 8},
+  {kind: 'out', lines: DEV_HEAD, from: e8Enter + 6},
+  {kind: 'out', lines: DEV_BANNER, from: e8Enter + 18, to: e8Enter + 30},
 ];
 const f10Build = typeSpanOf(mid('F10B', 0, 0.12), 13, mid('F10B', 0, 0.3));
 const f10Enter = mid('F10B', 0, 0.33);
@@ -671,6 +678,7 @@ const PANEL_FOCUS: Span<string>[] = [
   {from: e4bEnter + 8, to: at('E5', 1), v: '<meta name="robots" content="noindex"/>'},
   {from: e5Enter + 8, to: mid('E5', 2, 0.8), v: 'HTTP/1.1 308 Permanent Redirect'},
   {from: mid('E5', 2, 0.8), to: at('E6', 1), v: 'location: /events/web-accessibility'},
+  {from: e8Enter + 34, to: mid('E8', 1, 0.55), v: '- Local:'}, // fix round v3-r1: the fresh dev banner is back on localhost:3000
 ];
 const PANEL_SCROLL: [number, number][] = [
   [0, 0],
@@ -868,6 +876,7 @@ const SHOTS: Shot[] = [
 const ERR_BOX = {x: 28, y: 192, w: 584, h: 148};
 const NOTES_A7 = {x: 28, y: 360, w: 584, h: 240};
 const BROWSER_FOCUS: Span<Rect>[] = [
+  {from: at('C11', 0) + 6, to: at('C11', 1), v: {x: 32, y: 409, w: 280, h: 152}}, // fix round v3-r1 (S2): the cancelled TypeScript Night is still listed (c10-cancelled.png, 2x px 64–624 × 818–1122)
   {from: mid('A3', 1, 0.15), to: at('A3', 2), v: {x: 8, y: 8, w: 624, h: 704}}, // the whole page is the error
   {from: mid('A7', 1, 0.1), to: at('A7', 2), v: ERR_BOX},
   {from: a7Retry + 14, to: mid('A7', 3, 0.5), v: ERR_BOX},
@@ -1037,6 +1046,9 @@ const D_E1 = {show: at('E1', 0), boxes: [at('E1', 1), at('E1', 2), mid('E1', 2, 
 const D_R = {show: at('R1', 0), q: [at('R1', 1), at('R2', 0), at('R2', 2)], a: [at('R1', 2), at('R2', 1), at('R2', 3)], hide: at('Z1', 0) - 6}; // each answer on its own beat (review S6)
 const R_QS = ['A page throws. Where does the error file go, so the header and tabs stay?', 'An event gets a new slug. How do old links keep working?', 'Is proxy enough to protect the dashboard?'];
 const R_AS = ["Next to the page, in its folder: it wraps the page, not the layout.", 'A permanent redirect in next.config.ts (308).', 'No. Check who is allowed in where the data is read.'];
+// fix round v3-r1 (review S1, S2): the status-code card (C2 b2 → C3) and the try/catch don't-card (C10 b2), ./Cards.tsx
+const K_STATUS = {show: at('C2', 2), sub: mid('C2', 2, 0.3), rows: [at('C3', 0), mid('C3', 0, 0.17), mid('C3', 0, 0.4), mid('C3', 0, 0.68)] as [number, number, number, number], older: at('C3', 1), method: at('C3', 2), hide: at('C4', 0)};
+const K_TRY = {show: mid('C10', 2, 0.3), note: mid('C10', 2, 0.64), hide: at('C11', 0)};
 const inSpan = (f: number, d: {show: number; hide: number}) => f >= d.show && f < d.hide + 15;
 const stepOf = (f: number, xs: number[]) => xs.filter((x) => f >= x).length;
 
@@ -1064,6 +1076,7 @@ const SPEC: LessonSpec = {
   panelActive: PANEL_ACTIVE,
   panelFocus: PANEL_FOCUS,
   panelScroll: PANEL_SCROLL,
+  panelGlyphs: true, // fix round v3-r1 (publish-review-v3 S3): the build legend's half circle drawn as an SVG
   shots: SHOTS,
   browserFocus: BROWSER_FOCUS,
   urls: URLS,
@@ -1083,6 +1096,8 @@ const SPEC: LessonSpec = {
     <>
       {f >= mODel.click && f < oaboutGone ? <ConfirmDialog text="Are you sure you want to delete 'about' and its contents?" button="Move to Trash" hi={f >= odelHi} opacity={Math.min(1, (f - mODel.click) / 5)} /> : null}
       {f >= mTplDel.click && f < tplGone ? <ConfirmDialog text="Are you sure you want to delete 'template.tsx'?" sub="You can restore this file from the Trash." button="Move to Trash" hi={f >= tplHi} opacity={Math.min(1, (f - mTplDel.click) / 5)} /> : null}
+      {f >= K_STATUS.show && f < K_STATUS.hide ? <StatusCodesCard f={f} t={K_STATUS} /> : null}
+      {f >= K_TRY.show && f < K_TRY.hide ? <TryCatchCard f={f} t={K_TRY} /> : null}
       {inSpan(f, D_A10) ? <ErrorWrapDiagram f={f} t={D_A10} /> : null}
       {inSpan(f, D_C12) ? <RedirectRewriteDiagram f={f} t={D_C12} /> : null}
       {inSpan(f, D_E1) ? <RequestOrderDiagram f={f} t={D_E1} /> : null}
@@ -1098,6 +1113,8 @@ const SPEC: LessonSpec = {
       conShown(f) ? `con:${f >= d5Run ? 'run' : Math.round((f - d5Type.from) / 3)}` : '',
       (f >= mODel.click && f < oaboutGone) || (f >= mTplDel.click && f < tplGone) ? 'dialog' : '',
       f < TITLE_OUT + 12 ? 'title' + stepOf(f, TITLE_AT) : '',
+      f >= K_STATUS.show && f < K_STATUS.hide ? 'codes' + stepOf(f, [K_STATUS.sub, ...K_STATUS.rows, K_STATUS.older, K_STATUS.method]) : '',
+      f >= K_TRY.show && f < K_TRY.hide ? 'try' + stepOf(f, [K_TRY.note]) : '',
       inSpan(f, D_A10) ? 'a10d' + stepOf(f, [D_A10.err, D_A10.fail, D_A10.up, D_A10.global]) : '',
       inSpan(f, D_C12) ? 'c12d' + stepOf(f, [D_C12.r1, D_C12.r2, D_C12.r3, D_C12.w1, D_C12.w2]) : '',
       inSpan(f, D_E1) ? 'e1' + stepOf(f, [...D_E1.boxes, D_E1.focus]) : '',

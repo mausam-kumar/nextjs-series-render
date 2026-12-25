@@ -477,6 +477,13 @@ caret(HLOAD, hloadOpen, mid('E10', 2, 0.36));
 A(hload, 0, 'export default function Loading() {\n  return <p className="p-8">Loading help…</p>;\n}\n', mid('E10', 2, 0.36), mid('E10', 2, 0.9));
 const hloadSave = SV(hload, mid('E10', 2, 0.95));
 hload.check(F.HELP_LOADING_S17, 's17 help loading');
+// fix round v3-r1 (review S1, the 22 s E12 still): while the voice explains why HelpTrail needs a hook, the help page is
+// shown: the <main> the trail goes into, then the page's own params (a page gets them; HelpTrail is not a page), then
+// the `await params` a client component can't do.
+const e12Help = mid('E12', 0, 0.35);
+focusLines(e12Help + 12, at('E12', 1), ln(helpB, '<main className="p-8">'));
+focusLines(at('E12', 1), mid('E12', 1, 0.38), ln(helpB, 'export default async function HelpPage'), ln(helpB, '}: PageProps<"/help/[[...parts]]">'));
+focusLines(mid('E12', 1, 0.38), mid('E12', 1, 0.8), ln(helpB, 'const { parts = [] } = await params;'));
 // E12/E13: help-trail.tsx
 const mTrail = M('E12', 2, 0.04, 0.1, 0.15, 0.18, 0.36, 0.4, 14);
 const trailOpen = mTrail.enter + 2;
@@ -495,6 +502,13 @@ A(helpB, 'import { getHelpPage, helpPages } from "@/lib/help";\n', 'import { Hel
 const helpSave4 = SV(helpB, mid('E14', 0, 0.6));
 helpB.check(F.HELP_PAGE_S17, 's17 help page');
 const e14Hdr = mid('E14', 1, 0.04);
+// fix round v3-r1 (review S2, the 27 s E14B → E15 still): "a fixed name first, then single square brackets, then a
+// catch-all" opens past, [slug] and [[...parts]] in turn (with the existing tree highlights); "typed routes … check every
+// Link address" lights the help page's Link href. Back on site-header.tsx under the review card (continuity with V02NC).
+const e15Past = mid('E15', 0, 0.5) + 6;
+const e15Slug = mid('E15', 0, 0.68) + 6;
+const e15Help = mid('E15', 0, 0.84) + 6;
+focusLines(at('E15', 2) + 10, beatEnd('E15', 2) - 4, ln(helpB, '<Link'), ln(helpB, 'href={`/help/${topic.parts.join("/")}`}'));
 A(hdr, '        <NavLink href="/about">About</NavLink>', '\n        <NavLink href="/help">Help</NavLink>', mid('E14', 1, 0.1), mid('E14', 1, 0.36));
 A(hdr, '            <Link href="/about">About</Link>', '\n            <Link href="/help">Help</Link>', mid('E14', 1, 0.4), mid('E14', 1, 0.62));
 const hdrSave17 = SV(hdr, mid('E14', 1, 0.7));
@@ -572,6 +586,7 @@ const ACTIVE: [number, string | null][] = [
   [0, SLUG], [a2Tabs, TABS], [b4Card, CARD], [c1Hdr, HDR], [navOpen, NAV], [c5Hdr, HDR], [c9Nav, NAV], [d2Evp, EVP], [cityOpen, CITY],
   [d7Evp, EVP], [sboxOpen, SBOX], [d18Evp, EVP], [d21Sbox, SBOX], [d25City, CITY], [d25Sbox, SBOX], [d26Evp, EVP], [d26City, CITY],
   [helpOpen, HPA], [renamed, HPB], [libOpen, HLIB], [e8Help, HPB], [hloadOpen, HLOAD], [trailOpen, TRAIL], [e14Help, HPB], [e14Hdr, HDR],
+  [e12Help, HPB], [e15Past, PAST], [e15Slug, SLUG], [e15Help, HPB], [at('R1', 0), HDR],
 ];
 const DOCS: Record<string, Doc> = {
   [PKG]: pkg, [HOME]: home, [EVP]: evp, [LAY]: lay, [CSS]: css, [DATA]: data, [CARD]: card, [SAVEB]: sb, [CFG]: cfg, [ABOUT]: about, [PAST]: past,
@@ -604,7 +619,11 @@ const lines = (t: string) => t.replace(/\n+$/, '').split('\n');
 function typeSpanOf(from: number, chars: number, latest: number) {
   return {from, to: Math.min(from + Math.ceil((chars / 14) * 30), Math.max(from + chars, latest))};
 }
-const DEV_OUT = ['', '> event-desk@0.1.0 dev', '> next dev', '', ...lines(F.T_DEV)];
+// Fix round v3-r1 (publish-review-v3 M1): only the real dev banner (T_DEV up to its first blank line). The rest of T_DEV is
+// part 1's old request/error log; showing it after `npm run dev` made the app look broken (B7, C1, D8).
+const DEV_BANNER = lines(F.T_DEV).slice(0, lines(F.T_DEV).indexOf(''));
+const DEV_HEAD = ['', '> event-desk@0.1.0 dev', '> next dev', ''];
+const DEV_OUT = [...DEV_HEAD, ...DEV_BANNER];
 const b1Stop = mid('B1', 1, 0.72);
 const b1Build = typeSpanOf(mid('B1', 2, 0.04), 13, mid('B1', 2, 0.2));
 const b1BuildEnter = mid('B1', 2, 0.24);
@@ -623,7 +642,8 @@ const PANEL_DEV: TermStep[] = [
   {kind: 'out', lines: ['', '> event-desk@0.1.0 start', '> next start', '', ...lines(F.T_START)], from: b1StartEnter + 8},
   {kind: 'out', lines: ['^C'], from: b7Stop},
   {kind: 'cmd', prompt: P1, text: 'npm run dev', show: b7Stop + 3, typeFrom: b7Dev.from, typeTo: b7Dev.to, enter: b7DevEnter},
-  {kind: 'out', lines: DEV_OUT, from: b7DevEnter + 8},
+  {kind: 'out', lines: DEV_HEAD, from: b7DevEnter + 6},
+  {kind: 'out', lines: DEV_BANNER, from: b7DevEnter + 18, to: b7DevEnter + 30},
 ];
 const d8Build = typeSpanOf(mid('D8', 0, 0.5), 13, mid('D8', 0, 0.72));
 const d8Enter = at('D8B', 0) + 8; // "Press enter" (after the pause point)
@@ -1054,6 +1074,7 @@ const SPEC: LessonSpec = {
   panelActive: PANEL_ACTIVE,
   panelFocus: PANEL_FOCUS,
   panelScroll: PANEL_SCROLL,
+  panelGlyphs: true, // fix round v3-r1 (publish-review-v3 S3): the build legend's half circle drawn as an SVG
   shots: SHOTS,
   browserFocus: BROWSER_FOCUS,
   urls: URLS,
@@ -1359,7 +1380,9 @@ const drift = (from: number, to: number, x0 = 1450, y0 = 620, x1 = 1680, y1 = 82
 drift(at('B4', 1) + 10, beatEnd('B4', 1) - 10, 1450, 700, 1750, 900); // right of the short lines, off the code
 drift(at('B5', 1) + 4, beatEnd('B5', 2) - 10, 1450, 700, 1750, 900);
 drift(at('D3', 0) + 4, beatEnd('D3', 0) - 6, 1450, 620, 1680, 820);
-drift(at('E12', 0) + 30, beatEnd('E12', 1) - 6, 1100, 560, 1500, 820);
+// fix round v3-r1: E12 clicks the help page tab (S1); E15 clicks the past, [slug] and catch-all page tabs (S2)
+POINTER.push(appear(at('E12', 0) + 40, 1300, 600), ...tabClick(e12Help, HPB), rest(e12Help + 14, 1100, 880), hide(e12Help + 70));
+POINTER.push(appear(mid('E15', 0, 0.4), 1300, 600), ...tabClick(e15Past, PAST), ...tabClick(e15Slug, SLUG), ...tabClick(e15Help, HPB), rest(e15Help + 10, 1100, 880), hide(at('E15', 1)));
 drift(at('E15', 1) + 4, beatEnd('E15', 2) - 10, 1100, 560, 1500, 820);
 drift(at('A3B', 2) + 4, beatEnd('A4', 0) - 30, 1450, 620, 1680, 820);
 POINTER.sort((a, b) => a.at - b.at);

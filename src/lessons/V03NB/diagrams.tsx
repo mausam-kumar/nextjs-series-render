@@ -360,3 +360,78 @@ export const Recall: React.FC<{f: number; s: RecallState}> = ({f, s}) => (
     ))}
   </Screen>
 );
+
+// =====================================================================================================================
+// Fix round v3-r1 (2026-12-25, publish review v3 S1–S3): floating cards in the same white look, for the long stills
+// where only the voice carried the idea. The title and outlines are there from the first frame; each part builds on the
+// beat that names it.
+// =====================================================================================================================
+const RED = '#D93025';
+const cardBox = (x: number, y: number, w: number, o: number): React.CSSProperties => ({
+  position: 'absolute', left: x, top: y, width: w, boxSizing: 'border-box', padding: '34px 40px 24px', background: '#FFFFFF', borderRadius: 24,
+  border: `4px solid ${INK}`, boxShadow: '0 30px 80px rgba(0,0,0,0.45)', fontFamily: FONT, color: INK, opacity: o, zIndex: 12,
+});
+
+/** B3: a sketch of the drawer we are about to build (it doesn't exist yet): the button, the panel with the seat count
+ * that changes on each click (state: a client component), then the ticket summary inside it (data from the server). */
+export type DrawerSketchT = {show: number; hide: number; panel: number; clicks: number[]; state: number; summary: number; server: number};
+export const DrawerSketch: React.FC<{f: number; t: DrawerSketchT; x: number; y: number}> = ({f, t, x, y}) => {
+  const o = Math.min(fade(f, t.show, 12), 1 - fade(f, t.hide, 12));
+  if (o <= 0) return null;
+  const seats = 1 + t.clicks.filter((c) => f >= c).length;
+  const lastClick = t.clicks.filter((c) => f >= c).pop();
+  const flash = lastClick !== undefined && f < lastClick + 10;
+  const btn: React.CSSProperties = {display: 'inline-block', padding: '10px 26px', borderRadius: 14, border: `3px solid ${INK}`, fontSize: 30, fontWeight: 600, background: '#FFFFFF'};
+  return (
+    <div style={{...cardBox(x, y, 940, o), height: 700}}>
+      <div style={{fontSize: 44, fontWeight: 700}}>The reserve drawer: the plan</div>
+      <div style={{position: 'absolute', left: 40, top: 120, ...btn}}>Reserve a seat</div>
+      <div style={{position: 'absolute', left: 40, top: 200, width: 520, height: 450, boxSizing: 'border-box', border: `4px solid ${INK}`, borderRadius: 22, ...built(f, t.panel)}}>
+        <div style={{position: 'absolute', left: 30, top: 26, fontSize: 34, fontWeight: 700}}>
+          Seats: <span style={{color: flash ? BLUE : INK}}>{seats}</span>
+        </div>
+        <div style={{position: 'absolute', left: 30, top: 90, ...btn, background: flash ? BLUE_BG : '#FFFFFF', borderColor: flash ? BLUE : INK}}>Add a seat</div>
+        <div style={{position: 'absolute', left: 30, top: 200, width: 450, boxSizing: 'border-box', padding: '20px 24px', border: `4px dashed ${GREY}`, borderRadius: 16, background: FILL_BG, fontSize: 30, lineHeight: 1.45, ...built(f, t.summary)}}>
+          <div style={{fontSize: 24, fontWeight: 700, color: GREY, marginBottom: 6}}>ticket summary</div>
+          <div>Ticket: ₹499.00</div>
+          <div>Venue: Koramangala Hub</div>
+        </div>
+      </div>
+      {/* the two labels on the right: the seat count is state (client); the summary's data lives on the server */}
+      <div style={{position: 'absolute', left: 600, top: 236, width: 300, padding: '16px 20px', boxSizing: 'border-box', borderRadius: 16, border: `4px solid ${BLUE}`, background: BLUE_BG, fontSize: 28, fontWeight: 600, color: BLUE, lineHeight: 1.3, ...built(f, t.state)}}>
+        the count changes on each click: state, so a client component
+      </div>
+      <div style={{position: 'absolute', left: 600, top: 470, width: 300, padding: '16px 20px', boxSizing: 'border-box', borderRadius: 16, border: `4px solid ${INK}`, background: SOFT, fontSize: 28, fontWeight: 600, lineHeight: 1.3, ...built(f, t.server)}}>
+        price and venue come from our events data, on the server
+      </div>
+    </div>
+  );
+};
+
+/** A note card: a title (from the first frame) and rows that build on their beats, each with a drawn mark. */
+export type NoteRow = {at: number; text: React.ReactNode; tone?: 'plain' | 'yes' | 'no'};
+export type NoteT = {show: number; hide: number; x: number; y: number; w: number; title: string; rows: NoteRow[]};
+export const NoteCard: React.FC<{f: number; t: NoteT}> = ({f, t}) => {
+  const o = Math.min(fade(f, t.show, 12), 1 - fade(f, t.hide, 12));
+  if (o <= 0) return null;
+  const mark = (tone: NoteRow['tone']) => (
+    <svg width={34} height={34} style={{flex: 'none', marginRight: 18, transform: 'translateY(5px)'}}>
+      {tone === 'yes' ? <path d="M 5 18 L 14 27 L 30 7" stroke={BLUE} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {tone === 'no' ? <path d="M 7 7 L 27 27 M 27 7 L 7 27" stroke={RED} strokeWidth={6} fill="none" strokeLinecap="round" /> : null}
+      {!tone || tone === 'plain' ? <circle cx={17} cy={17} r={6} fill={GREY} /> : null}
+    </svg>
+  );
+  return (
+    <div style={cardBox(t.x, t.y, t.w, o)}>
+      <div style={{fontSize: 44, fontWeight: 700, marginBottom: 18}}>{t.title}</div>
+      {t.rows.map((r, i) => (
+        <div key={i} style={{display: 'flex', alignItems: 'flex-start', fontSize: 32, fontWeight: 600, lineHeight: 1.3, marginBottom: 18, color: r.tone === 'yes' ? BLUE : r.tone === 'no' ? RED : INK, ...built(f, r.at)}}>
+          {mark(r.tone)}
+          <span>{r.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+/** Code in a note row. */
+export const Code: React.FC<{children: React.ReactNode}> = ({children}) => <span style={{fontFamily: MONO, fontVariantLigatures: 'none', fontSize: 30}}>{children}</span>;

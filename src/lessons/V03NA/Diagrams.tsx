@@ -217,3 +217,34 @@ export const ReviewCard: React.FC<{f: number; t: ReviewT}> = ({f, t}) => (
     ))}
   </Screen>
 );
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Fix round v3-r1 (2026-12-25): a floating note card in the same white look, for long stills where only the voice
+// carried the idea (publish review v3 S3: F1). The title is there from the first frame; each row builds on its beat.
+// ---------------------------------------------------------------------------------------------------------------------
+export type NoteRow = {at: number; text: React.ReactNode; tone?: 'plain' | 'yes' | 'no'};
+export type NoteT = {show: number; hide: number; x: number; y: number; w: number; title: string; rows: NoteRow[]};
+export const NoteCard: React.FC<{f: number; t: NoteT}> = ({f, t}) => {
+  const o = Math.min(fade(f, t.show, 12), 1 - fade(f, t.hide, 12));
+  if (o <= 0) return null;
+  // drawn marks (no font glyphs): a tick, a cross, or a dot
+  const mark = (tone: NoteRow['tone']) => (
+    <svg width={34} height={34} style={{flex: 'none', marginRight: 18, transform: 'translateY(5px)'}}>
+      {tone === 'yes' ? <path d="M 5 18 L 14 27 L 30 7" stroke={BLUE} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {tone === 'no' ? <path d="M 7 7 L 27 27 M 27 7 L 7 27" stroke={RED} strokeWidth={6} fill="none" strokeLinecap="round" /> : null}
+      {!tone || tone === 'plain' ? <circle cx={17} cy={17} r={6} fill={DIM} /> : null}
+    </svg>
+  );
+  return (
+    <div style={{position: 'absolute', left: t.x, top: t.y, width: t.w, boxSizing: 'border-box', padding: '34px 40px 22px', background: '#FFFFFF', borderRadius: 24, border: `4px solid ${INK}`,
+      boxShadow: '0 30px 80px rgba(0,0,0,0.45)', fontFamily: FONT, color: INK, opacity: o, zIndex: 12}}>
+      <div style={{fontSize: 44, fontWeight: 700, marginBottom: 18}}>{t.title}</div>
+      {t.rows.map((r, i) => (
+        <div key={i} style={{display: 'flex', alignItems: 'flex-start', fontSize: 32, fontWeight: 600, lineHeight: 1.3, marginBottom: 18, color: r.tone === 'yes' ? BLUE : r.tone === 'no' ? RED : INK, ...built(f, r.at)}}>
+          {mark(r.tone)}
+          <span>{r.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+};

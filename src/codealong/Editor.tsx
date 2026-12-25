@@ -51,6 +51,8 @@ export type EditorProps = {
   panelTabs?: string[];
   panelActive?: number;
   panelPlus?: boolean;
+  /** Opt-in: the panel draws "◐" as an SVG half circle (TerminalView `glyphs`). */
+  panelGlyphs?: boolean;
   /** Opt-in: outline the path line under the tabs (the breadcrumb is being talked about). */
   breadcrumbFocus?: boolean;
 };
@@ -272,7 +274,7 @@ export const EditorWindow: React.FC<EditorProps> = (p) => {
                   </>
                 ) : null}
               </div>
-              <TerminalView steps={p.panelSteps ?? []} f={p.f} width={p.w - p.sidebar} height={panel - 44} pad={22} focus={p.panelFocus} scrollUp={p.panelScrollUp} />
+              <TerminalView steps={p.panelSteps ?? []} f={p.f} width={p.w - p.sidebar} height={panel - 44} pad={22} focus={p.panelFocus} scrollUp={p.panelScrollUp} glyphs={p.panelGlyphs} />
             </div>
           ) : null}
         </div>
