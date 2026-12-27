@@ -10,13 +10,13 @@ import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {FONT, MONO, K} from './tokens';
 import {fade} from './timeline';
 
-export const TitleCard: React.FC<{episode: string; title: string; points: string[]; at: number[]; out?: number; lead?: string}> = ({
-  episode, title, points, at, out, lead = "In this video you'll learn:"}) => {
+export const TitleCard: React.FC<{episode: string; title: string; points: string[]; at: number[]; out?: number; lead?: string; leadAt?: number}> = ({
+  episode, title, points, at, out, lead = "In this video you'll learn:", leadAt}) => {
   const f = useCurrentFrame();
   const o = out === undefined ? 1 : 1 - fade(f, out, 12); // the desk is up from the first frame; only its text fades in
   if (o <= 0) return null;
   const head = fade(f, at[0], 14);
-  const sub = fade(f, at[0] + 10, 14);
+  const sub = fade(f, leadAt ?? at[0] + 10, 14); // leadAt (optional): the line appears when the voice says it
   return (
     <AbsoluteFill style={{background: K.desk, opacity: o, fontFamily: FONT}}>
       <div style={{position: 'absolute', left: 260, right: 260, top: 190}}>
