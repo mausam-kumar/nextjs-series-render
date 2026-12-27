@@ -1,5 +1,5 @@
 /**
- * V01N · episode 1, code-along (~36 min, 93 scenes, 11 parts). Script: lessons/V01N/script.json (source: script_src.py).
+ * V01N · episode 1, code-along (~42 min, 110 scenes, 11 parts; v5 script 2026-12-27: new diagram scenes A0B, E0, E0B). Script: lessons/V01N/script.json (source: script_src.py).
  * Format rules: lessons/FORMAT-CODEALONG.md. Reference build: ../V01CA/V01CA.tsx (Parts 1–5 reuse its actions; same scene ids).
  *
  * Timing: ./timing.json, the shape build_lesson_audio.py writes. Until the voice exists it is an ESTIMATE (155 wpm);
@@ -63,7 +63,7 @@ import {
 import realJson from './timing.json';
 import provJson from './timing.provisional.json';
 import * as F from './files.gen';
-import {DevProdDiagram, LayoutFrameDiagram} from './Diagrams';
+import {DevProdDiagram, LayoutFrameDiagram, NextAddsDiagram, PathsDiagram} from './Diagrams';
 
 // Rework 2026-12-23 (lessons/V01N/REWORK-PLAN.md): the voice-C script has new scene ids. Until its real voice exists, the
 // builder's old timing.json (voice A, old scene list; backed up in lessons/V01N/backup-voiceA/) does not fit, so the
@@ -83,6 +83,7 @@ const {at, mid, beatEnd} = makeClock(timing);
 // =====================================================================================================================
 const MODES: [number, Mode][] = [
   [0, 'title'], // T0: the title card (owner rule 2026-12-23)
+  [at('A0B', 0), 'diagram'], // v5: what Next.js adds to React (the title card cross-fades into it)
   // fix round 1 (review v2 S6): "We'll build Event Desk, a small website that lists events" shows that website (the real
   // finished page, n-n9-cards), instead of an empty terminal for 37 s; "We start in the terminal" brings the terminal
   [at('A1', 0), 'browser'],
@@ -90,6 +91,8 @@ const MODES: [number, Mode][] = [
   [at('B1', 0), 'editor'],
   [at('C1', 0), 'editor+term'],
   [at('C2', 0), 'split'], // "I'll put it next to the editor, and hide the terminal panel"
+  [at('E0', 0), 'diagram'], // v5: "First, let's look at how paths work" (E0 + E0B, one diagram)
+  [at('E1', 0), 'split'], // "Back to the code"
   [at('E2', 0), 'editor'], // "we need the file tree for this"
   [at('E6', 0), 'split'], // "back to the browser, beside the editor"
   [at('H1', 2), 'editor'], // "I'll switch to the full editor again, to see the file tree"
@@ -1460,6 +1463,7 @@ const POINTER: PointerMove[] = [
 // The one label
 // =====================================================================================================================
 const LABELS: Span<string>[] = [
+  {from: at('A0B', 0), to: at('A0B', 1), v: 'For React developers'},
   {from: at('A1', 0) + 8, to: at('A1', 1), v: 'Create and run the app'},
   {from: at('A1', 3), to: at('A2', 0), v: 'Code: link in the description'},
   {from: at('G5N', 0), to: at('G5N', 1), v: '⌥ ⌘ I   /   Ctrl + Shift + I'},
@@ -1467,7 +1471,7 @@ const LABELS: Span<string>[] = [
   {from: at('C1', 0), to: at('C1', 1), v: 'Ctrl + `   (backtick)'},
   {from: at('C2', 4), to: at('D1', 0), v: 'Ctrl + C   (stops the server)'},
   {from: at('D2', 0), to: at('D2', 1), v: '⌘ S   /   Ctrl + S'},
-  {from: at('E1', 0), to: at('E1', 1), v: 'A second page'},
+  {from: at('E0', 0), to: at('E0', 1), v: 'A second page'}, // v5: the part now starts with the E0 diagram
   {from: at('E6', 1), to: at('E6', 2), v: '⌘ R   /   Ctrl + R'},
   {from: at('F1', 0), to: at('F1', 1), v: 'Show a list'},
   {from: at('G1', 0), to: at('G1', 1), v: 'Link the pages'},
@@ -1552,7 +1556,14 @@ const DiagramOutlines: React.FC<{f: number}> = ({f}) => {
 const D_H4 = {show: at('H4D', 0), frame: at('H4D', 0), header: mid('H4D', 1, 0.45), slot: mid('H4D', 2, 0.2), home: mid('H4D', 3, 0.05), events: mid('H4D', 3, 0.35), hide: mid('H4D', 3, 0.93)};
 const D_P1 = {show: at('P1D', 0), lanes: at('P1D', 0), dev: mid('P1D', 1, 0.2), build: mid('P1D', 2, 0.3), start: mid('P1D', 3, 0.05), hide: mid('P1D', 3, 0.93)};
 const TITLE_AT = [at('T0', 0), at('T0', 1), at('T0', 2), at('T0', 3)]; // each point on its "First, / Second, / And third," beat
-const TITLE_OUT = at('A1', 0) - 12;
+const TITLE_OUT = at('A0B', 0) - 12; // v5: the card fades into the A0B diagram (no longer into A1)
+// v5 diagrams: A0B (React box from the first frame; one part per sentence) and E0 + E0B (the Website box from the first frame)
+const D_A0B = {show: TITLE_OUT, react: TITLE_OUT, blocks: mid('A0B', 0, 0.1), browser: mid('A0B', 1, 0.35), arrow: mid('A0B', 1, 0.5),
+  card1: mid('A0B', 2, 0.26), card2: mid('A0B', 2, 0.52), card3: mid('A0B', 2, 0.78), libs: mid('A0B', 3, 0.1), frame: mid('A0B', 3, 0.55), hide: at('A1', 0) - 6};
+const D_E0 = {show: at('E0', 0), site: at('E0', 0), addrs: at('E0', 1) + 4, path: mid('E0', 1, 0.3),
+  flow: at('E0', 2), ask: at('E0', 2) + 12, back: mid('E0', 2, 0.42), code: at('E0', 3), lines: mid('E0', 3, 0.5),
+  next: at('E0B', 0), nextArrow: mid('E0B', 0, 0.4), home: at('E0B', 1) + 4, focus: mid('E0B', 1, 0.5),
+  pageRow: at('E0B', 2) + 4, pageArrow: mid('E0B', 2, 0.3), hide: at('E1', 0) - 6};
 
 // =====================================================================================================================
 // A compact description of the screen at frame f (tools/v01n_check uses it to find still stretches)
@@ -1588,6 +1599,8 @@ export const v01nScreenKey = (f: number) => {
     f < TITLE_OUT + 12 ? 'title' + TITLE_AT.filter((x) => f >= x).length : '',
     f >= D_H4.show && f < D_H4.hide ? 'h4' + [D_H4.frame, D_H4.header, D_H4.slot, D_H4.home, D_H4.events].filter((x) => f >= x).length : '',
     f >= D_P1.show && f < D_P1.hide ? 'p1' + [D_P1.lanes, D_P1.dev, D_P1.build, D_P1.start].filter((x) => f >= x).length : '',
+    f >= D_A0B.show && f < D_A0B.hide ? 'a0b' + [D_A0B.blocks, D_A0B.browser, D_A0B.arrow, D_A0B.card1, D_A0B.card2, D_A0B.card3, D_A0B.libs, D_A0B.frame].filter((x) => f >= x).length : '',
+    f >= D_E0.show && f < D_E0.hide ? 'e0' + [D_E0.addrs, D_E0.path, D_E0.flow, D_E0.ask, D_E0.back, D_E0.code, D_E0.lines, D_E0.next, D_E0.nextArrow, D_E0.home, D_E0.focus, D_E0.pageRow, D_E0.pageArrow].filter((x) => f >= x).length : '',
     f >= DIAGRAM.show && f < DIAGRAM.hide ? Math.floor(f / 1e9) + String(f >= DIAGRAM.boxes[0].at) + String(f >= DIAGRAM.arrows[0].at) + String(f >= DIAGRAM.boxes[1].at) + String(f >= DIAGRAM.focus[0].from) + String(f >= DIAGRAM.focus[1].from) : '',
   ].join('|');
 };
@@ -1714,10 +1727,12 @@ export const V01N: React.FC = () => {
       <DiagramOutlines f={f} />
       <LayoutFrameDiagram f={f} t={D_H4} />
       <DevProdDiagram f={f} t={D_P1} />
+      <NextAddsDiagram f={f} t={D_A0B} />
+      <PathsDiagram f={f} t={D_E0} />
       {f < TITLE_OUT + 12 ? (
-        <TitleCard episode="Next.js 16" title="Your First Next.js App" points={['How folders become pages', 'How layouts and components reuse parts', 'Where your code runs: server or browser']} at={TITLE_AT} out={TITLE_OUT} />
+        <TitleCard episode="Next.js 16" title="Your First Next.js App" points={['How to add new pages', 'How to reuse parts on many pages', 'Where your code runs: server or browser']} at={TITLE_AT} out={TITLE_OUT} />
       ) : null}
-      {[D_H4, D_P1].some((d) => f >= d.show + 15 && f < d.hide) || f < TITLE_OUT + 12 ? null : <Pointer moves={POINTER} f={f} />}
+      {[D_H4, D_P1, D_A0B, D_E0].some((d) => f >= d.show + 15 && f < d.hide) || f < TITLE_OUT + 12 ? null : <Pointer moves={POINTER} f={f} />}
       {lab ? <Label text={lab.text} opacity={lab.opacity} /> : null}
     </Desk>
   );
