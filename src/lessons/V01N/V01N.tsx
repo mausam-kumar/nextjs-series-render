@@ -1460,30 +1460,31 @@ const POINTER: PointerMove[] = [
 // The one label
 // =====================================================================================================================
 const LABELS: Span<string>[] = [
-  {from: at('A1', 0) + 8, to: at('A1', 1), v: 'Part 1 · Create and run the app'},
+  {from: at('A1', 0) + 8, to: at('A1', 1), v: 'Create and run the app'},
+  {from: at('A1', 3), to: at('A2', 0), v: 'Code: link in the description'},
   {from: at('G5N', 0), to: at('G5N', 1), v: '⌥ ⌘ I   /   Ctrl + Shift + I'},
   {from: at('B1', 1), to: at('B1', 2), v: 'File → Open Folder… → event-desk'},
   {from: at('C1', 0), to: at('C1', 1), v: 'Ctrl + `   (backtick)'},
   {from: at('C2', 4), to: at('D1', 0), v: 'Ctrl + C   (stops the server)'},
   {from: at('D2', 0), to: at('D2', 1), v: '⌘ S   /   Ctrl + S'},
-  {from: at('E1', 0), to: at('E1', 1), v: 'Part 2 · A second page'},
+  {from: at('E1', 0), to: at('E1', 1), v: 'A second page'},
   {from: at('E6', 1), to: at('E6', 2), v: '⌘ R   /   Ctrl + R'},
-  {from: at('F1', 0), to: at('F1', 1), v: 'Part 3 · Show a list'},
-  {from: at('G1', 0), to: at('G1', 1), v: 'Part 4 · Link the pages'},
+  {from: at('F1', 0), to: at('F1', 1), v: 'Show a list'},
+  {from: at('G1', 0), to: at('G1', 1), v: 'Link the pages'},
   {from: at('G1B', 2), to: at('G2', 0), v: '⌘ A   /   Ctrl + A'},
-  {from: at('H1', 0), to: at('H1', 1), v: 'Part 5 · A header on every page'},
-  {from: at('J1', 0), to: at('J1', 1), v: 'Part 6 · Event data in its own file'},
+  {from: at('H1', 0), to: at('H1', 1), v: 'A header on every page'},
+  {from: at('J1', 0), to: at('J1', 1), v: 'Event data in its own file'},
   {from: mid('J7', 0, 0.5), to: at('J7', 2), v: 'Paste from the description:  ⌘ V  /  Ctrl + V'},
-  {from: at('K1', 0), to: at('K1', 1), v: 'Part 7 · A card component'},
-  {from: at('L1', 0), to: at('L1', 1), v: 'Part 8 · Style the cards'},
-  {from: at('M1', 0), to: at('M1', 1), v: 'Part 9 · Where code runs'},
+  {from: at('K1', 0), to: at('K1', 1), v: 'A card component'},
+  {from: at('L1', 0), to: at('L1', 1), v: 'Style the cards'},
+  {from: at('M1', 0), to: at('M1', 1), v: 'Where code runs'},
   {from: mid('M2', 0, 0.3), to: at('M2', 1), v: '⌘ R   /   Ctrl + R'},
   {from: at('M2B', 0), to: at('M2B', 1), v: 'Ctrl + `   (backtick)'},
   {from: mid('M3', 2, 0.3), to: at('M4', 0), v: 'Right-click → View Page Source'},
   {from: at('M4B', 0), to: at('M4B', 1), v: '⌘ F   /   Ctrl + F'},
-  {from: at('N1', 0), to: at('N1', 1), v: 'Part 10 · A Save button'},
+  {from: at('N1', 0), to: at('N1', 1), v: 'A Save button'},
   {from: at('N9', 2), to: at('N9', 3), v: '⌘ R   /   Ctrl + R'},
-  {from: at('P1', 0), to: at('P1', 1), v: 'Part 11 · Build for real visitors'},
+  {from: at('P1', 0), to: at('P1', 1), v: 'Build for real visitors'},
   {from: mid('P3', 0, 0.6), to: at('P3', 1), v: 'Ctrl + C'},
   {from: at('P4', 0), to: at('P4', 1), v: '↑   then   Enter'},
   {from: mid('P8', 2, 0.6), to: at('P8', 3), v: 'Ctrl + C'},
@@ -1714,7 +1715,7 @@ export const V01N: React.FC = () => {
       <LayoutFrameDiagram f={f} t={D_H4} />
       <DevProdDiagram f={f} t={D_P1} />
       {f < TITLE_OUT + 12 ? (
-        <TitleCard episode="Next.js series · Episode 1" title="Your First Next.js App" points={['How folders become pages', 'How layouts and components reuse parts', 'Where your code runs: server or browser']} at={TITLE_AT} out={TITLE_OUT} />
+        <TitleCard episode="Next.js 16" title="Your First Next.js App" points={['How folders become pages', 'How layouts and components reuse parts', 'Where your code runs: server or browser']} at={TITLE_AT} out={TITLE_OUT} />
       ) : null}
       {[D_H4, D_P1].some((d) => f >= d.show + 15 && f < d.hide) || f < TITLE_OUT + 12 ? null : <Pointer moves={POINTER} f={f} />}
       {lab ? <Label text={lab.text} opacity={lab.opacity} /> : null}
