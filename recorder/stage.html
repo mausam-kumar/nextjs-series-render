@@ -41,6 +41,18 @@
   #label { position: absolute; bottom: 34px; right: 26px; z-index: 8; background: rgba(12, 16, 26, .92); color: #f1f4fa; font-size: 19px;
            font-weight: 600; padding: 9px 20px; border-radius: 999px; border: 1px solid #2d3850; opacity: 0; transition: opacity .4s; white-space: nowrap; }
   #label.on { opacity: 1; }
+  .tab { flex: none; max-width: 170px; height: 30px; border-radius: 9px 9px 0 0; background: #fff; display: flex; align-items: center; padding: 0 12px;
+         font-size: 14px; color: #202124; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: flex-end; margin-bottom: -1px; }
+  #shot { position: absolute; inset: 0; background: #fff; display: none; overflow: hidden; } #shot.on { display: block; }
+  #shot img { width: 100%; display: block; }
+  .box { position: absolute; z-index: 7; border: 3px solid #ffc65a; border-radius: 8px; box-shadow: 0 0 0 4px rgba(255,198,90,.18), 0 0 22px rgba(255,198,90,.45);
+         pointer-events: none; opacity: 0; transition: opacity .35s; } .box.on { opacity: 1; }
+  #tcard { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: center; padding-left: 150px; opacity: 0; transition: opacity .7s;
+           background: radial-gradient(1200px 700px at 30% 40%, #182033 0%, #0d111b 60%, #090c13 100%); color: #eef2fa; pointer-events: none; }
+  #tcard.on { opacity: 1; }
+  #tcard h1 { font-size: 64px; margin: 0 0 18px; letter-spacing: -.01em; } #tcard .sub { font-size: 26px; color: #9fb0d0; margin-bottom: 30px; }
+  #tcard li { list-style: none; font-size: 32px; margin: 14px 0; opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .5s; }
+  #tcard li.on { opacity: 1; transform: none; } #tcard li b { color: #ffc65a; margin-right: 16px; } #tcard ul { padding: 0; margin: 0; }
   #pointer { position: absolute; left: 0; top: 0; z-index: 9; width: 26px; height: 26px; pointer-events: none; transition: transform .6s cubic-bezier(.4,0,.2,1);
              filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
   #pointer.click::after { content: ""; position: absolute; left: -12px; top: -12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ffc65a; animation: ring .45s ease-out; }
@@ -54,12 +66,14 @@
   <div id="browser">
     <div class="bar">
       <div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-      <div class="nav">‹ › ⟳</div>
+      <div class="tab" id="tabTitle">Event Desk</div><div class="nav">‹ › ⟳</div>
       <div class="addr" id="addr"><span id="addrText">localhost:3000</span><span class="caret"></span></div>
     </div>
-    <div id="page"><iframe id="app" src="about:blank"></iframe></div>
+    <div id="page"><iframe id="app" src="about:blank"></iframe><div id="shot"><img id="shotImg"></div></div>
   </div>
   <div id="diagram"><div class="title" id="dtitle"></div><div class="row"><div id="dside"></div><div class="canvas" id="dcanvas"></div></div></div>
+  <div id="tcard"><h1 id="tcTitle"></h1><div class="sub" id="tcSub"></div><ul id="tcList"></ul></div>
+  <div class="box" id="box1"></div><div class="box" id="box2"></div>
   <div id="label"></div>
   <svg id="pointer" viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
 <script>
@@ -69,6 +83,15 @@
     label(t) { const l = document.getElementById('label'); if (t) { l.textContent = t; l.classList.add('on'); } else l.classList.remove('on'); },
     addr(t, focus) { document.getElementById('addrText').textContent = t; document.getElementById('addr').classList.toggle('focus', !!focus); },
     go(url) { document.getElementById('app').src = url; },
+    tab(t) { document.getElementById('tabTitle').textContent = t; },
+    shot(src) { const s = document.getElementById('shot'); if (src) { document.getElementById('shotImg').src = src; s.classList.add('on'); } else s.classList.remove('on'); },
+    shotRect(fx, fy, fw, fh) { const r = document.getElementById('shotImg').getBoundingClientRect(); return [r.left + fx * r.width, r.top + fy * r.height, fw * r.width, fh * r.height]; },
+    box(x, y, w, h, n = 1, pad = 6) { const b = document.getElementById('box' + n); Object.assign(b.style, { left: (x - pad) + 'px', top: (y - pad) + 'px', width: (w + 2 * pad) + 'px', height: (h + 2 * pad) + 'px' }); b.classList.add('on'); },
+    unbox(n) { (n ? [n] : [1, 2]).forEach(i => document.getElementById('box' + i).classList.remove('on')); },
+    card(title, sub, points) { document.getElementById('tcTitle').textContent = title; document.getElementById('tcSub').textContent = sub;
+      document.getElementById('tcList').innerHTML = points.map(p => `<li>${p}</li>`).join(''); document.getElementById('tcard').classList.add('on'); },
+    cardPoint(i) { const li = document.querySelectorAll('#tcList li')[i]; if (li) li.classList.add('on'); },
+    hideCard() { document.getElementById('tcard').classList.remove('on'); },
     pointer(x, y) { document.getElementById('pointer').style.transform = `translate(${x}px, ${y}px)`; },
     click() { const p = document.getElementById('pointer'); p.classList.remove('click'); void p.offsetWidth; p.classList.add('click'); },
     _cur: null,

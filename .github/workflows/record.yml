@@ -4,11 +4,12 @@ on:
     inputs:
       plan: {description: "Recording plan (recorder/plans.mjs) = timing file name", default: "V01NBP", required: true}
       code_part: {description: "Start state: folder in mausam-kumar/nextjs-code", default: "01-first-app/part-01-create-and-run", required: true}
+      install_in_project: {description: "npm ci in the project before recording (no = the video runs npm install itself)", default: "no", required: true}
 
 jobs:
   record:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,13 +24,17 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/mausam-kumar/nextjs-code.git /tmp/code
           mkdir -p $HOME/work && cp -r "/tmp/code/${{ inputs.code_part }}" $HOME/work/event-desk
-          cd $HOME/work/event-desk && npm ci --no-audit --no-fund
+          mkdir -p $HOME/s1 && cp -r "/tmp/code/${{ inputs.code_part }}" $HOME/s1/event-desk
+          (cd $HOME/s1/event-desk && npm ci --no-audit --no-fund)   # preview copy for S1; also fills the npm cache
+          if [ "${{ inputs.install_in_project }}" = "yes" ]; then (cd $HOME/work/event-desk && npm ci --no-audit --no-fund); fi
       - name: recorder packages
         run: cd recorder && npm ci --no-audit --no-fund
       - name: record
         run: |
           mkdir -p $HOME/.local/share/code-server/User
           cp recorder/vscode-settings.json $HOME/.local/share/code-server/User/settings.json
+          cp recorder/fakenet.cjs /tmp/recorder-fakenet.cjs
+          export S1DIR=$HOME/s1/event-desk NEXT_TELEMETRY_DISABLED=1
           Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp &
           sleep 2
           export DISPLAY=:99

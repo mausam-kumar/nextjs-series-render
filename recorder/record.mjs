@@ -64,6 +64,45 @@ const H = {
     for (let i = 1; i <= text.length; i++) { await S('addr', cur + text.slice(0, i), true); await sleep(seconds * 1000 / text.length); }
   },
   async focusEditor() { const v = ed.locator('.editor-instance .monaco-editor .view-lines').first(); await H.pointTo(v, { dx: 0.2, dy: 0.15 }); await v.click({ position: { x: 40, y: 12 } }); },
+  // ---- editor: lines of the open file, tabs, keys
+  lines: () => ed.locator('.editor-instance .monaco-editor .view-lines .view-line'),
+  line: text => H.lines().filter({ hasText: text }).first(),
+  async clickLine(text, { end = true } = {}) { // put the caret at the end of the first line that contains `text`
+    let l = H.line(text);
+    if (!(await l.count())) { // not rendered (scrolled away): find it with Ctrl+F, then close the find box
+      await page.keyboard.press('Control+KeyF'); await sleep(300); await page.keyboard.type(text); await page.keyboard.press('Enter');
+      await sleep(300); await page.keyboard.press('Escape'); await sleep(300); l = H.line(text);
+    }
+    await H.pointTo(l, { dx: 0.15 }); await S('click'); await l.click({ position: { x: 8, y: 6 } });
+    if (end) await page.keyboard.press('End');
+  },
+  async keys(key, n = 1, gap = 120) { for (let i = 0; i < n; i++) { await page.keyboard.press(key); await sleep(gap); } },
+  tab: (name, desc) => { let t = ed.locator('.tabs-container .tab').filter({ hasText: name }); return desc === undefined ? t.first() : (desc ? t.filter({ hasText: desc }) : t.filter({ hasNotText: 'events' })).first(); },
+  async save() { await page.keyboard.press('Control+KeyS'); await sleep(400); },
+  // ---- outlines (box 1 or 2) around any element (editor, app frame, stage)
+  async box(locator, n = 1, pad = 6) { try { const b = await locator.boundingBox({ timeout: 3000 }); if (b) await S('box', b.x, b.y, b.width, b.height, n, pad); } catch (e) { log('box miss', e.message.split('\n')[0]); } },
+  async boxLine(text, n = 1) { const l = H.line(text); const b = await l.boundingBox().catch(() => null); if (!b) return log('boxLine miss', text);
+    await S('box', b.x, b.y, Math.min(b.width, 900), b.height, n, 4); },
+  unbox: n => S('unbox', n),
+  // ---- the app frame (real Next.js page)
+  app: () => page.frameLocator('#app'),
+  appFrame: () => page.frames().find(f => f.url().startsWith('http://localhost:3000')),
+  addrLock: false,
+  async sync() { // the drawn address bar and tab title follow the real frame
+    if (H.addrLock) return; const f = H.appFrame(); if (!f) return;
+    const u = new URL(f.url()); const a = 'localhost:3000' + (u.pathname === '/' ? '' : u.pathname);
+    let t = ''; try { t = await f.title(); } catch {}
+    await S('addr', a, false); await S('tab', t || u.pathname.split('/').pop() || 'localhost:3000');
+  },
+  async typeAddrFull(text, seconds) { H.addrLock = true; for (let i = 0; i <= text.length; i++) { await S('addr', text.slice(0, i), true); await sleep(seconds * 1000 / Math.max(1, text.length)); } },
+  async eraseAddr(n, seconds) { H.addrLock = true; const cur = await page.evaluate(() => document.getElementById('addrText').textContent);
+    for (let i = 1; i <= n; i++) { await S('addr', cur.slice(0, cur.length - i), true); await sleep(seconds * 1000 / n); } },
+  async enterAddr(path) { await S('click'); await S('go', H.APP + path); await sleep(600); H.addrLock = false; await H.sync(); },
+  async clickApp(locator) { await H.pointTo(locator); await S('click'); await locator.click(); await sleep(700); await H.sync(); },
+  // ---- processes
+  bg(cmd, cwd) { const p = spawn('bash', ['-c', cmd], { cwd, detached: true, stdio: 'ignore' }); p.unref(); return p.pid; },
+  kill(pid) { try { process.kill(-pid, 'SIGTERM'); } catch (e) { log('kill', e.message); } },
+  async waitHttp(url, ok = true, secs = 90) { for (let i = 0; i < secs * 2; i++) { const up = await fetch(url).then(r => true, () => false); if (up === ok) return true; await sleep(500); } return false; },
   treeItem: name => ed.getByRole('treeitem', { name, exact: true }),
   menuItem: re => ed.getByRole('menuitem', { name: re }),
   APP: 'http://localhost:3000',
@@ -89,12 +128,18 @@ const t0 = Date.now() + 1300;
 await sleep(1300);
 log('t0 (1.3 s after the sync marker)');
 const at = async key => { await sleep(t0 + tOf(key) * 1000 - Date.now()); log('beat', key); };
-const ctl = { at, tOf, nextT, budget: key => nextT(key) - tOf(key), now: () => (Date.now() - t0) / 1000 };
+const syncLoop = setInterval(() => { H.sync().catch(() => {}); }, 700);
+const errors = [];
+const ctl = {
+  async do(key, fn) { await at(key); try { await fn(); } catch (e) { log('STEP ERROR', key, e.message.split('\n')[0]); errors.push(key);
+    await page.screenshot({ path: `${OUT}/err_${key}.png` }).catch(() => {}); } }, at, tOf, nextT, budget: key => nextT(key) - tOf(key), now: () => (Date.now() - t0) / 1000 };
 try {
   await plan.run(H, ctl);
 } catch (e) { log('PLAN ERROR', e.message); await page.screenshot({ path: `${OUT}/error.png` }); process.exitCode = 1; }
 await sleep(t0 + end * 1000 + 800 - Date.now());
+clearInterval(syncLoop);
 ff.stdin.write('q'); await new Promise(r => ff.on('close', r));
-fs.writeFileSync(`${OUT}/record.json`, JSON.stringify({ plan: PLAN, end, beats }, null, 1));
+fs.writeFileSync(`${OUT}/record.json`, JSON.stringify({ plan: PLAN, end, beats, errors }, null, 1));
+log('step errors:', errors.length ? errors.join(' ') : 'none');
 log('recorded', end.toFixed(1), 's');
 await browser.close();

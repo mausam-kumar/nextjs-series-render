@@ -52,6 +52,28 @@ window.DIAGRAMS = {
       {show: ["PG", "EV>PG", "UI", "PG>UI"], hl: ["PG", "UI"]},
     ],
   },
+  // H4D: one layout frame around every page; the page fills {children}
+  layout: {
+    src: `flowchart TB
+  subgraph L["app/layout.tsx"]
+    direction TB
+    HB["&lt;html&gt;  &lt;body&gt;"]:::code
+    HD["header: Home, Events"]:::page
+    CH["{children}"]:::slot
+    HB ~~~ HD ~~~ CH
+  end
+  P1["/ → app/page.tsx"]:::file
+  P2["/events → app/events/page.tsx"]:::file
+  CH <-.- P1
+  CH <-.- P2`,
+    steps: [
+      {show: ["L"]},
+      {show: ["HB", "HD"], hl: ["HD"]},
+      {show: ["CH"], hl: ["CH"]},
+      {show: ["P1", "CH>P1"], hl: ["P1", "CH"]},
+      {show: ["P2", "CH>P2"], hl: ["P2", "CH"]},
+    ],
+  },
 };
 
 window.MERMAID_INIT = {
@@ -82,4 +104,5 @@ window.MERMAID_CLASSES = `
   classDef code fill:#141a24,stroke:#55627a,stroke-width:2px,color:#cfd8e6,font-family:'JetBrains Mono',monospace;
   classDef folder fill:#1a2418,stroke:#69b36b,stroke-width:2px,color:#e3f5e3;
   classDef file fill:#18202c,stroke:#5aa0c8,stroke-width:2px,color:#e1f1fb;
+  classDef slot fill:#0f1420,stroke:#8aa0c8,stroke-width:2px,stroke-dasharray:7 5,color:#cfd8ea,font-family:'JetBrains Mono',monospace;
 `;
