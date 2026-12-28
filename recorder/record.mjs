@@ -23,11 +23,11 @@ const end = (T.scenes.at(-1).from - base + T.scenes.at(-1).dur) / FPS;
 const tOf = key => { const b = beats.find(b => b.key === key); if (!b) throw new Error('no beat ' + key); return b.t; };
 const nextT = key => { const i = beats.findIndex(b => b.key === key); return i + 1 < beats.length ? beats[i + 1].t : end; };
 
-// Chrome as an app window (no tab strip, no address bar) that fills the 1920x1080 virtual screen: 1536x864 CSS px at 1.25x
+// Chrome as an app window (no tab strip, no address bar) that fills the 1920x1080 virtual screen: 1280x720 CSS px at 1.5x
 const ctx = await chromium.launchPersistentContext(fs.mkdtempSync('/tmp/chrome-'), {
   executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: false, viewport: null,
   ignoreDefaultArgs: ['--enable-automation'],
-  args: ['--app=http://127.0.0.1:5555/stage.html', '--window-position=0,0', '--window-size=1536,864', '--force-device-scale-factor=1.25',
+  args: ['--app=http://127.0.0.1:5555/stage.html', '--window-position=0,0', '--window-size=1280,720', '--force-device-scale-factor=1.5', '--test-type',
          '--no-first-run', '--no-default-browser-check', '--disable-infobars', '--hide-scrollbars', '--disable-features=Translate',
          '--password-store=basic', '--disable-session-crashed-bubble'],
 });

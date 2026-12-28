@@ -19,7 +19,7 @@ export const PLANS = {
       await page.keyboard.press('Enter'); await sleep(1500);
       await H.S('go', H.APP); await H.S('addr', 'localhost:3000', false);
       await sleep(6000); // first compile of the home page
-      await H.pointAt(700, 500, 10);
+      await H.pointAt(580, 420, 10);
     },
     async run(H, c) {
       const { S, sleep, treeItem, menuItem, page } = H;
@@ -35,13 +35,13 @@ export const PLANS = {
       await c.at('E0B.2'); await S('step', 3);
       await sleep(c.budget('E0B.2') * 700); await S('hideDiagram');
       // ---- E1 / E1B: open /events before it exists: the real 404
-      await c.at('E1.1'); await H.pointAt(1180, 23);
+      await c.at('E1.1'); await H.pointTo(page.locator('#addrText'), { dx: 0.9 });
       await c.at('E1.2'); await H.typeAddr('/events', Math.min(2.5, c.budget('E1.2') * 0.8));
       await c.at('E1.4'); await S('label', '⏸  Pause and think');
       await c.at('E1B.0'); await S('label', 'A second page'); await S('click'); await page.keyboard.press('Escape');
       await S('addr', 'localhost:3000/events', false); await S('go', H.APP + '/events');
       // ---- E2: a folder called events, made in the real VS Code explorer
-      await c.at('E2.0'); await S('layout', 'editor'); await H.pointAt(140, 300);
+      await c.at('E2.0'); await S('layout', 'editor'); await H.pointAt(115, 250);
       await c.at('E2.1'); await H.rightClick(treeItem('app')); await sleep(700);
       await H.click(menuItem(/^New Folder/));
       await c.at('E2.2'); await sleep(300); await H.type('events', 1.6); await sleep(400); await page.keyboard.press('Enter');
@@ -60,8 +60,8 @@ export const PLANS = {
       await c.at('E5.2'); await page.keyboard.press('Control+KeyS');
       // ---- E6: back to the browser, reload once, the Events page appears
       await c.at('E6.0'); await S('layout', 'split');
-      await c.at('E6.1'); await H.pointAt(884, 23); await S("click"); await S('go', H.APP + '/events');
-      await c.at('E6.2'); await H.pointAt(1150, 140);
+      await c.at('E6.1'); await H.pointTo(page.frameLocator('#app').locator('h1'), { dx: 0.5 });
+      await c.at('E6.2'); await H.pointTo(page.frameLocator('#app').locator('h1'), { dx: 0.9, dy: 0.8 });
     },
   },
 };

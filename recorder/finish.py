@@ -4,7 +4,7 @@ import json, os, subprocess, sys
 out, plan = sys.argv[1], sys.argv[2]
 raw = os.path.join(out, "raw.mp4")
 rec = json.load(open(os.path.join(out, "record.json")))
-p = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", raw, "-vf", "crop=30:30:0:0,scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+p = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", raw, "-vf", "crop=20:20:8:8,scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                    capture_output=True, check=True).stdout
 idx = next(i for i in range(len(p) // 3) if p[3 * i] > 200 and p[3 * i + 1] < 90 and p[3 * i + 2] > 200)
 start = idx / 30 + 1.3
