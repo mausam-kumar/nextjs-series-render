@@ -51,7 +51,8 @@ export const PLANS = {
       await H.click(menuItem(/^New File/)); await sleep(500);
       await H.type('page.tsx', 1.8); await sleep(300); await page.keyboard.press('Enter');
       // ---- E4 / E5: the page function, typed for real
-      await c.at('E4.1'); await sleep(400);
+      await c.at('E4.0'); await H.focusEditor();
+      await c.at('E4.1'); await sleep(200);
       await H.type('export default function EventsPage() {', c.budget('E4.1') * 0.85);
       await c.at('E5.0');
       const body = '\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">Events</h1>\n    </main>\n  );\n}';

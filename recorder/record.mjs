@@ -23,16 +23,20 @@ const end = (T.scenes.at(-1).from - base + T.scenes.at(-1).dur) / FPS;
 const tOf = key => { const b = beats.find(b => b.key === key); if (!b) throw new Error('no beat ' + key); return b.t; };
 const nextT = key => { const i = beats.findIndex(b => b.key === key); return i + 1 < beats.length ? beats[i + 1].t : end; };
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: false,
+// Chrome as an app window (no tab strip, no address bar) that fills the 1920x1080 virtual screen: 1536x864 CSS px at 1.25x
+const ctx = await chromium.launchPersistentContext(fs.mkdtempSync('/tmp/chrome-'), {
+  executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: false, viewport: null,
   ignoreDefaultArgs: ['--enable-automation'],
-  args: ['--kiosk', '--window-position=0,0', '--window-size=1920,1080', '--force-device-scale-factor=1.25', '--no-first-run',
-         '--no-default-browser-check', '--disable-infobars', '--hide-scrollbars', '--disable-features=Translate', '--password-store=basic'],
+  args: ['--app=http://127.0.0.1:5555/stage.html', '--window-position=0,0', '--window-size=1536,864', '--force-device-scale-factor=1.25',
+         '--no-first-run', '--no-default-browser-check', '--disable-infobars', '--hide-scrollbars', '--disable-features=Translate',
+         '--password-store=basic', '--disable-session-crashed-bubble'],
 });
-const ctx = await browser.newContext({ viewport: null });
-const page = await ctx.newPage();
+await new Promise(r => setTimeout(r, 2500));
+const page = ctx.pages().find(p => p.url().includes('stage.html')) || ctx.pages()[0];
+const browser = ctx;
 page.on('console', m => { if (m.type() === 'error') log('stage console:', m.text().slice(0, 200)); });
-await page.goto('http://127.0.0.1:5555/stage.html');
+if (!page.url().includes('stage.html')) await page.goto('http://127.0.0.1:5555/stage.html');
+log('viewport', await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]));
 const S = (fn, ...args) => page.evaluate(([fn, args]) => window.S[fn](...args), [fn, args]);
 
 // ---- helpers usable by plans
@@ -59,6 +63,7 @@ const H = {
     const cur = await page.evaluate(() => document.getElementById('addrText').textContent);
     for (let i = 1; i <= text.length; i++) { await S('addr', cur + text.slice(0, i), true); await sleep(seconds * 1000 / text.length); }
   },
+  async focusEditor() { const v = ed.locator('.editor-instance .monaco-editor .view-lines').first(); await H.pointTo(v, { dx: 0.2, dy: 0.15 }); await v.click({ position: { x: 40, y: 12 } }); },
   treeItem: name => ed.getByRole('treeitem', { name, exact: true }),
   menuItem: re => ed.getByRole('menuitem', { name: re }),
   APP: 'http://localhost:3000',
