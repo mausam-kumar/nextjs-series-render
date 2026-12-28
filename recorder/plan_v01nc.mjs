@@ -115,8 +115,8 @@ export const V01NC = {
     await c.do('J9.1', async () => H.boxLine('titel'));
     await pause('J9.2');
     await c.do('J9B.0', async () => { await H.unbox(); await S('label', LBL.data); await H.box(squiggle(), 1, 3); await sleep(c.budget('J9B.0') * 350);
-      await H.unbox(); await H.pointTo(squiggle()); await page.keyboard.press('Control+KeyK'); await page.keyboard.press('Control+KeyI'); await sleep(900);
-      await H.box(ed.locator('.monaco-hover >> visible=true').first(), 1, 3); });
+      await H.unbox(); await H.pointTo(squiggle()); await page.keyboard.press('F8'); await sleep(1200); // the real error view under the line (full TypeScript message)
+      await H.box(ed.locator('.marker-widget >> visible=true, .peekview-widget >> visible=true').first(), 1, 3); });
     await c.do('J9B.1', async () => { await H.unbox(); await page.keyboard.press('Escape'); await sleep(c.budget('J9B.1') * 250);
       await caretBefore('titel', ': "React Meetup",'.length); await H.keys('Backspace', 2, 200); await H.type('le', 0.5); await sleep(800); await H.save(); });
     await c.do('J10.0', async () => { await S('layout', 'split'); await H.click(H.tab('page.tsx')); });
