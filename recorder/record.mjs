@@ -49,7 +49,8 @@ const H = {
     await S('pointer', x, y); await sleep(ms); return { x, y };
   },
   async pointAt(x, y, ms = 650) { await S('pointer', x, y); await sleep(ms); },
-  async click(locator, opts = {}) { await H.pointTo(locator); await S('click'); await locator.click(opts); },
+  async park() { await page.mouse.move(420, 660); }, // the real mouse rests on the editor (no hover popups there)
+  async click(locator, opts = {}) { await H.pointTo(locator); await S('click'); await locator.click(opts); await H.park(); },
   async rightClick(locator) { await H.pointTo(locator); await S('click'); await locator.click({ button: 'right' }); },
   // type text so it ends within `seconds` (8-30 chars per second)
   async type(text, seconds) {
@@ -103,7 +104,7 @@ const H = {
   async eraseAddr(n, seconds) { H.addrLock = true; const cur = await page.evaluate(() => document.getElementById('addrText').textContent);
     for (let i = 1; i <= n; i++) { await S('addr', cur.slice(0, cur.length - i), true); await sleep(seconds * 1000 / n); } },
   async enterAddr(path) { await S('click'); await S('go', H.APP + path); await sleep(600); H.addrLock = false; await H.sync(); },
-  async clickApp(locator) { await H.pointTo(locator); await S('click'); await locator.click(); await sleep(700); await H.sync(); },
+  async clickApp(locator) { await H.pointTo(locator); await S('click'); await locator.click(); await H.park(); await sleep(700); await H.sync(); },
   // ---- processes
   bg(cmd, cwd) { const p = spawn('bash', ['-c', cmd], { cwd, detached: true, stdio: 'ignore' }); p.unref(); return p.pid; },
   kill(pid) { try { process.kill(-pid, 'SIGTERM'); } catch (e) { log('kill', e.message); } },

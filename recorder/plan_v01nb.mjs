@@ -18,7 +18,7 @@ export const V01NB = {
     const pb = await ed.locator('.part.panel').boundingBox(); await H.drag(pb.x + pb.width / 2, pb.y - 1, pb.x + pb.width / 2, pb.y - 160);
     await H.focusEditor(); await page.keyboard.press('Control+KeyJ'); await sleep(800);
     const sb = await ed.locator('.part.sidebar').boundingBox(); await H.drag(sb.x + sb.width + 1, sb.y + sb.height / 2, sb.x + sb.width - 30, sb.y + sb.height / 2);
-    await S('go', H.APP); await sleep(7000); await H.sync();
+    await H.park(); await S('go', H.APP); await sleep(7000); await H.sync();
     await S('card', 'Pages, Links and Layouts', "In this video you'll learn:", T0_POINTS);
     await H.pointAt(900, 420, 10);
   },
@@ -35,7 +35,7 @@ export const V01NB = {
     // ---------------- S1: the starter app (preview server)
     await c.do('S1.0', async () => { await S('hideCard'); await sleep(700); await S('label', '👍 Like  ·  🔔 Subscribe'); });
     await c.do('S1.1', async () => S('label', LBL.start));
-    await c.do('S1.2', async () => H.pointTo(app().locator('h1'), { dx: 0.6, dy: 0.6 }));
+    await c.do('S1.2', async () => H.pointTo(app().locator('h1 >> visible=true').first(), { dx: 0.6, dy: 0.6 }));
     await c.do('S1.3', async () => S('label', 'Starter code: link in the description'));
     // ---------------- S2: npm install, npm run dev in VS Code's terminal
     await c.do('S2.0', async () => {
@@ -52,8 +52,8 @@ export const V01NB = {
       await H.unbox(); await H.waitHttp(H.APP, false, 10);
       for (let i = 0; i < 60 && !(await termLine('found').count()); i++) await sleep(500); // npm install finished
       await H.type('npm run dev', 1.4); await page.keyboard.press('Enter');
-      for (let i = 0; i < 40 && !(await termLine('next dev').count()); i++) await sleep(500);
-      await H.box(termLine('next dev'));
+      for (let i = 0; i < 40 && !(await termLine('Ready in').count()); i++) await sleep(500);
+      await sleep(1500); await H.box(termLine('> next dev'));
     });
     await c.do('S2.3', async () => {
       for (let i = 0; i < 40 && !(await termLine('Local:').count()); i++) await sleep(500);
@@ -70,13 +70,13 @@ export const V01NB = {
     await c.do('S3.1', async () => { await sleep(c.budget('S3.1') * 400); await H.boxLine('Event Desk'); });
     await c.do('S3.2', async () => {
       await H.unbox(); await H.clickLine('Event Desk'); await H.type(' Pune', 1.2); await sleep(500);
-      await S('label', '⌘ S  /  Ctrl + S'); await H.save(); await sleep(1500); await H.box(app().locator('h1'));
+      await S('label', '⌘ S  /  Ctrl + S'); await H.save(); await sleep(1500); await H.box(app().locator('h1 >> visible=true').first());
     });
     await c.do('S3.3', async () => {
       await H.unbox(); await S('label', LBL.start); await sleep(c.budget('S3.3') * 450);
       await H.clickLine('Event Desk Pune'); await H.keys('Backspace', 5, 150); await H.save();
     });
-    await c.do('S3.4', async () => H.pointTo(app().locator('h1'), { dx: 0.5, dy: 0.5 }));
+    await c.do('S3.4', async () => H.pointTo(app().locator('h1 >> visible=true').first(), { dx: 0.5, dy: 0.5 }));
 
     // ---------------- E0 / E0B: routing diagrams
     await c.do('E0.0', async () => { await S('label', LBL.page); await S('diagram', 'paths', 'Pages and paths'); await S('step', 0); });
@@ -107,7 +107,7 @@ export const V01NB = {
     await c.do('E5.2', async () => H.save());
     // ---------------- E6: the page is already there (fast refresh)
     await c.do('E6.0', async () => S('layout', 'split'));
-    await c.do('E6.1', async () => { await H.box(app().locator('h1')); });
+    await c.do('E6.1', async () => { await H.box(app().locator('h1 >> visible=true').first()); });
     await c.do('E6.2', async () => { await H.unbox(); await H.pointTo(page.locator('#addrText'), { dx: 0.9 }); await H.box(page.locator('#addr'), 1, 3); });
     // ---------------- E7 / E7B / E8: a build error on purpose
     await c.do('E7.0', async () => H.unbox());
@@ -132,7 +132,7 @@ export const V01NB = {
     await c.do('F4.0', async () => { await H.unbox(); await tx('\n          <li key={event.id}>{event.title}</li>', 'F4.0'); });
     await c.do('F4.1', async () => H.boxLine('<li key'));
     await c.do('F4.2', async () => { await H.unbox(); await tx('\n        ))}\n      </ul>', 'F4.2', 0.6); await H.save(); });
-    await c.do('F5.0', async () => { await sleep(600); await H.box(app().locator('ul')); });
+    await c.do('F5.0', async () => { await sleep(600); await H.box(app().locator('ul >> visible=true').first()); });
     await c.do('F5.1', async () => { await H.unbox(); await H.boxLine('events.map'); });
     await c.do('F5.2', async () => { await H.unbox(); await H.boxLine('<li key'); });
 
@@ -161,7 +161,7 @@ export const V01NB = {
     await c.do('G5N.0', async () => { await S('label', '⌥ ⌘ I  /  Ctrl + Shift + I'); await sleep(600); await S('shot', 'assets/n-g5n-network-home.png'); });
     await c.do('G5N.1', async () => { await S('label', LBL.link); await sleep(c.budget('G5N.1') * 600);
       const r = await page.evaluate(() => window.S.shotRect(0.05, 0.075, 0.2, 0.04)); await H.pointAt(r[0] + r[2] / 2, r[1] + r[3] / 2); await S('click');
-      await S('shot', 'assets/n-g5n-network-events.png'); await app().getByRole('link', { name: 'See all events' }).click().catch(() => {}); });
+      await S('shot', 'assets/n-g5n-network-events.png'); await app().getByRole('link', { name: 'See all events' }).dispatchEvent('click'); });
     await c.do('G5N.2', async () => { await sleep(c.budget('G5N.2') * 250); const r = await page.evaluate(() => window.S.shotRect(0.48, 0.842, 0.112, 0.095)); await S('box', ...r, 1, 4); });
     await c.do('G5N.3', async () => { await H.unbox(); await S('shot', ''); await sleep(800); await H.clickApp(app().getByRole('link', { name: 'Back home' })); });
 
@@ -176,12 +176,12 @@ export const V01NB = {
     await c.do('H3.2', async () => tx('\n          <Link href="/">Home</Link>\n          <Link href="/events">Events</Link>\n        </header>\n        ', 'H3.2'));
     await c.do('H3.3', async () => { await page.keyboard.press('End'); await H.keys('ArrowLeft', '</body>'.length, 60); await page.keyboard.press('Enter');
       await H.type('      ', 0.5); await sleep(400); await H.save(); await H.boxLine('<header'); });
-    await c.do('H4.0', async () => { await H.unbox(); await S('layout', 'split'); await sleep(1500); await H.box(app().locator('header')); });
+    await c.do('H4.0', async () => { await H.unbox(); await S('layout', 'split'); await sleep(1500); await H.box(app().locator('header >> visible=true').first()); });
     await c.do('H4.1', async () => H.unbox());
-    await c.do('H4.2', async () => H.pointTo(app().locator('header').getByRole('link', { name: 'Events' }), { dx: 0.5, dy: 1.6 }));
+    await c.do('H4.2', async () => H.pointTo(app().locator('header >> visible=true').first().getByRole('link', { name: 'Events' }), { dx: 0.5, dy: 1.6 }));
     await pause('H4.3');
-    await c.do('H4C.0', async () => { await S('label', LBL.layout); await H.clickApp(app().locator('header').getByRole('link', { name: 'Events' })); });
-    await c.do('H4C.1', async () => H.box(app().locator('header')));
+    await c.do('H4C.0', async () => { await S('label', LBL.layout); await H.clickApp(app().locator('header >> visible=true').first().getByRole('link', { name: 'Events' })); });
+    await c.do('H4C.1', async () => H.box(app().locator('header >> visible=true').first()));
     await c.do('H4D.0', async () => { await H.unbox(); await S('diagram', 'layout', 'How a layout works'); await S('step', 0); });
     await c.do('H4D.1', async () => S('step', 1));
     await c.do('H4D.2', async () => S('step', 2));
@@ -191,19 +191,19 @@ export const V01NB = {
     await c.do('H4B.2', async () => { await H.click(H.tab('page.tsx', false)); await H.clickLine('href="/events">', { end: false }); await H.keys('Control+Shift+KeyK', 3, 450);
       await page.keyboard.press('Control+Home'); await sleep(300); await H.keys('Control+Shift+KeyK', 2, 450); await H.save();
       await H.click(H.tab('page.tsx', 'events')); await H.save(); });
-    await c.do('H4B.3', async () => { await sleep(c.budget('H4B.3') * 300); await H.clickApp(app().locator('header').getByRole('link', { name: 'Home' })); });
+    await c.do('H4B.3', async () => { await sleep(c.budget('H4B.3') * 300); await H.clickApp(app().locator('header >> visible=true').first().getByRole('link', { name: 'Home' })); });
     await c.do('H5.0', async () => { await H.click(H.tab('layout.tsx')); await H.box(page.locator('#tabTitle'), 1, 3); });
     await c.do('H5.1', async () => { await H.unbox(); await sleep(c.budget('H5.1') * 500); await H.clickLine('title:'); await H.boxLine('title:'); });
     await c.do('H5.2', async () => { await H.unbox(); await H.clickLine('title:'); await H.keys('ArrowLeft', 2, 80); await H.keys('Shift+ArrowLeft', 'Create Next App'.length, 50);
       await sleep(400); await H.type('Event Desk', 1.5); await sleep(300); await S('label', '⌘ S  /  Ctrl + S'); await H.save(); });
     await c.do('H5.3', async () => { await S('label', LBL.layout); await sleep(800); await H.box(page.locator('#tabTitle'), 1, 3); await sleep(c.budget('H5.3') * 400);
-      await H.clickApp(app().locator('header').getByRole('link', { name: 'Events' })); await H.box(page.locator('#tabTitle'), 1, 3); });
+      await H.clickApp(app().locator('header >> visible=true').first().getByRole('link', { name: 'Events' })); await H.box(page.locator('#tabTitle'), 1, 3); });
     // ---------------- Z1: recap
-    await c.do('Z1.0', async () => { await H.unbox(); await S('label', 'Recap'); await H.pointTo(app().locator('h1')); });
-    await c.do('Z1.1', async () => { await H.clickApp(app().locator('header').getByRole('link', { name: 'Home' })); await sleep(1800);
-      await H.clickApp(app().locator('header').getByRole('link', { name: 'Events' })); });
-    await c.do('Z1.2', async () => H.pointTo(app().locator('ul')));
-    await c.do('Z1.3', async () => { await H.pointTo(app().locator('header')); await sleep(c.budget('Z1.3') * 400); await H.pointTo(page.locator('#tabTitle')); });
+    await c.do('Z1.0', async () => { await H.unbox(); await S('label', 'Recap'); await H.pointTo(app().locator('h1 >> visible=true').first()); });
+    await c.do('Z1.1', async () => { await H.clickApp(app().locator('header >> visible=true').first().getByRole('link', { name: 'Home' })); await sleep(1800);
+      await H.clickApp(app().locator('header >> visible=true').first().getByRole('link', { name: 'Events' })); });
+    await c.do('Z1.2', async () => H.pointTo(app().locator('ul >> visible=true').first()));
+    await c.do('Z1.3', async () => { await H.pointTo(app().locator('header >> visible=true').first()); await sleep(c.budget('Z1.3') * 400); await H.pointTo(page.locator('#tabTitle')); });
     await c.do('Z1.4', async () => { await S('label', ''); await H.pointAt(900, 520); });
   },
 };

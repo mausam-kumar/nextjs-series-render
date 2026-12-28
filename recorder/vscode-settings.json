@@ -15,8 +15,8 @@
   "extensions.ignoreRecommendations": true,
   "git.enabled": false,
   "editor.fontFamily": "'JetBrains Mono', monospace",
-  "editor.fontSize": 16,
-  "editor.lineHeight": 26,
+  "editor.fontSize": 15,
+  "editor.lineHeight": 24,
   "editor.fontLigatures": false,
   "editor.minimap.enabled": false,
   "editor.stickyScroll.enabled": false,
@@ -76,5 +76,8 @@
   "javascript.validate.enable": false,
   "problems.decorations.enabled": false,
   "workbench.editor.decorations.colors": false,
-  "workbench.editor.decorations.badges": false
+  "workbench.editor.decorations.badges": false,
+  "remote.autoForwardPorts": false,
+  "workbench.hover.delay": 100000,
+  "explorer.decorations.badges": false
 }

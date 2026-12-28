@@ -42,6 +42,7 @@ jobs:
             --disable-getting-started-override $HOME/work/event-desk > /tmp/code-server.log 2>&1 &
           (cd recorder && python3 -m http.server 5555 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
           for i in $(seq 60); do curl -sf 127.0.0.1:8080/healthz && break; sleep 1; done
+          trap 'mkdir -p $GITHUB_WORKSPACE/recorder/out/final && cp -r $HOME/work/event-desk/app $GITHUB_WORKSPACE/recorder/out/final/' EXIT
           cd recorder && node record.mjs "${{ inputs.plan }}" "timing/${{ inputs.plan }}.json" $HOME/work/event-desk out
       - name: cut at the sync marker, add the voice if there is one
         if: always()
