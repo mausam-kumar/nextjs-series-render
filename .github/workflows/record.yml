@@ -1,0 +1,46 @@
+name: record
+on:
+  workflow_dispatch:
+    inputs:
+      plan: {description: "Recording plan (recorder/plans.mjs) = timing file name", default: "V01NBP", required: true}
+      code_part: {description: "Start state: folder in mausam-kumar/nextjs-code", default: "01-first-app/part-01-create-and-run", required: true}
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: system packages (virtual screen, ffmpeg, fonts)
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb ffmpeg fonts-inter fonts-jetbrains-mono fonts-noto-color-emoji
+      - name: code-server (VS Code in the browser)
+        run: |
+          curl -fsSL https://code-server.dev/install.sh | sh -s -- --method standalone --prefix $HOME/.local
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: the viewer's starter project
+        run: |
+          git clone --depth 1 https://github.com/mausam-kumar/nextjs-code.git /tmp/code
+          mkdir -p $HOME/work && cp -r "/tmp/code/${{ inputs.code_part }}" $HOME/work/event-desk
+          cd $HOME/work/event-desk && npm ci --no-audit --no-fund
+      - name: recorder packages
+        run: cd recorder && npm ci --no-audit --no-fund
+      - name: record
+        run: |
+          mkdir -p $HOME/.local/share/code-server/User
+          cp recorder/vscode-settings.json $HOME/.local/share/code-server/User/settings.json
+          Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp &
+          sleep 2
+          export DISPLAY=:99
+          code-server --auth none --bind-addr 127.0.0.1:8080 --disable-telemetry --disable-update-check --disable-workspace-trust \
+            --disable-getting-started-override $HOME/work/event-desk > /tmp/code-server.log 2>&1 &
+          (cd recorder && python3 -m http.server 5555 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
+          for i in $(seq 60); do curl -sf 127.0.0.1:8080/healthz && break; sleep 1; done
+          cd recorder && node record.mjs "${{ inputs.plan }}" "timing/${{ inputs.plan }}.json" $HOME/work/event-desk out
+      - name: cut at the sync marker, add the voice if there is one
+        if: always()
+        run: python3 recorder/finish.py recorder/out "${{ inputs.plan }}" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ inputs.plan }}-recording", path: "recorder/out/", retention-days: 5, compression-level: 0}

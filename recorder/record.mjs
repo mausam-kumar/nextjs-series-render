@@ -1,0 +1,95 @@
+// Real-screen recorder (runs on a GitHub Actions Linux runner under Xvfb, see .github/workflows/record.yml).
+// Real Chrome (headed, kiosk) shows stage.html: real VS Code (code-server) on the left, the real Next.js dev app in a
+// browser frame on the right, Mermaid diagrams full screen. ffmpeg x11grab records the screen at 30 fps.
+// Every action starts at its voice beat (timing JSON: {fps, scenes:[{id, from, sents:[...]}]}).
+// Usage: node record.mjs <plan name> <timing.json> <project dir> <out dir>
+import { chromium } from 'playwright-core';
+import fs from 'fs';
+import { spawn } from 'child_process';
+import { PLANS } from './plans.mjs';
+
+const [, , PLAN, TIMING, PROJECT, OUT] = process.argv;
+const T = JSON.parse(fs.readFileSync(TIMING, 'utf8'));
+const FPS = T.fps || 30;
+const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
+fs.mkdirSync(OUT, { recursive: true });
+
+// ---- beat times (seconds from the start of the first scene)
+const base = T.scenes[0].from;
+const beats = [];
+for (const s of T.scenes) s.sents.forEach((f, k) => beats.push({ key: `${s.id}.${k}`, t: (s.from - base + f) / FPS }));
+const end = (T.scenes.at(-1).from - base + T.scenes.at(-1).dur) / FPS;
+const tOf = key => { const b = beats.find(b => b.key === key); if (!b) throw new Error('no beat ' + key); return b.t; };
+const nextT = key => { const i = beats.findIndex(b => b.key === key); return i + 1 < beats.length ? beats[i + 1].t : end; };
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: false,
+  ignoreDefaultArgs: ['--enable-automation'],
+  args: ['--kiosk', '--window-position=0,0', '--window-size=1920,1080', '--force-device-scale-factor=1.25', '--no-first-run',
+         '--no-default-browser-check', '--disable-infobars', '--hide-scrollbars', '--disable-features=Translate', '--password-store=basic'],
+});
+const ctx = await browser.newContext({ viewport: null });
+const page = await ctx.newPage();
+page.on('console', m => { if (m.type() === 'error') log('stage console:', m.text().slice(0, 200)); });
+await page.goto('http://127.0.0.1:5555/stage.html');
+const S = (fn, ...args) => page.evaluate(([fn, args]) => window.S[fn](...args), [fn, args]);
+
+// ---- helpers usable by plans
+const ed = page.frameLocator('#ed');
+const H = {
+  page, ed, S, sleep, log,
+  async pointTo(locator, { dx = 0.5, dy = 0.5, ms = 650 } = {}) {
+    const b = await locator.boundingBox();
+    const x = b.x + b.width * dx, y = b.y + b.height * dy;
+    await S('pointer', x, y); await sleep(ms); return { x, y };
+  },
+  async pointAt(x, y, ms = 650) { await S('pointer', x, y); await sleep(ms); },
+  async click(locator, opts = {}) { await H.pointTo(locator); await S('click'); await locator.click(opts); },
+  async rightClick(locator) { await H.pointTo(locator); await S('click'); await locator.click({ button: 'right' }); },
+  // type text so it ends within `seconds` (8-30 chars per second)
+  async type(text, seconds) {
+    const cps = Math.min(30, Math.max(8, text.length / Math.max(0.5, seconds)));
+    for (const ch of text) {
+      if (ch === '\n') await page.keyboard.press('Enter'); else await page.keyboard.type(ch);
+      await sleep(1000 / cps);
+    }
+  },
+  async typeAddr(text, seconds) { // the drawn address bar
+    const cur = await page.evaluate(() => document.getElementById('addrText').textContent);
+    for (let i = 1; i <= text.length; i++) { await S('addr', cur + text.slice(0, i), true); await sleep(seconds * 1000 / text.length); }
+  },
+  treeItem: name => ed.getByRole('treeitem', { name, exact: true }),
+  menuItem: re => ed.getByRole('menuitem', { name: re }),
+  APP: 'http://localhost:3000',
+};
+
+// ---- set up (not recorded): VS Code with the project, dev server running in its terminal, home page open
+const plan = PLANS[PLAN];
+await S('layout', 'split');
+await page.evaluate(u => { document.getElementById('ed').src = u; }, 'http://127.0.0.1:8080/?folder=' + encodeURIComponent(PROJECT));
+await ed.locator('.monaco-workbench').waitFor({ timeout: 120000 });
+await sleep(4000);
+await plan.setup(H);
+log('setup done');
+
+// ---- record
+const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'x11grab', '-draw_mouse', '0', '-framerate', String(FPS), '-video_size', '1920x1080',
+  '-i', process.env.DISPLAY || ':99', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', `${OUT}/raw.mp4`],
+  { stdio: ['pipe', 'inherit', 'inherit'] });
+await sleep(2500);
+// sync marker: a magenta square for 0.3 s; the timeline (t0) starts 1.3 s after it appears (finish.py cuts there)
+await page.evaluate(() => { const d = document.createElement('div'); d.id = 'sync'; d.style.cssText = 'position:fixed;left:0;top:0;width:24px;height:24px;background:#ff00ff;z-index:99'; document.body.appendChild(d); setTimeout(() => d.remove(), 300); });
+const t0 = Date.now() + 1300;
+await sleep(1300);
+log('t0 (1.3 s after the sync marker)');
+const at = async key => { await sleep(t0 + tOf(key) * 1000 - Date.now()); log('beat', key); };
+const ctl = { at, tOf, nextT, budget: key => nextT(key) - tOf(key), now: () => (Date.now() - t0) / 1000 };
+try {
+  await plan.run(H, ctl);
+} catch (e) { log('PLAN ERROR', e.message); await page.screenshot({ path: `${OUT}/error.png` }); process.exitCode = 1; }
+await sleep(t0 + end * 1000 + 800 - Date.now());
+ff.stdin.write('q'); await new Promise(r => ff.on('close', r));
+fs.writeFileSync(`${OUT}/record.json`, JSON.stringify({ plan: PLAN, end, beats }, null, 1));
+log('recorded', end.toFixed(1), 's');
+await browser.close();

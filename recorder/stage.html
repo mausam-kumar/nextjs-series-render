@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>stage</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0e14; font-family: Inter, 'Segoe UI', sans-serif; }
+  #editor { position: absolute; left: 0; top: 0; height: 100%; width: 50%; transition: width .7s cubic-bezier(.4,0,.2,1); border-right: 1px solid #1c2230; }
+  #editor iframe, #browser iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  #editor iframe { background: #1f1f1f; }
+  #browser { position: absolute; right: 0; top: 0; height: 100%; width: 50%; display: flex; flex-direction: column; background: #dee1e6;
+             transition: transform .7s cubic-bezier(.4,0,.2,1); }
+  body.full #editor { width: 100%; }
+  body.full #browser { transform: translateX(101%); }
+  .bar { height: 46px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #dee1e6; }
+  .dots { display: flex; gap: 7px; } .dots i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .nav { color: #5f6368; font-size: 18px; letter-spacing: 8px; user-select: none; }
+  .addr { flex: 1; height: 30px; border-radius: 15px; background: #fff; display: flex; align-items: center; padding: 0 14px; font-size: 15px; color: #202124;
+          font-family: Inter, 'Segoe UI', sans-serif; white-space: nowrap; overflow: hidden; }
+  .addr .caret { width: 1.5px; height: 18px; background: #1a73e8; margin-left: 1px; animation: blink 1s steps(1) infinite; display: none; }
+  .addr.focus { box-shadow: 0 0 0 2px #1a73e8; } .addr.focus .caret { display: block; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #page { flex: 1; position: relative; }
+  #diagram { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none;
+             background: radial-gradient(1200px 700px at 50% 40%, #182033 0%, #0d111b 60%, #090c13 100%); transition: opacity .6s; z-index: 5; }
+  #diagram.on { opacity: 1; }
+  #diagram .title { color: #9fb0d0; font-size: 20px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 26px; font-weight: 600; }
+  #diagram .row { width: 88%; height: 74%; display: flex; align-items: center; justify-content: center; gap: 48px; }
+  #diagram .canvas { flex: 1; height: 100%; display: flex; align-items: center; justify-content: center; }
+  #dside:empty { display: none; }
+  #dside { opacity: 0; transition: opacity .55s; } #dside.on { opacity: 1; }
+  .sidecard { background: #121826; border: 1px solid #2c3954; border-radius: 18px; padding: 22px 26px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .sidecard .sc-t { color: #9fb0d0; font-size: 19px; font-weight: 600; margin-bottom: 14px; }
+  .sidecard pre { margin: 0; color: #d7e0ee; font: 20px/1.55 'JetBrains Mono', Menlo, monospace; }
+  #dcanvas svg g.node rect, #dcanvas svg g.cluster rect { rx: 14px; ry: 14px; }
+  #dcanvas svg .edgeLabel, #dcanvas svg .edgeLabel p { font-size: 20px; color: #b9c6e0; background: #0e1320 !important; }
+  #diagram svg { max-width: 100% !important; max-height: 100%; height: auto; }
+  .m-hide { opacity: 0 !important; transition: opacity .55s, transform .55s; }
+  .m-show { opacity: 1; transition: opacity .55s, transform .55s; }
+  .m-hl rect, .m-hl polygon, .m-hl path.basic { filter: drop-shadow(0 0 10px rgba(255, 200, 90, .75)); stroke: #ffc65a !important; }
+  #label { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 8; background: rgba(12, 16, 26, .92); color: #f1f4fa; font-size: 19px;
+           font-weight: 600; padding: 9px 20px; border-radius: 999px; border: 1px solid #2d3850; opacity: 0; transition: opacity .4s; white-space: nowrap; }
+  #label.on { opacity: 1; }
+  #pointer { position: absolute; left: 0; top: 0; z-index: 9; width: 26px; height: 26px; pointer-events: none; transition: transform .6s cubic-bezier(.4,0,.2,1);
+             filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  #pointer.click::after { content: ""; position: absolute; left: -12px; top: -12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ffc65a; animation: ring .45s ease-out; }
+  @keyframes ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+</style>
+<script src="node_modules/mermaid/dist/mermaid.min.js"></script>
+<script src="diagrams.js"></script>
+</head>
+<body>
+  <div id="editor"><iframe id="ed" src="about:blank"></iframe></div>
+  <div id="browser">
+    <div class="bar">
+      <div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+      <div class="nav">‹ › ⟳</div>
+      <div class="addr" id="addr"><span id="addrText">localhost:3000</span><span class="caret"></span></div>
+    </div>
+    <div id="page"><iframe id="app" src="about:blank"></iframe></div>
+  </div>
+  <div id="diagram"><div class="title" id="dtitle"></div><div class="row"><div id="dside"></div><div class="canvas" id="dcanvas"></div></div></div>
+  <div id="label"></div>
+  <svg id="pointer" viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+<script>
+  mermaid.initialize(window.MERMAID_INIT);
+  const S = {
+    layout(name) { document.body.classList.toggle('full', name === 'editor'); },
+    label(t) { const l = document.getElementById('label'); if (t) { l.textContent = t; l.classList.add('on'); } else l.classList.remove('on'); },
+    addr(t, focus) { document.getElementById('addrText').textContent = t; document.getElementById('addr').classList.toggle('focus', !!focus); },
+    go(url) { document.getElementById('app').src = url; },
+    pointer(x, y) { document.getElementById('pointer').style.transform = `translate(${x}px, ${y}px)`; },
+    click() { const p = document.getElementById('pointer'); p.classList.remove('click'); void p.offsetWidth; p.classList.add('click'); },
+    _cur: null,
+    async diagram(name, title) {
+      const d = window.DIAGRAMS[name];
+      const { svg } = await mermaid.render('m_' + name, d.src + '\n' + window.MERMAID_CLASSES);
+      document.getElementById('dcanvas').innerHTML = svg;
+      document.getElementById('dtitle').textContent = title || '';
+      const side = document.getElementById('dside'); side.innerHTML = d.side || ''; side.classList.remove('on');
+      const root = document.querySelector('#dcanvas svg');
+      root.querySelectorAll('g.node, g.cluster, path.flowchart-link, g.edgeLabel, .edgePaths path, .edgeLabels > g').forEach(e => e.classList.add('m-hide'));
+      this._cur = { name, root, step: -1 };
+      document.getElementById('diagram').classList.add('on');
+    },
+    hideDiagram() { document.getElementById('diagram').classList.remove('on'); },
+    find(key) {
+      const r = this._cur.root;
+      if (key.includes('>')) {
+        const [a, b] = key.split('>');
+        return [...r.querySelectorAll('[id], [data-id]')].filter(e => {
+          const id = e.getAttribute('data-id') || e.id || '';
+          return new RegExp(`(^|[-_])L[-_]${a}[-_]${b}[-_]\\d+$`).test(id);
+        }).concat([...r.querySelectorAll('g.edgeLabel, .edgeLabels > g')].filter(g => {
+          const inner = g.querySelector('[data-id]'); const id = (inner && inner.getAttribute('data-id')) || g.getAttribute('data-id') || '';
+          return new RegExp(`L[-_]${a}[-_]${b}[-_]\\d+$`).test(id);
+        }));
+      }
+      return [...r.querySelectorAll('g.node, g.cluster')].filter(e => {
+        const id = e.getAttribute('data-id') || e.id || '';
+        return id === key || new RegExp(`(^|-)${key}(-\\d+)?$`).test(id) || new RegExp(`flowchart-${key}-\\d+$`).test(id);
+      });
+    },
+    step(k) {
+      const d = window.DIAGRAMS[this._cur.name];
+      for (let i = this._cur.step + 1; i <= k; i++) {
+        if (d.steps[i].side) document.getElementById('dside').classList.add('on');
+        for (const key of d.steps[i].show || []) this.find(key).forEach(e => { e.classList.remove('m-hide'); e.classList.add('m-show'); });
+      }
+      this._cur.root.querySelectorAll('.m-hl').forEach(e => e.classList.remove('m-hl'));
+      for (const key of d.steps[k].hl || []) this.find(key).forEach(e => e.classList.add('m-hl'));
+      this._cur.step = k;
+    },
+    missing() { // keys that match nothing (for checks)
+      const d = window.DIAGRAMS[this._cur.name]; const out = [];
+      d.steps.forEach(s => (s.show || []).concat(s.hl || []).forEach(k => { if (!this.find(k).length) out.push(k); }));
+      return out;
+    },
+  };
+  window.S = S;
+</script>
+</body>
+</html>
