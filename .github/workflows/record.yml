@@ -33,6 +33,7 @@ jobs:
         run: |
           mkdir -p $HOME/.local/share/code-server/User
           cp recorder/vscode-settings.json $HOME/.local/share/code-server/User/settings.json
+          if [ -f "recorder/vscode-settings.${{ inputs.plan }}.json" ]; then python3 -c "import json,sys; a=json.load(open(sys.argv[1])); a.update(json.load(open(sys.argv[2]))); json.dump(a, open(sys.argv[1], 'w'), indent=1)" $HOME/.local/share/code-server/User/settings.json "recorder/vscode-settings.${{ inputs.plan }}.json"; fi
           cp recorder/fakenet.cjs /tmp/recorder-fakenet.cjs
           export S1DIR=$HOME/s1/event-desk NEXT_TELEMETRY_DISABLED=1
           Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp &
@@ -42,7 +43,7 @@ jobs:
             --disable-getting-started-override $HOME/work/event-desk > /tmp/code-server.log 2>&1 &
           (cd recorder && python3 -m http.server 5555 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
           for i in $(seq 60); do curl -sf 127.0.0.1:8080/healthz && break; sleep 1; done
-          trap 'mkdir -p $GITHUB_WORKSPACE/recorder/out/final && cp -r $HOME/work/event-desk/app $GITHUB_WORKSPACE/recorder/out/final/' EXIT
+          trap 'mkdir -p $GITHUB_WORKSPACE/recorder/out/final && for d in app lib components; do [ -d $HOME/work/event-desk/$d ] && cp -r $HOME/work/event-desk/$d $GITHUB_WORKSPACE/recorder/out/final/; done; true' EXIT
           cd recorder && node record.mjs "${{ inputs.plan }}" "timing/${{ inputs.plan }}.json" $HOME/work/event-desk out
       - name: cut at the sync marker, add the voice if there is one
         if: always()

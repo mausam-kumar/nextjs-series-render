@@ -1,7 +1,13 @@
 // What happens on screen at each voice beat. One plan per recording (scene ids = the script's scene ids).
 import { V01NB } from './plan_v01nb.mjs';
+import { V01NC } from './plan_v01nc.mjs';
+import { V01ND } from './plan_v01nd.mjs';
+import { V01NE } from './plan_v01ne.mjs';
 export const PLANS = {
   V01NB,
+  V01NC,
+  V01ND,
+  V01NE,
   // Ep2 pilot: "A second page" (E0-E6): routing diagrams, the real 404, a folder + page.tsx made in real VS Code, the page appears.
   V01NBP: {
     async setup(H) {

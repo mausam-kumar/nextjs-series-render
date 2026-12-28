@@ -12,6 +12,9 @@
              transition: transform .7s cubic-bezier(.4,0,.2,1), visibility 0s; }
   body.full #editor { width: 100%; }
   body.full #browser { transform: translateX(101%); visibility: hidden; transition: transform .7s cubic-bezier(.4,0,.2,1), visibility 0s .7s; }
+  body.bfull #editor { width: 0; } body.bfull #browser { width: 100%; transition: width .7s cubic-bezier(.4,0,.2,1); }
+  #browser { transition: width .7s cubic-bezier(.4,0,.2,1), transform .7s cubic-bezier(.4,0,.2,1), visibility 0s; }
+  #page { background: #dee1e6; } #app { margin: 0 auto; transition: width .9s cubic-bezier(.4,0,.2,1); }
   .bar { height: 46px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #dee1e6; }
   .dots { display: flex; gap: 7px; } .dots i { width: 12px; height: 12px; border-radius: 50%; display: block; }
   .nav { color: #5f6368; font-size: 18px; letter-spacing: 8px; user-select: none; }
@@ -60,6 +63,8 @@
 </style>
 <script src="node_modules/mermaid/dist/mermaid.min.js"></script>
 <script src="diagrams.js"></script>
+<script src="diagrams_v01nd.js"></script>
+<script src="diagrams_v01ne.js"></script>
 </head>
 <body>
   <div id="editor"><iframe id="ed" src="about:blank"></iframe></div>
@@ -79,7 +84,8 @@
 <script>
   mermaid.initialize(window.MERMAID_INIT);
   const S = {
-    layout(name) { document.body.classList.toggle('full', name === 'editor'); },
+    layout(name) { document.body.classList.toggle('full', name === 'editor'); document.body.classList.toggle('bfull', name === 'browser'); },
+    appWidth(px) { document.getElementById('app').style.width = px ? px + 'px' : '100%'; }, // narrow the real page (responsive demo)
     label(t) { const l = document.getElementById('label'); if (t) { l.textContent = t; l.classList.add('on'); } else l.classList.remove('on'); },
     addr(t, focus) { document.getElementById('addrText').textContent = t; document.getElementById('addr').classList.toggle('focus', !!focus); },
     go(url) { document.getElementById('app').src = url; },
