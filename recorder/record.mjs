@@ -63,7 +63,10 @@ const H = {
     const cur = await page.evaluate(() => document.getElementById('addrText').textContent);
     for (let i = 1; i <= text.length; i++) { await S('addr', cur + text.slice(0, i), true); await sleep(seconds * 1000 / text.length); }
   },
-  async focusEditor() { const v = ed.locator('.editor-instance .monaco-editor .view-lines').first(); await H.pointTo(v, { dx: 0.2, dy: 0.15 }); await v.click({ position: { x: 40, y: 12 } }); },
+  async focusEditor() { const sc = await ed.locator('.editor-instance .monaco-editor .editor-scrollable').first().boundingBox();
+    const x = sc.x + Math.min(200, sc.width * 0.4), y = sc.y + 20; await H.pointAt(x, y); await page.mouse.click(x, y); },
+  async drag(x1, y1, x2, y2) { await page.mouse.move(x1, y1); await page.mouse.down(); await page.mouse.move((x1 + x2) / 2, (y1 + y2) / 2, { steps: 5 });
+    await page.mouse.move(x2, y2, { steps: 5 }); await page.mouse.up(); await sleep(400); },
   // ---- editor: lines of the open file, tabs, keys
   lines: () => ed.locator('.editor-instance .monaco-editor .view-lines .view-line'),
   line: text => H.lines().filter({ hasText: text }).first(),
@@ -73,7 +76,9 @@ const H = {
       await page.keyboard.press('Control+KeyF'); await sleep(300); await page.keyboard.type(text); await page.keyboard.press('Enter');
       await sleep(300); await page.keyboard.press('Escape'); await sleep(300); l = H.line(text);
     }
-    await H.pointTo(l, { dx: 0.15 }); await S('click'); await l.click({ position: { x: 8, y: 6 } });
+    const b = await l.boundingBox(); const sc = await ed.locator('.editor-instance .monaco-editor .editor-scrollable').first().boundingBox();
+    const x = Math.max(b.x, sc.x) + 12, y = b.y + b.height / 2; // the visible part of the line (it may be scrolled sideways)
+    await H.pointAt(x, y); await S('click'); await page.mouse.click(x, y);
     if (end) await page.keyboard.press('End');
   },
   async keys(key, n = 1, gap = 120) { for (let i = 0; i < n; i++) { await page.keyboard.press(key); await sleep(gap); } },

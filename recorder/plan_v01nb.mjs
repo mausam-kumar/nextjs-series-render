@@ -13,6 +13,11 @@ export const V01NB = {
     await page.keyboard.press('Control+KeyP'); await sleep(800);
     await page.keyboard.type('app/page.tsx', { delay: 40 }); await sleep(900);
     await page.keyboard.press('Enter'); await sleep(1500);
+    // a taller terminal panel (made now, hidden again; S2 opens it) and a narrower file tree
+    await page.keyboard.press('Control+Backquote'); await sleep(3000);
+    const pb = await ed.locator('.part.panel').boundingBox(); await H.drag(pb.x + pb.width / 2, pb.y - 1, pb.x + pb.width / 2, pb.y - 160);
+    await H.focusEditor(); await page.keyboard.press('Control+KeyJ'); await sleep(800);
+    const sb = await ed.locator('.part.sidebar').boundingBox(); await H.drag(sb.x + sb.width + 1, sb.y + sb.height / 2, sb.x + sb.width - 30, sb.y + sb.height / 2);
     await S('go', H.APP); await sleep(7000); await H.sync();
     await S('card', 'Pages, Links and Layouts', "In this video you'll learn:", T0_POINTS);
     await H.pointAt(900, 420, 10);
@@ -56,7 +61,7 @@ export const V01NB = {
     });
     // ---------------- S3: open the app next to the editor; fast refresh
     await c.do('S3.0', async () => {
-      await H.unbox(); await page.keyboard.press('Control+KeyJ'); await sleep(300);
+      await H.unbox(); await H.focusEditor(); await page.keyboard.press('Control+KeyJ'); await sleep(300);
       await S('go', 'about:blank'); await S('tab', 'New Tab'); await S('layout', 'split'); H.addrLock = true; await S('addr', '', true); await sleep(900);
       await H.pointTo(page.locator('#addr'), { dx: 0.3 });
       await H.typeAddrFull('localhost:3000', 1.6); await H.enterAddr('/');

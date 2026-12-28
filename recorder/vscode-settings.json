@@ -15,8 +15,8 @@
   "extensions.ignoreRecommendations": true,
   "git.enabled": false,
   "editor.fontFamily": "'JetBrains Mono', monospace",
-  "editor.fontSize": 17,
-  "editor.lineHeight": 27,
+  "editor.fontSize": 16,
+  "editor.lineHeight": 26,
   "editor.fontLigatures": false,
   "editor.minimap.enabled": false,
   "editor.stickyScroll.enabled": false,
@@ -71,5 +71,10 @@
     "NEXT_TELEMETRY_DISABLED": "1"
   },
   "terminal.integrated.hideOnStartup": "always",
-  "workbench.editor.showTabs": "multiple"
+  "workbench.editor.showTabs": "multiple",
+  "typescript.validate.enable": false,
+  "javascript.validate.enable": false,
+  "problems.decorations.enabled": false,
+  "workbench.editor.decorations.colors": false,
+  "workbench.editor.decorations.badges": false
 }
