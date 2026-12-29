@@ -52,6 +52,24 @@ window.DIAGRAMS = {
       {show: ["PG", "EV>PG", "UI", "PG>UI"], hl: ["PG", "UI"]},
     ],
   },
+  // G4[2-4]: what a click does: anchor tag (full page load) vs Link (keep the page, swap in the new part)
+  linkvsa: {
+    src: `flowchart LR
+  subgraph AT["Anchor tag &lt;a&gt;"]
+    direction TB
+    A1["Click an<br/>anchor tag"]:::code --> A2["Ask the server<br/>for a whole page"]:::server --> A3["Remove<br/>the old page"]:::page --> A4["Draw everything<br/>again"]:::page
+  end
+  subgraph LK["Link"]
+    direction TB
+    L1["Click<br/>a Link"]:::code --> L2["Keep<br/>the page"]:::client --> L3["Ask only for<br/>the new content"]:::server --> L4["Put the new<br/>content in"]:::client
+  end
+  AT ~~~ LK`,
+    steps: [
+      {show: ["AT", "LK"]},
+      {show: ["A1", "A2", "A3", "A4", "A1>A2", "A2>A3", "A3>A4"], hl: ["A4"]},
+      {show: ["L1", "L2", "L3", "L4", "L1>L2", "L2>L3", "L3>L4"], hl: ["L2", "L4"]},
+    ],
+  },
   // H4D: one layout frame around every page; the page fills {children}
   layout: {
     src: `flowchart TB

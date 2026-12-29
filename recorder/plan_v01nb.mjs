@@ -28,6 +28,11 @@ export const V01NB = {
     const termLine = t => term().filter({ hasText: t }).first();
     const tx = async (text, key, frac = 0.85) => H.type(text, Math.max(1, c.budget(key) * frac));
     const pause = k => c.do(k, async () => { await S('label', '⏸  Pause and think'); });
+    // v11: "Topic N of 3" progress card at the start of each of the three topics (done = ticked, current = marked)
+    const topicCard = async i => {
+      const pts = T0_POINTS.map((p, k) => k < i ? `<span style="opacity:.5">✓&nbsp; ${p}</span>` : k === i ? `<b>▶</b>${p}` : `<span style="opacity:.5">${p}</span>`);
+      await S('card', `Topic ${i + 1} of 3`, 'In this video', pts); for (let k = 0; k < 3; k++) await S('cardPoint', k);
+    };
 
     // ---------------- T0: title card
     await c.do('T0.0', async () => {});
@@ -79,7 +84,8 @@ export const V01NB = {
     await c.do('S3.4', async () => H.pointTo(app().locator('h1 >> visible=true').first(), { dx: 0.5, dy: 0.5 }));
 
     // ---------------- E0 / E0B: routing diagrams
-    await c.do('E0.0', async () => { await S('label', LBL.page); await S('diagram', 'paths', 'Pages and paths'); await S('step', 0); });
+    await c.do('E0.0', async () => { await topicCard(0); await sleep(c.budget('E0.0') * 380); await S('label', LBL.page);
+      await S('diagram', 'paths', 'Pages and paths'); await S('step', 0); await S('hideCard'); });
     await c.do('E0.1', async () => S('step', 1));
     await c.do('E0.2', async () => { await S('diagram', 'request', 'Routing'); await S('step', 0);
       await sleep(c.budget('E0.2') * 250); await S('step', 1); await sleep(c.budget('E0.2') * 300); await S('step', 2); });
@@ -137,7 +143,7 @@ export const V01NB = {
     await c.do('F5.2', async () => { await H.unbox(); await H.boxLine('<li key'); });
 
     // ---------------- G1-G5: public files, Link
-    await c.do('G1.0', async () => { await H.unbox(); await S('label', LBL.link); });
+    await c.do('G1.0', async () => { await H.unbox(); await topicCard(1); await sleep(c.budget('G1.0') * 330); await S('hideCard'); await S('label', LBL.link); });
     await c.do('G1.1', async () => { await H.pointTo(page.locator('#addrText'), { dx: 0.95 }); await H.eraseAddr('/events'.length, 1.2); await H.enterAddr('/');
       await sleep(1500); await H.box(app().locator('img[alt="Next.js logo"]')); });
     await c.do('G1.2', async () => { await H.unbox(); await sleep(c.budget('G1.2') * 450); await H.pointTo(page.locator('#addrText'), { dx: 0.95 });
@@ -152,7 +158,10 @@ export const V01NB = {
     await c.do('G3.2', async () => { await H.save(); await H.pointTo(page.locator('#addrText'), { dx: 0.95 }); await H.eraseAddr('/next.svg'.length, 1.2); await H.enterAddr('/'); });
     await c.do('G4.0', async () => { const l = app().getByRole('link', { name: 'See all events' }); await H.box(l); await sleep(900); await H.clickApp(l); await H.unbox(); });
     await c.do('G4.1', async () => H.box(page.locator('#addr'), 1, 3));
-    await c.do('G4.2', async () => { await H.unbox(); await H.boxLine('<Link className'); });
+    await c.do('G4.2', async () => { await H.unbox(); await H.boxLine('<Link className'); await sleep(c.budget('G4.2') * 550); await H.unbox();
+      await S('diagram', 'linkvsa', 'Anchor tag or Link?'); await S('step', 0); });
+    await c.do('G4.3', async () => S('step', 1));
+    await c.do('G4.4', async () => { await S('step', 2); await sleep(c.budget('G4.4') * 850); await S('hideDiagram'); });
     await c.do('G5.0', async () => { await H.unbox(); await H.click(H.tab('page.tsx', 'events')); await sleep(500); await page.keyboard.press('Control+Home');
       await H.type('import Link from "next/link";\n\n', 2.5); });
     await c.do('G5.1', async () => { await H.clickLine('</ul>'); await tx('\n      <Link className="underline" href="/">\n        Back home\n      </Link>', 'G5.1'); });
@@ -166,9 +175,14 @@ export const V01NB = {
     await c.do('G5N.3', async () => { await H.unbox(); await S('shot', ''); await sleep(800); await H.clickApp(app().getByRole('link', { name: 'Back home' })); });
 
     // ---------------- H1-H5: the layout
-    await c.do('H1.0', async () => S('label', LBL.layout));
-    await c.do('H1.2', async () => { await sleep(c.budget('H1.2') * 600); await S('layout', 'editor'); });
-    await c.do('H2.0', async () => H.click(H.treeItem('layout.tsx')));
+    await c.do('H1.0', async () => { await topicCard(2); await sleep(c.budget('H1.0') * 800); await S('label', LBL.layout); });
+    await c.do('H1.1', async () => { await S('hideCard'); await sleep(500); await H.boxLine('href="/">'); });
+    await c.do('H1.2', async () => { await H.unbox(); await H.click(H.tab('page.tsx', false)); await sleep(600); await H.boxLine('href="/events">');
+      await H.box(app().getByRole('link', { name: 'See all events' }), 2); });
+    await c.do('H1.3', async () => S('label', '10 pages = 10 copies of the links'));
+    await c.do('H1.4', async () => { await H.unbox(); await S('label', LBL.layout); await sleep(c.budget('H1.4') * 600); await S('layout', 'editor'); });
+    // v11: no label while we work in the full editor: the label pill covered the boxed {children} line
+    await c.do('H2.0', async () => { await S('label', ''); await H.click(H.treeItem('layout.tsx')); });
     await c.do('H2.2', async () => { await H.clickLine('{children}'); await H.boxLine('{children}'); });
     await c.do('H3.0', async () => { await H.unbox(); await H.clickLine('import { Geist'); await page.keyboard.press('Enter'); await H.type('import Link from "next/link";', 2.5); });
     await c.do('H3.1', async () => { await H.clickLine('<body className'); await H.keys('ArrowLeft', '{children}</body>'.length, 60); await sleep(300);
@@ -176,7 +190,7 @@ export const V01NB = {
     await c.do('H3.2', async () => tx('\n          <Link href="/">Home</Link>\n          <Link href="/events">Events</Link>\n        </header>\n        ', 'H3.2'));
     await c.do('H3.3', async () => { await page.keyboard.press('End'); await H.keys('ArrowLeft', '</body>'.length, 60); await page.keyboard.press('Enter');
       await H.type('      ', 0.5); await sleep(400); await H.save(); await H.boxLine('<header'); });
-    await c.do('H4.0', async () => { await H.unbox(); await S('layout', 'split'); await sleep(1500); await H.box(app().locator('header >> visible=true').first()); });
+    await c.do('H4.0', async () => { await H.unbox(); await S('label', LBL.layout); await S('layout', 'split'); await sleep(1500); await H.box(app().locator('header >> visible=true').first()); });
     await c.do('H4.1', async () => H.unbox());
     await c.do('H4.2', async () => H.pointTo(app().locator('header >> visible=true').first().getByRole('link', { name: 'Events' }), { dx: 0.5, dy: 1.6 }));
     await pause('H4.3');
