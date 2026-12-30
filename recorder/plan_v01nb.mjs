@@ -142,7 +142,7 @@ export const V01NB = {
     await c.do('G5N.0', async () => { await S('label', '⌥ ⌘ I  /  Ctrl + Shift + I'); await sleep(600); await S('shot', 'assets/n-g5n-network-home.png'); });
     await c.do('G5N.1', async () => { await S('label', LBL.link); await sleep(c.budget('G5N.1') * 600);
       const r = await page.evaluate(() => window.S.shotRect(0.05, 0.075, 0.2, 0.04)); await H.pointAt(r[0] + r[2] / 2, r[1] + r[3] / 2); await S('click');
-      await S('shot', 'assets/n-g5n-network-events.png'); await app().getByRole('link', { name: 'See all events' }).dispatchEvent('click'); });
+      await S('shot', 'assets/n-g5n-network-events.png'); await app().getByRole('link', { name: 'See all events' }).dispatchEvent('click'); await sleep(500); await H.blurApp(); });
     await c.do('G5N.2', async () => { await sleep(c.budget('G5N.2') * 250); const r = await page.evaluate(() => window.S.shotRect(0.48, 0.672, 0.112, 0.092)); await S('box', ...r, 1, 4); });
     // v11b: the same click with a plain <a> (real capture of the same app, home link as <a>): a document row and 22 requests
     await c.do('G5N.3', async () => { await H.unbox(); await S('label', 'Test: the same link as an anchor tag <a>'); await sleep(700);

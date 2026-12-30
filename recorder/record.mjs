@@ -107,7 +107,9 @@ const H = {
     for (let i = 1; i <= n; i++) { await S('addr', cur.slice(0, cur.length - i), true); await sleep(seconds * 1000 / n); } },
   async enterAddr(path) { await S('click'); await S('go', H.APP + path); await sleep(600); H.addrLock = false; await H.sync(); },
   async clickApp(locator) { await H.pointTo(locator); await S('click'); await locator.click(); await H.park(); await sleep(700); await H.blurApp(); await H.sync(); },
-  async blurApp() { const f = H.appFrame(); if (f) await f.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur()).catch(() => {}); },
+  // v12b: every app frame (the stage keeps more than one), else a focused link keeps Chrome's URL bubble on screen
+  async blurApp() { for (const f of page.frames().filter(f => f.url().startsWith('http://localhost:3000')))
+    await f.evaluate(() => { const a = document.activeElement; if (a && a.blur) a.blur(); }).catch(() => {}); },
   // ---- processes
   bg(cmd, cwd) { const p = spawn('bash', ['-c', cmd], { cwd, detached: true, stdio: 'ignore' }); p.unref(); return p.pid; },
   kill(pid) { try { process.kill(-pid, 'SIGTERM'); } catch (e) { log('kill', e.message); } },
