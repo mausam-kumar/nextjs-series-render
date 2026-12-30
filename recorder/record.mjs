@@ -106,7 +106,12 @@ const H = {
   async eraseAddr(n, seconds) { H.addrLock = true; const cur = await page.evaluate(() => document.getElementById('addrText').textContent);
     for (let i = 1; i <= n; i++) { await S('addr', cur.slice(0, cur.length - i), true); await sleep(seconds * 1000 / n); } },
   async enterAddr(path) { await S('click'); await S('go', H.APP + path); await sleep(600); H.addrLock = false; await H.sync(); },
-  async clickApp(locator) { await H.pointTo(locator); await S('click'); await locator.click(); await H.park(); await sleep(700); await H.blurApp(); await H.sync(); },
+  async clickApp(locator) { await H.pointTo(locator); await S('click'); await locator.click(); await H.unhover(); await H.park(); await sleep(700); await H.blurApp(); await H.sync(); },
+  // v12c: leave the hovered link INSIDE the app frame first (an empty corner); moving straight into another iframe
+  // never clears Chrome's link-URL bubble, which then stays on screen for minutes
+  async unhover() { for (const f of page.frames().filter(f => f.url().startsWith('http://localhost:3000'))) {
+      const el = await f.frameElement().catch(() => null); const b = el && await el.boundingBox().catch(() => null);
+      if (b && b.width > 50 && b.height > 50) { await page.mouse.move(b.x + b.width - 12, b.y + b.height - 12, { steps: 3 }); await sleep(150); } } },
   // v12b: every app frame (the stage keeps more than one), else a focused link keeps Chrome's URL bubble on screen
   async blurApp() { for (const f of page.frames().filter(f => f.url().startsWith('http://localhost:3000')))
     await f.evaluate(() => { const a = document.activeElement; if (a && a.blur) a.blur(); }).catch(() => {}); },
