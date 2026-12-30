@@ -35,7 +35,24 @@
   .sidecard { background: #121826; border: 1px solid #2c3954; border-radius: 18px; padding: 22px 26px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
   .sidecard .sc-t { color: #9fb0d0; font-size: 19px; font-weight: 600; margin-bottom: 14px; }
   .sidecard pre { margin: 0; color: #d7e0ee; font: 20px/1.55 'JetBrains Mono', Menlo, monospace; }
-  #dcanvas svg g.node rect, #dcanvas svg g.cluster rect { rx: 14px; ry: 14px; }
+  #dcanvas svg g.node rect, #dcanvas svg g.cluster rect { rx: 16px; ry: 16px; }
+  /* v12 premium diagrams: two-line nodes (bold title + muted caption), code font, soft depth, thick arrows */
+  .nodeLabel, .nodeLabel p { line-height: 1.28; font-weight: 500; }
+  .nodeLabel b { font-weight: 700; letter-spacing: -.005em; }
+  .nodeLabel big { display: block; font-size: 32px; font-weight: 800; letter-spacing: -.01em; font-family: 'JetBrains Mono', Menlo, monospace; }
+  #dcanvas svg g.cluster.ghost rect { fill: none !important; stroke: none !important; }
+  .nodeLabel small { display: block; font-size: 18px; font-weight: 500; opacity: .74; margin-top: 5px; letter-spacing: .01em; }
+  g.node.code .nodeLabel, g.node.slot .nodeLabel { font-family: 'JetBrains Mono', Menlo, monospace; }
+  g.node.code .nodeLabel small, g.node.slot .nodeLabel small { font-family: Inter, 'Segoe UI', sans-serif; }
+  #dcanvas svg g.node rect, #dcanvas svg g.node polygon { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .5)); }
+  #dcanvas svg g.cluster rect { fill: rgba(140, 170, 230, .045) !important; stroke: #33436a !important; stroke-width: 1.5px !important; }
+  .cluster-label .nodeLabel, .cluster-label p, .cluster-label span { font-size: 17px !important; font-weight: 700 !important; letter-spacing: .14em; text-transform: uppercase; color: #93a7cf !important; }
+  #dcanvas svg path.flowchart-link { stroke-width: 3px !important; }
+  #dcanvas svg marker path { fill: #8fa2c9 !important; stroke: #8fa2c9 !important; }
+  #dcanvas svg path.flowchart-link.m-flow { stroke: #ffc65a !important; stroke-dasharray: 11 8; animation: mflow .8s linear infinite; }
+  @keyframes mflow { to { stroke-dashoffset: -19; } }
+  #dcanvas svg g.node.m-hl rect, #dcanvas svg g.node.m-hl polygon { stroke: #ffc65a !important; stroke-width: 3.5px !important; filter: drop-shadow(0 0 14px rgba(255, 198, 90, .8)) drop-shadow(0 10px 22px rgba(0, 0, 0, .5)); }
+  #dcanvas svg g.cluster.m-hl rect { stroke: #ffc65a !important; filter: drop-shadow(0 0 12px rgba(255, 198, 90, .55)); }
   #dcanvas svg .edgeLabel, #dcanvas svg .edgeLabel p { font-size: 20px; color: #b9c6e0; background: #0e1320 !important; }
   #diagram svg { max-width: 100% !important; max-height: 100%; height: auto; }
   .m-hide { opacity: 0 !important; transition: opacity .55s, transform .55s; }
@@ -137,6 +154,8 @@
         for (const key of d.steps[i].show || []) this.find(key).forEach(e => { e.classList.remove('m-hide'); e.classList.add('m-show'); });
       }
       this._cur.root.querySelectorAll('.m-hl').forEach(e => e.classList.remove('m-hl'));
+      this._cur.root.querySelectorAll('.m-flow').forEach(e => e.classList.remove('m-flow'));  // v12: the newest arrows flow
+      for (const key of (d.steps[k].show || []).filter(x => x.includes('>'))) this.find(key).forEach(e => { if (e.matches('path')) e.classList.add('m-flow'); });
       for (const key of d.steps[k].hl || []) this.find(key).forEach(e => e.classList.add('m-hl'));
       this._cur.step = k;
     },

@@ -23,11 +23,13 @@ const end = (T.scenes.at(-1).from - base + T.scenes.at(-1).dur) / FPS;
 const tOf = key => { const b = beats.find(b => b.key === key); if (!b) throw new Error('no beat ' + key); return b.t; };
 const nextT = key => { const i = beats.findIndex(b => b.key === key); return i + 1 < beats.length ? beats[i + 1].t : end; };
 
-// Chrome as an app window (no tab strip, no address bar) that fills the 1920x1080 virtual screen: 1280x720 CSS px at 1.5x
+// Chrome as an app window (no tab strip, no address bar) that fills the virtual screen: 1280x720 CSS px at REC_SCALE
+// (1.5 = 1920x1080; 2 = 2560x1440 for a sharper upload, v12 2026-12-30)
+const REC_SCALE = Number(process.env.REC_SCALE || 1.5), REC_W = Math.round(1280 * REC_SCALE), REC_H = Math.round(720 * REC_SCALE);
 const ctx = await chromium.launchPersistentContext(fs.mkdtempSync('/tmp/chrome-'), {
   executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: false, viewport: null,
   ignoreDefaultArgs: ['--enable-automation'],
-  args: ['--app=http://127.0.0.1:5555/stage.html', '--window-position=0,0', '--window-size=1280,720', '--force-device-scale-factor=1.5', '--test-type',
+  args: ['--app=http://127.0.0.1:5555/stage.html', '--window-position=0,0', '--window-size=1280,720', `--force-device-scale-factor=${REC_SCALE}`, '--test-type',
          '--no-first-run', '--no-default-browser-check', '--disable-infobars', '--hide-scrollbars', '--disable-features=Translate',
          '--password-store=basic', '--disable-session-crashed-bubble'],
 });
@@ -125,8 +127,8 @@ await plan.setup(H);
 log('setup done');
 
 // ---- record
-const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'x11grab', '-draw_mouse', '0', '-framerate', String(FPS), '-video_size', '1920x1080',
-  '-i', process.env.DISPLAY || ':99', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', `${OUT}/raw.mp4`],
+const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'x11grab', '-draw_mouse', '0', '-framerate', String(FPS), '-video_size', `${REC_W}x${REC_H}`,
+  '-i', process.env.DISPLAY || ':99', '-c:v', 'libx264', '-preset', REC_SCALE > 1.5 ? 'ultrafast' : 'veryfast', '-crf', REC_SCALE > 1.5 ? '12' : '16', '-pix_fmt', 'yuv420p', `${OUT}/raw.mp4`],
   { stdio: ['pipe', 'inherit', 'inherit'] });
 await sleep(2500);
 // sync marker: a magenta square for 0.3 s; the timeline (t0) starts 1.3 s after it appears (finish.py cuts there)

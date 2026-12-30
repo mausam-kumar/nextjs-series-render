@@ -13,7 +13,7 @@ voice = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice", f"{pla
 cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.3f}", "-i", raw]
 if os.path.exists(voice):
     cmd += ["-i", voice, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
-cmd += ["-t", f"{rec['end']:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart",
+cmd += ["-t", f"{rec['end']:.3f}", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart",
         os.path.join(out, f"{plan}.mp4")]
 subprocess.run(cmd, check=True)
 print("wrote", f"{plan}.mp4", "with voice" if os.path.exists(voice) else "(no voice file: silent)")

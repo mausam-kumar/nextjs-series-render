@@ -5,6 +5,7 @@ on:
       plan: {description: "Recording plan (recorder/plans.mjs) = timing file name", default: "V01NBP", required: true}
       code_part: {description: "Start state: folder in mausam-kumar/nextjs-code", default: "01-first-app/part-01-create-and-run", required: true}
       install_in_project: {description: "npm ci in the project before recording (no = the video runs npm install itself)", default: "no", required: true}
+      res: {description: "Recording height: 1080 or 1440 (sharper)", default: "1080", required: true}
 
 jobs:
   record:
@@ -36,7 +37,8 @@ jobs:
           if [ -f "recorder/vscode-settings.${{ inputs.plan }}.json" ]; then python3 -c "import json,sys; a=json.load(open(sys.argv[1])); a.update(json.load(open(sys.argv[2]))); json.dump(a, open(sys.argv[1], 'w'), indent=1)" $HOME/.local/share/code-server/User/settings.json "recorder/vscode-settings.${{ inputs.plan }}.json"; fi
           cp recorder/fakenet.cjs /tmp/recorder-fakenet.cjs
           export S1DIR=$HOME/s1/event-desk NEXT_TELEMETRY_DISABLED=1
-          Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp &
+          if [ "${{ inputs.res }}" = "1440" ]; then export REC_SCALE=2; SCR=2560x1440x24; else export REC_SCALE=1.5; SCR=1920x1080x24; fi
+          Xvfb :99 -screen 0 $SCR -nolisten tcp &
           sleep 2
           export DISPLAY=:99
           code-server --auth none --bind-addr 127.0.0.1:8080 --disable-telemetry --disable-update-check --disable-workspace-trust \
