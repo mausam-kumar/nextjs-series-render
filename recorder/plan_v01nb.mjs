@@ -28,6 +28,15 @@ export const V01NB = {
     const termLine = t => term().filter({ hasText: t }).first();
     const tx = async (text, key, frac = 0.85) => H.type(text, Math.max(1, c.budget(key) * frac));
     const pause = k => c.do(k, async () => { await S('label', '⏸  Pause and think'); });
+    // v12b: make sure the editor really has the keyboard (the hidden app can take focus when a new page file appears)
+    const editorFocus = async () => {
+      for (let i = 0; i < 4; i++) {
+        await H.focusEditor(); await sleep(300);
+        if (await ed.locator('.editor-instance .monaco-editor.focused >> visible=true').count()) return true;
+        H.log('editor focus retry', i + 1); await sleep(600);
+      }
+      return false;
+    };
     // v11: "Topic N of 3" progress card at the start of each of the three topics (done = ticked, current = marked)
     const topicCard = async i => {
       const pts = T0_POINTS.map((p, k) => k < i ? `<span style="opacity:.5">✓&nbsp; ${p}</span>` : k === i ? `<b>▶</b>${p}` : `<span style="opacity:.5">${p}</span>`);
@@ -47,7 +56,7 @@ export const V01NB = {
     await c.do('S3.1', async () => { await H.unbox(); await S('label', LBL.start); await H.boxLine('Event Desk'); await sleep(c.budget('S3.1') * 500);
       await H.unbox(); await H.box(app().locator('h1 >> visible=true').first()); });
     // ---------------- E0 / E0B: routing diagrams
-    await c.do('E0.0', async () => { await topicCard(0); await sleep(c.budget('E0.0') * 380); await S('label', LBL.page);
+    await c.do('E0.0', async () => { await H.unbox(); await topicCard(0); await sleep(c.budget('E0.0') * 380); await S('label', LBL.page);
       await S('diagram', 'paths', 'Pages and paths'); await S('step', 0); await S('hideCard'); });
     await c.do('E0.1', async () => S('step', 1));
     await c.do('E0.2', async () => { await S('diagram', 'request', 'Routing'); await S('step', 0);
@@ -70,11 +79,11 @@ export const V01NB = {
     await c.do('E3.1', async () => { await H.rightClick(H.treeItem('events')); await sleep(700); await H.click(H.menuItem(/^New File/)); await sleep(500);
       await H.type('page.tsx', 1.8); await sleep(300); await page.keyboard.press('Enter'); });
     // ---------------- E4 / E5: the page function
-    await c.do('E4.0', async () => { await H.focusEditor(); await sleep(c.budget('E4.0') * 550); await S('label', 'Pages are Server Components'); });
-    await c.do('E4.1', async () => { await S('label', LBL.page); await sleep(200); await tx('export default function EventsPage() {', 'E4.1'); });
-    await c.do('E5.0', async () => H.type('\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">Events</h1>\n    </main>\n  );\n}\n',
-      Math.max(4, (c.tOf('E5.2') - c.now()) * 0.9)));
-    await c.do('E5.2', async () => H.save());
+    await c.do('E4.0', async () => { await editorFocus(); await sleep(c.budget('E4.0') * 550); await S('label', 'Pages are Server Components'); });
+    await c.do('E4.1', async () => { await S('label', LBL.page); await editorFocus(); await tx('export default function EventsPage() {', 'E4.1'); });
+    await c.do('E5.0', async () => { await editorFocus(); await H.clickLine('EventsPage'); await page.keyboard.press('End'); await H.type('\n  return (\n    <main className="p-8">\n      <h1 className="text-3xl font-bold">Events</h1>\n    </main>\n  );\n}\n',
+      Math.max(4, (c.tOf('E5.2') - c.now()) * 0.9)); });
+    await c.do('E5.2', async () => { await H.save(); if (!(await H.line('font-bold">Events</h1>').count())) H.log('WARNING: events page code missing after E5'); });
     // ---------------- E6: the page is already there (fast refresh)
     await c.do('E6.0', async () => S('layout', 'split'));
     await c.do('E6.1', async () => { await H.box(app().locator('h1 >> visible=true').first()); });
