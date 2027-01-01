@@ -116,7 +116,7 @@ export const V01ND = {
     await c.do('M3.2', async () => { await H.unbox(); await H.boxLine('import { EventCard }'); await wait('M3.2', 0.45); await H.unbox(); await H.boxLine('<EventCard event'); });
     await c.do('M3.3', async () => { await H.unbox(); await wait('M3.3', 0.3); await viewSource(); });
     await c.do('M4.0', async () => { await showSource('assets/n-m4-source-head.png'); await shotBox(0.02, 0.1, 0.96, 0.12); await wait('M4.0', 0.45); await shotBox(0.02, 0.22, 0.96, 0.12); });
-    await c.do('M4.1', async () => { await S('label', LBL.server); await shotBox(0.02, 0.34, 0.96, 0.1); });
+    await c.do('M4.1', async () => { await wait('M4.1', 0.15); await H.unbox(); await S('label', LBL.server); });
     await pause('M4.2');
     await c.do('M4B.0', async () => { await H.unbox(); await S('label', '⌘ F  /  Ctrl + F'); await wait('M4B.0', 0.3);
       await S('shot', 'assets/n-m4-source.png'); await sleep(600); await shotBox(0.543, 0.383, 0.076, 0.019); });

@@ -10,6 +10,7 @@ Object.assign(window.DIAGRAMS, {
     EC["EventCard"]:::page
     LD["lib/events.ts"]:::file
     NT["🔒 this code stays here<br/><small>only the result goes to the browser</small>"]:::slot
+    EP ~~~ EC ~~~ LD ~~~ NT
   end
   BR["Browser<br/><small>shows the three cards</small>"]:::router
   SV -- "finished HTML" --> BR`,
