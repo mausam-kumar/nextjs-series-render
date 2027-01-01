@@ -198,7 +198,8 @@ export const S5: React.FC<{bt: Beat}> = ({bt}) => (
         happened={<>CEO: skill mismatch,<br /><span style={{color: C.blue}}>not AI.</span></>} />
     </Center>
     <Center style={{opacity: vis(bt, 4, 7), flexDirection: 'column', gap: 50}}>
-      <Kicker color={C.green} style={{opacity: ease(since(bt, 4), 12)}}>the other side</Kicker>
+      <Kicker color={C.green} style={{opacity: bt.b >= 5 ? 1 : 0}}>the other side</Kicker>
+      <div style={{position: 'absolute', opacity: bt.b === 4 ? 1 : 0}}><Words text="Some leaders say the opposite." f={since(bt, 4)} size={110} hl={['opposite.']} hlColor={C.green} /></div>
       <div style={{opacity: bt.b >= 5 ? 1 : 0}}>
         <Quote text="one of the dumbest things I've ever heard" who="AWS CEO, on replacing juniors with AI" when="Aug 2025" f={since(bt, 5)} color={C.green} width={1300} />
       </div>

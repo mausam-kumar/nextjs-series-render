@@ -23,6 +23,11 @@ export const S0: React.FC<{bt: Beat}> = ({bt}) => {
           );
         })}
       </Center>
+      {/* beat 1: real numbers, not opinions */}
+      <Center style={{opacity: vis(bt, 1, 2), flexDirection: 'column', gap: 30}}>
+        <Words text="Real numbers." f={since(bt, 1) + 4} size={150} hl={['numbers.']} hlColor={C.lime} />
+        <div style={{fontSize: 70, fontWeight: 700, color: C.faint, textDecoration: 'line-through', opacity: ease(since(bt, 1) - 20, 12)}}>Not opinions.</div>
+      </Center>
       {/* answer */}
       <Center style={{opacity: vis(bt, 2, 4), flexDirection: 'column', gap: 30}}>
         <Kicker color={C.dim} style={{opacity: ease(since(bt, 1), 12)}}>the real numbers say</Kicker>

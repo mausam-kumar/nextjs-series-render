@@ -96,7 +96,7 @@ export const Words: React.FC<{text: string; f: number; size?: number; weight?: n
   <div style={{fontSize: size, fontWeight: weight, lineHeight: 1.05, letterSpacing: -size * 0.03, color, ...style}}>
     {text.split(' ').map((w, i) => {
       const t = sp(f - i * stagger);
-      const isHl = hl.some((h) => w.replace(/[^\w%]/g, '').toLowerCase() === h.toLowerCase());
+      const isHl = hl.some((h) => w.replace(/[^\w%]/g, '').toLowerCase() === h.replace(/[^\w%]/g, '').toLowerCase());
       return (
         <span key={i} style={{display: 'inline-block', marginRight: size * 0.24, transform: `translateY(${(1 - t) * size * 0.5}px)`, opacity: t, color: isHl ? hlColor : undefined}}>{w}</span>
       );
