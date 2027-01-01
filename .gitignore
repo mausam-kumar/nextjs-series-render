@@ -362,3 +362,5 @@ public/lessons/V01R/hook/*
 
 recorder/node_modules/
 recorder/out/
+talks/public/T*/
+talks/out/
