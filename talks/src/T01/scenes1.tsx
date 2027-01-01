@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, interpolate} from 'remotion';
-import {Beat, C, F, Card, Center, CountUp, Kicker, Pill, Quote, Words, ease, since, sp, vis} from '../kit';
+import {Beat, C, F, Card, Logo, Center, CountUp, Kicker, Pill, Quote, Words, ease, since, sp, vis} from '../kit';
 
 // ================= S0 — the short answer =================
 const CLAIMS = ['“Frontend is dead.”', '“AI writes all the code now.”', '“Stop learning React.”', '“Junior devs are finished.”'];
@@ -149,7 +149,7 @@ export const SubscribeCard: React.FC<{f: number}> = ({f}) => {
   const press = ease(f - 90, 8) * (1 - ease(f - 100, 8));
   return (
     <Card glow={C.red} style={{width: 1100, padding: '54px 64px', display: 'flex', alignItems: 'center', gap: 44, opacity: t, transform: `translateY(${(1 - t) * 60}px)`}}>
-      <div style={{width: 150, height: 150, borderRadius: 75, background: `conic-gradient(from 200deg, ${C.lime}, ${C.blue}, #8a5cff, ${C.lime})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, fontWeight: 800, color: C.bg}}>DL</div>
+      <Logo size={150} style={{boxShadow: '0 0 50px rgba(124,92,255,0.45)'}} />
       <div style={{flex: 1}}>
         <div style={{fontSize: 60, fontWeight: 800, letterSpacing: -1}}>The Dev Lane</div>
         <div style={{fontSize: 32, color: C.dim, marginTop: 8}}>Building websites · AI engineering</div>

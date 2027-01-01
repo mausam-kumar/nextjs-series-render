@@ -1,5 +1,8 @@
 import React, {useEffect, useState} from 'react';
-import {AbsoluteFill, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing} from 'remotion';
+import {AbsoluteFill, continueRender, delayRender, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing} from 'remotion';
+export const Logo: React.FC<{size: number; style?: React.CSSProperties}> = ({size, style}) => (
+  <Img src={staticFile('brand/logo-v3.png')} style={{width: size, height: size, borderRadius: size / 2, display: 'block', ...style}} />
+);
 
 // ---------- design tokens ----------
 export const C = {
@@ -69,7 +72,7 @@ export const Bg: React.FC<{accent?: string; children?: React.ReactNode}> = ({acc
 // ---------- chrome: brand, chapter, source, progress ----------
 export const Brand: React.FC = () => (
   <div style={{position: 'absolute', left: 72, top: 52, display: 'flex', alignItems: 'center', gap: 14, fontFamily: F.mono, fontSize: 22, letterSpacing: 3, color: C.dim}}>
-    <div style={{width: 14, height: 14, borderRadius: 4, background: C.lime, boxShadow: `0 0 18px ${C.lime}`}} />
+    <Logo size={40} />
     THE DEV LANE
   </div>
 );
