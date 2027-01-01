@@ -44,7 +44,7 @@ const Scene: React.FC<{sc: Sc}> = ({sc}) => {
       <Bg accent={ACCENT[sc.id]}>
         <Brand />
         {ch && <Chapter n={ch[0]} label={ch[1]} />}
-        <AbsoluteFill style={{transform: `scale(${1 + 0.03 * Math.min(1, bt.f / Math.max(30, (sc.sents[bt.b + 1] ?? sc.dur) - sc.sents[bt.b]))})`}}>
+        <AbsoluteFill style={{transform: `scale(${1 + 0.04 * (bt.frame / sc.dur)})`}}>
           <Comp bt={bt} />
         </AbsoluteFill>
         <Source text={src ?? undefined} />
